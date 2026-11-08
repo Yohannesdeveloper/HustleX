@@ -1231,6 +1231,60 @@ async telegramLoginStatus(requestId: string): Promise<{ status: string; token?: 
     return response.data as { fileUrl: string };
   }
 
+  // Get MelaPays public configuration
+  async getMelapaysConfig(): Promise<{
+    publicKey: string;
+    mode: string;
+    gateway: string;
+    supportedChannels: string[];
+  }> {
+    const response = await this.withPortRetry(async (base) =>
+      axios.get(`${base}/pricing/melapays/config`)
+    );
+    return response.data;
+  }
+
+  // Initialize MelaPays payment session
+  async initializeMelapaysPayment(
+    planId: string,
+    channel: string = "telebirr",
+    customerPhone?: string
+  ): Promise<any> {
+    const token = localStorage.getItem("token") || this.token;
+    if (!token) {
+      throw new Error("Authentication required");
+    }
+    const response = await this.withPortRetry(async (base) =>
+      axios.post(
+        `${base}/pricing/melapays/initialize`,
+        { planId, channel, customerPhone },
+        { headers: { Authorization: `Bearer ${token}` } }
+      )
+    );
+    return response.data;
+  }
+
+  // Verify MelaPays payment and activate subscription
+  async verifyMelapaysPayment(
+    transactionRef: string,
+    planId: string,
+    paymentChannel?: string
+  ): Promise<any> {
+    const token = localStorage.getItem("token") || this.token;
+    if (!token) {
+      throw new Error("Authentication required");
+    }
+    const response = await this.withPortRetry(async (base) =>
+      axios.post(
+        `${base}/pricing/melapays/verify`,
+        { transactionRef, planId, paymentChannel },
+        { headers: { Authorization: `Bearer ${token}` } }
+      )
+    );
+    return response.data;
+  }
+
+
   // Delete a freelancer
   async deleteFreelancer(freelancerId: string): Promise<{
     message: string;

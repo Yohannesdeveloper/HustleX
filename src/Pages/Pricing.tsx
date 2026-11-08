@@ -97,7 +97,7 @@ const Pricing: React.FC = () => {
     if (!isAuthenticated) {
       const redirectPath = planId === "free"
         ? "/signup"
-        : `/payment-wizard?plan=${planId}&method=telebirr`;
+        : `/payment-wizard?plan=${planId}&method=melapays`;
 
       console.log("Not authenticated, redirecting to signup with path:", redirectPath);
       navigate(`/signup?redirect=${encodeURIComponent(redirectPath)}`);
@@ -109,7 +109,7 @@ const Pricing: React.FC = () => {
     if (planId === "free") {
       navigate("/dashboard/freelancer");
     } else {
-      navigate(`/payment-wizard?plan=${planId}&method=telebirr`);
+      navigate(`/payment-wizard?plan=${planId}&method=melapays`);
     }
   };
 

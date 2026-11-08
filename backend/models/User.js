@@ -127,6 +127,8 @@ const userSchema = new mongoose.Schema(
       cancelledAt: Date,
       paymentMethod: String,
       paymentReceipt: String,
+      transactionId: String,
+      paymentChannel: String,
       status: {
         type: String,
         enum: ["active", "cancelled", "expired", "pending_approval"],

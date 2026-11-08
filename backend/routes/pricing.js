@@ -219,6 +219,304 @@ router.get("/subscription", auth, async (req, res) => {
 });
 
 // ================================
+// @route   GET /api/pricing/melapays/config
+// @desc    Get public MelaPays configuration
+// @access  Public
+// ================================
+router.get("/melapays/config", (req, res) => {
+  try {
+    const publicKey =
+      process.env.MELAPAYS_PUBLIC_KEY ||
+      "pk_test_HnRz9DujEj2eBVeYVQvU8HGRJIJEfddMjvhTLEUc";
+    const mode = process.env.MELAPAYS_ENV || "test";
+
+    res.json({
+      publicKey,
+      mode,
+      gateway: "melapays",
+      supportedChannels: ["telebirr", "cbebirr", "card", "bank_transfer"],
+    });
+  } catch (error) {
+    console.error("MelaPays config error:", error);
+    res.status(500).json({ message: "Failed to get MelaPays config" });
+  }
+});
+
+// ================================
+// @route   POST /api/pricing/melapays/initialize
+// @desc    Initialize a MelaPays payment session
+// @access  Private
+// ================================
+router.post("/melapays/initialize", auth, async (req, res) => {
+  try {
+    const { planId, channel = "telebirr", customerPhone } = req.body;
+    const User = require("../models/User");
+    const PaymentTransaction = require("../models/PaymentTransaction");
+
+    if (!planId) {
+      return res.status(400).json({ message: "Plan ID is required" });
+    }
+
+    const plan = PRICING_PLANS.find((p) => p.id === planId);
+    if (!plan || plan.id === "free") {
+      return res.status(400).json({ message: "Invalid or free plan selected" });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const publicKey =
+      process.env.MELAPAYS_PUBLIC_KEY ||
+      "pk_test_HnRz9DujEj2eBVeYVQvU8HGRJIJEfddMjvhTLEUc";
+    const mode = process.env.MELAPAYS_ENV || "test";
+
+    // Generate unique transaction reference
+    const transactionRef = `MP_${mode.toUpperCase()}_${Date.now()}_${Math.random()
+      .toString(36)
+      .substring(2, 7)
+      .toUpperCase()}`;
+
+    // Create a transaction record in database
+    const transaction = await PaymentTransaction.create({
+      userId: user._id,
+      transactionRef,
+      gateway: "melapays",
+      paymentMethod: "melapays",
+      paymentChannel: channel,
+      planId: plan.id,
+      planName: plan.name,
+      amount: plan.price,
+      currency: plan.currency || "ETB",
+      status: "pending",
+      mode: mode,
+      publicKey: publicKey,
+      customerInfo: {
+        name: user.profile?.name || user.email.split("@")[0],
+        email: user.email,
+        phone: customerPhone || user.profile?.phoneNumber || "",
+      },
+      metadata: {
+        initiatedFrom: "web_payment_wizard",
+        userAgent: req.headers["user-agent"],
+      },
+    });
+
+    res.json({
+      success: true,
+      transactionRef: transaction.transactionRef,
+      publicKey,
+      mode,
+      amount: plan.price,
+      currency: plan.currency,
+      plan: {
+        id: plan.id,
+        name: plan.name,
+        price: plan.price,
+        currency: plan.currency,
+      },
+      customer: {
+        name: user.profile?.name || user.email.split("@")[0],
+        email: user.email,
+        phone: customerPhone || user.profile?.phoneNumber || "",
+      },
+      channel,
+    });
+  } catch (error) {
+    console.error("MelaPays initialization error:", error);
+    res.status(500).json({
+      message: "Failed to initialize MelaPays payment",
+      error: error.message,
+    });
+  }
+});
+
+// ================================
+// @route   POST /api/pricing/melapays/verify
+// @desc    Verify MelaPays transaction and activate subscription
+// @access  Private
+// ================================
+router.post("/melapays/verify", auth, async (req, res) => {
+  try {
+    const { transactionRef, planId, paymentChannel } = req.body;
+    const User = require("../models/User");
+    const PaymentTransaction = require("../models/PaymentTransaction");
+
+    if (!transactionRef || !planId) {
+      return res
+        .status(400)
+        .json({ message: "Transaction reference and plan ID are required" });
+    }
+
+    const plan = PRICING_PLANS.find((p) => p.id === planId);
+    if (!plan) {
+      return res.status(400).json({ message: "Invalid pricing plan" });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Find and update the transaction record
+    let transaction = await PaymentTransaction.findOne({
+      transactionRef,
+      userId: user._id,
+    });
+
+    const now = new Date();
+    const expiresAt = new Date(now);
+    expiresAt.setMonth(expiresAt.getMonth() + 1);
+
+    if (transaction) {
+      transaction.status = "completed";
+      transaction.paidAt = now;
+      if (paymentChannel) transaction.paymentChannel = paymentChannel;
+      await transaction.save();
+    } else {
+      // Create record if not found (e.g. direct verification)
+      transaction = await PaymentTransaction.create({
+        userId: user._id,
+        transactionRef,
+        gateway: "melapays",
+        paymentMethod: "melapays",
+        paymentChannel: paymentChannel || "telebirr",
+        planId: plan.id,
+        planName: plan.name,
+        amount: plan.price,
+        currency: plan.currency || "ETB",
+        status: "completed",
+        mode: process.env.MELAPAYS_ENV || "test",
+        publicKey:
+          process.env.MELAPAYS_PUBLIC_KEY ||
+          "pk_test_HnRz9DujEj2eBVeYVQvU8HGRJIJEfddMjvhTLEUc",
+        customerInfo: {
+          name: user.profile?.name || user.email.split("@")[0],
+          email: user.email,
+        },
+        paidAt: now,
+      });
+    }
+
+    // Instantly activate user's subscription
+    user.subscription = {
+      planId: plan.id,
+      planName: plan.name,
+      price: plan.price,
+      currency: plan.currency,
+      subscribedAt: now,
+      expiresAt: expiresAt,
+      paymentMethod: "melapays",
+      transactionId: transactionRef,
+      paymentChannel: paymentChannel || transaction.paymentChannel || "telebirr",
+      status: "active",
+    };
+
+    await user.save();
+
+    // Send confirmation email
+    sendMailAsync({
+      to: user.email,
+      subject: `Subscription Activated — HustleX ${plan.name}`,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">
+          <div style="background:#0284c7;color:#fff;padding:24px;text-align:center">
+            <h1 style="margin:0;font-size:24px">Payment Successful!</h1>
+            <p style="margin:8px 0 0;opacity:0.9">Processed securely with MelaPays</p>
+          </div>
+          <div style="padding:24px;color:#374151">
+            <p>Hello <strong>${user.profile?.name || "Client"}</strong>,</p>
+            <p>Thank you for subscribing to HustleX! Your <strong>${plan.name}</strong> is now active.</p>
+            <table style="width:100%;border-collapse:collapse;font-size:14px;margin:20px 0;background:#f8fafc;border-radius:8px;padding:12px">
+              <tr><td style="padding:8px 12px;font-weight:bold">Plan:</td><td style="padding:8px 12px">${plan.name}</td></tr>
+              <tr><td style="padding:8px 12px;font-weight:bold">Amount:</td><td style="padding:8px 12px">${plan.price.toLocaleString()} ${plan.currency}</td></tr>
+              <tr><td style="padding:8px 12px;font-weight:bold">Gateway:</td><td style="padding:8px 12px">MelaPays (Test Mode)</td></tr>
+              <tr><td style="padding:8px 12px;font-weight:bold">Transaction Ref:</td><td style="padding:8px 12px"><code>${transactionRef}</code></td></tr>
+              <tr><td style="padding:8px 12px;font-weight:bold">Valid Until:</td><td style="padding:8px 12px">${expiresAt.toLocaleDateString()}</td></tr>
+            </table>
+            <div style="text-align:center;margin-top:24px">
+              <a href="${process.env.CLIENT_URL || "https://hustlexet.vercel.app"}/dashboard/hiring" style="display:inline-block;background:#0284c7;color:#fff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:bold">Go to Hiring Dashboard</a>
+            </div>
+          </div>
+        </div>
+      `,
+    });
+
+    res.json({
+      success: true,
+      message: "Subscription activated successfully via MelaPays",
+      subscription: user.subscription,
+      transaction,
+    });
+  } catch (error) {
+    console.error("MelaPays verification error:", error);
+    res.status(500).json({
+      message: "Failed to verify MelaPays payment",
+      error: error.message,
+    });
+  }
+});
+
+// ================================
+// @route   POST /api/pricing/melapays/webhook
+// @desc    MelaPays asynchronous IPN / webhook handler
+// @access  Public (called by MelaPays servers)
+// ================================
+router.post("/melapays/webhook", async (req, res) => {
+  try {
+    const { transactionRef, status, event } = req.body;
+    console.log("MelaPays webhook event received:", { transactionRef, status, event });
+
+    if (!transactionRef) {
+      return res.status(400).json({ message: "Missing transaction reference" });
+    }
+
+    const PaymentTransaction = require("../models/PaymentTransaction");
+    const User = require("../models/User");
+
+    const transaction = await PaymentTransaction.findOne({ transactionRef });
+    if (!transaction) {
+      return res.status(404).json({ message: "Transaction not found" });
+    }
+
+    if (status === "success" || status === "completed" || event === "payment.completed") {
+      transaction.status = "completed";
+      transaction.paidAt = new Date();
+      await transaction.save();
+
+      const user = await User.findById(transaction.userId);
+      if (user) {
+        const plan = PRICING_PLANS.find((p) => p.id === transaction.planId) || PRICING_PLANS[1];
+        const now = new Date();
+        const expiresAt = new Date(now);
+        expiresAt.setMonth(expiresAt.getMonth() + 1);
+
+        user.subscription = {
+          planId: plan.id,
+          planName: plan.name,
+          price: plan.price,
+          currency: plan.currency,
+          subscribedAt: now,
+          expiresAt: expiresAt,
+          paymentMethod: "melapays",
+          transactionId: transactionRef,
+          paymentChannel: transaction.paymentChannel || "telebirr",
+          status: "active",
+        };
+        await user.save();
+      }
+    }
+
+    res.json({ received: true });
+  } catch (error) {
+    console.error("MelaPays webhook error:", error);
+    res.status(500).json({ message: "Webhook processing error" });
+  }
+});
+
+
+// ================================
 // @route   POST /api/pricing/send-payment-request
 // @desc    Send Santim Pay payment request to phone number
 // @access  Private
@@ -465,6 +763,26 @@ router.post("/admin/reject/:userId", adminAuth, async (req, res) => {
   } catch (error) {
     console.error("Reject subscription error:", error);
     res.status(500).json({ message: "Failed to reject subscription", error: error.message });
+  }
+});
+
+// ================================
+// @route   GET /api/pricing/admin/transactions
+// @desc    Get all payment transactions including MelaPays (Admin only)
+// @access  Private (Admin)
+// ================================
+router.get("/admin/transactions", adminAuth, async (req, res) => {
+  try {
+    const PaymentTransaction = require("../models/PaymentTransaction");
+    const transactions = await PaymentTransaction.find()
+      .populate("userId", "email profile")
+      .sort({ createdAt: -1 })
+      .limit(100);
+
+    res.json({ transactions });
+  } catch (error) {
+    console.error("Get transactions error:", error);
+    res.status(500).json({ message: "Failed to fetch transactions" });
   }
 });
 

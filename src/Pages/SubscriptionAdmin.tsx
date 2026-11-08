@@ -7,6 +7,8 @@ const SubscriptionAdmin: React.FC = () => {
     const { user } = useAuth();
     const token = localStorage.getItem("token");
     const [subscriptions, setSubscriptions] = useState<any[]>([]);
+    const [melapayTransactions, setMelapayTransactions] = useState<any[]>([]);
+    const [activeTab, setActiveTab] = useState<'pending' | 'melapays'>('pending');
     const [loading, setLoading] = useState(true);
     const [viewingReceipt, setViewingReceipt] = useState<string | null>(null);
 
@@ -18,6 +20,7 @@ const SubscriptionAdmin: React.FC = () => {
     useEffect(() => {
         if (isPasswordVerified) {
             fetchSubscriptions();
+            fetchMelapayTransactions();
         }
     }, [token, isPasswordVerified]);
 
@@ -49,6 +52,20 @@ const SubscriptionAdmin: React.FC = () => {
             }
         } finally {
             setLoading(false);
+        }
+    };
+
+    const fetchMelapayTransactions = async () => {
+        if (!token) return;
+        try {
+            const baseUrl = getBaseUrl();
+            const response = await axios.get(`${baseUrl}/api/pricing/admin/transactions`, {
+                headers: { Authorization: `Bearer ${token}`, "x-admin-code": "JobModeration" }
+            });
+            const data = response.data as any;
+            setMelapayTransactions(data.transactions || []);
+        } catch (error) {
+            console.error("Error fetching MelaPays transactions:", error);
         }
     };
 
@@ -152,7 +169,35 @@ const SubscriptionAdmin: React.FC = () => {
 
     return (
         <div className="p-8 max-w-7xl mx-auto">
-            <h1 className="text-3xl font-bold mb-6">Subscription Approvals</h1>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h1 className="text-3xl font-bold">Subscription & Payment Management</h1>
+                    <p className="text-sm text-gray-500">Monitor manual Telebirr receipts and MelaPays transactions</p>
+                </div>
+
+                <div className="flex items-center gap-2 bg-gray-200 p-1 rounded-lg">
+                    <button
+                        onClick={() => setActiveTab('pending')}
+                        className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
+                            activeTab === 'pending'
+                                ? 'bg-white text-blue-600 shadow'
+                                : 'text-gray-600 hover:text-gray-900'
+                        }`}
+                    >
+                        Pending Receipts ({subscriptions.length})
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('melapays')}
+                        className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
+                            activeTab === 'melapays'
+                                ? 'bg-white text-blue-600 shadow'
+                                : 'text-gray-600 hover:text-gray-900'
+                        }`}
+                    >
+                        MelaPays Online ({melapayTransactions.length})
+                    </button>
+                </div>
+            </div>
 
             {/* Receipt Preview Modal */}
             {viewingReceipt && (
@@ -191,7 +236,7 @@ const SubscriptionAdmin: React.FC = () => {
                         <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-500 border-t-transparent"></div>
                         <p className="mt-2 text-gray-500">Loading subscriptions...</p>
                     </div>
-                ) : (
+                ) : activeTab === 'pending' ? (
                     <div className="overflow-x-auto">
                         <table className="min-w-full divide-y divide-gray-200">
                             <thead className="bg-gray-50">
@@ -275,6 +320,75 @@ const SubscriptionAdmin: React.FC = () => {
                                     <tr>
                                         <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
                                             No pending subscriptions found.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                ) : (
+                    /* MelaPays Transactions Table */
+                    <div className="overflow-x-auto">
+                        <table className="min-w-full divide-y divide-gray-200">
+                            <thead className="bg-gray-50">
+                                <tr>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Transaction Ref</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plan & Amount</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gateway / Channel</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                </tr>
+                            </thead>
+                            <tbody className="bg-white divide-y divide-gray-200">
+                                {melapayTransactions.length > 0 ? (
+                                    melapayTransactions.map((tx) => (
+                                        <tr key={tx._id}>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <div className="text-sm font-medium text-gray-900">
+                                                    {tx.customerInfo?.name || tx.userId?.profile?.name || tx.userId?.email || 'N/A'}
+                                                </div>
+                                                <div className="text-xs text-gray-500">{tx.customerInfo?.email || tx.userId?.email}</div>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <span className="font-mono text-xs bg-gray-100 text-gray-800 px-2 py-1 rounded">
+                                                    {tx.transactionRef}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <div className="text-sm font-bold text-gray-900">{tx.planName || tx.planId}</div>
+                                                <div className="text-xs text-cyan-600 font-semibold">{tx.amount} {tx.currency || 'ETB'}</div>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-100 text-cyan-800">
+                                                        MelaPays ({tx.mode || 'test'})
+                                                    </span>
+                                                    <span className="text-xs text-gray-500 uppercase">
+                                                        {tx.paymentChannel || 'telebirr'}
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                                                    tx.status === 'completed'
+                                                        ? 'bg-green-100 text-green-800'
+                                                        : tx.status === 'pending'
+                                                        ? 'bg-yellow-100 text-yellow-800'
+                                                        : 'bg-red-100 text-red-800'
+                                                }`}>
+                                                    {tx.status}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">
+                                                {new Date(tx.createdAt || tx.paidAt).toLocaleString()}
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
+                                            No MelaPays transactions recorded yet.
                                         </td>
                                     </tr>
                                 )}

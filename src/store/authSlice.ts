@@ -10,6 +10,7 @@ interface User {
   role: string; // For backward compatibility
   profile?: any;
   hasCompanyProfile?: boolean; // For client profile completion check
+  subscription?: any;
 }
 
 export interface AuthState {
