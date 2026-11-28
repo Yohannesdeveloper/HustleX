@@ -32,6 +32,8 @@ export default defineConfig({
     dedupe: ['emoji-picker-react']
   },
   server: {
+    port: 3000,
+    host: 'localhost',
     proxy: {
       '/api': {
         target: `http://localhost:${getBackendPort()}`, // Auto-detected port

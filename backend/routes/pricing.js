@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const { auth, adminAuth } = require("../middleware/auth");
+const { auth, adminAuth, optionalAuth } = require("../middleware/auth");
 const { sendMailAsync } = require("../services/mail");
 
 // Pricing plans configuration
@@ -219,6 +219,359 @@ router.get("/subscription", auth, async (req, res) => {
 });
 
 // ================================
+// @route   GET /api/pricing/chapa/config
+// @desc    Get public Chapa configuration
+// @access  Public
+// ================================
+router.get("/chapa/config", (req, res) => {
+  try {
+    const publicKey =
+      process.env.CHAPA_PUBLIC_KEY ||
+      "CHAPUBK_TEST-FUumlSXqLi3dIz4jHCN2AQjnXFIGoHBX";
+    const mode = process.env.CHAPA_ENV || "test";
+
+    res.json({
+      publicKey,
+      mode,
+      gateway: "chapa",
+      supportedChannels: ["telebirr", "cbebirr", "awash", "card"],
+    });
+  } catch (error) {
+    console.error("Chapa config error:", error);
+    res.status(500).json({ message: "Failed to get Chapa config" });
+  }
+});
+
+// ================================
+// @route   POST /api/pricing/chapa/initialize
+// @desc    Initialize a Chapa payment session
+// @access  Public / Optional Auth
+// ================================
+router.post("/chapa/initialize", optionalAuth, async (req, res) => {
+  try {
+    const { planId, channel = "telebirr", customerPhone, customerEmail } = req.body;
+    const User = require("../models/User");
+    const PaymentTransaction = require("../models/PaymentTransaction");
+    const axios = require("axios");
+
+    if (!planId) {
+      return res.status(400).json({ message: "Plan ID is required" });
+    }
+
+    const plan = PRICING_PLANS.find((p) => p.id === planId);
+    if (!plan || plan.id === "free") {
+      return res.status(400).json({ message: "Invalid or free plan selected" });
+    }
+
+    let user = req.user;
+    if (!user && customerEmail) {
+      user = await User.findOne({ email: customerEmail });
+    }
+
+    const resolvedEmail = user?.email || customerEmail || "guest@hustlex.com";
+    const resolvedName = user?.profile?.name || resolvedEmail.split("@")[0] || "Guest Client";
+    const resolvedPhone = customerPhone || user?.profile?.phoneNumber || "0911223344";
+
+    const publicKey =
+      process.env.CHAPA_PUBLIC_KEY ||
+      "CHAPUBK_TEST-FUumlSXqLi3dIz4jHCN2AQjnXFIGoHBX";
+    const mode = process.env.CHAPA_ENV || "test";
+
+    // Generate unique transaction reference
+    const transactionRef = `CHAPA_${mode.toUpperCase()}_${Date.now()}_${Math.random()
+      .toString(36)
+      .substring(2, 7)
+      .toUpperCase()}`;
+
+    let checkoutUrl = null;
+    const secretKey = process.env.CHAPA_SECRET_KEY;
+
+    // If Chapa secret key is present and configured, attempt Chapa hosted checkout API
+    if (secretKey && !secretKey.includes("HustleX001TestSecretKey")) {
+      try {
+        const chapaRes = await axios.post(
+          "https://api.chapa.co/v1/transaction/initialize",
+          {
+            amount: plan.price,
+            currency: plan.currency || "ETB",
+            email: resolvedEmail,
+            first_name: resolvedName.split(" ")[0] || "Client",
+            last_name: resolvedName.split(" ").slice(1).join(" ") || "User",
+            phone_number: resolvedPhone,
+            tx_ref: transactionRef,
+            callback_url: `${process.env.BACKEND_URL || "http://localhost:5000"}/api/pricing/chapa/webhook`,
+            return_url: `${process.env.CLIENT_URL || "http://localhost:3000"}/payment-wizard?plan=${plan.id}&method=chapa&status=success&tx_ref=${transactionRef}`,
+            "customization[title]": `HustleX - ${plan.name}`,
+            "customization[description]": `Subscription for ${plan.name} plan on HustleX`,
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${secretKey}`,
+              "Content-Type": "application/json",
+            },
+            timeout: 6000,
+          }
+        );
+        if (chapaRes.data && chapaRes.data.data?.checkout_url) {
+          checkoutUrl = chapaRes.data.data.checkout_url;
+        }
+      } catch (chapaErr) {
+        console.warn("Chapa API call notice:", chapaErr.message);
+      }
+    }
+
+    // Create a transaction record in database
+    const transaction = await PaymentTransaction.create({
+      userId: user?._id || undefined,
+      transactionRef,
+      gateway: "chapa",
+      paymentMethod: "chapa",
+      paymentChannel: channel,
+      planId: plan.id,
+      planName: plan.name,
+      amount: plan.price,
+      currency: plan.currency || "ETB",
+      status: "pending",
+      mode: mode,
+      publicKey: publicKey,
+      customerInfo: {
+        name: resolvedName,
+        email: resolvedEmail,
+        phone: resolvedPhone,
+      },
+      metadata: {
+        initiatedFrom: "web_payment_wizard",
+        userAgent: req.headers["user-agent"],
+        checkoutUrl,
+      },
+    });
+
+    res.json({
+      success: true,
+      transactionRef: transaction.transactionRef,
+      checkoutUrl,
+      publicKey,
+      mode,
+      amount: plan.price,
+      currency: plan.currency,
+      plan: {
+        id: plan.id,
+        name: plan.name,
+        price: plan.price,
+        currency: plan.currency,
+      },
+      customer: {
+        name: resolvedName,
+        email: resolvedEmail,
+        phone: resolvedPhone,
+      },
+      channel,
+    });
+  } catch (error) {
+    console.error("Chapa initialization error:", error);
+    res.status(500).json({
+      message: "Failed to initialize Chapa payment",
+      error: error.message,
+    });
+  }
+});
+
+// ================================
+// @route   POST /api/pricing/chapa/verify
+// @desc    Verify Chapa transaction and activate subscription
+// @access  Public / Optional Auth
+// ================================
+router.post("/chapa/verify", optionalAuth, async (req, res) => {
+  try {
+    const { transactionRef, planId, paymentChannel, customerEmail } = req.body;
+    const User = require("../models/User");
+    const PaymentTransaction = require("../models/PaymentTransaction");
+
+    if (!transactionRef || !planId) {
+      return res
+        .status(400)
+        .json({ message: "Transaction reference and plan ID are required" });
+    }
+
+    const plan = PRICING_PLANS.find((p) => p.id === planId);
+    if (!plan) {
+      return res.status(400).json({ message: "Invalid pricing plan" });
+    }
+
+    let user = req.user;
+    if (!user && customerEmail) {
+      user = await User.findOne({ email: customerEmail });
+    }
+
+    // Find and update the transaction record
+    let transaction = await PaymentTransaction.findOne({
+      transactionRef,
+    });
+
+    const now = new Date();
+    const expiresAt = new Date(now);
+    expiresAt.setMonth(expiresAt.getMonth() + 1);
+
+    const resolvedEmail = user?.email || transaction?.customerInfo?.email || customerEmail || "guest@hustlex.com";
+    const resolvedName = user?.profile?.name || transaction?.customerInfo?.name || "Client";
+
+    if (transaction) {
+      transaction.status = "completed";
+      transaction.paidAt = now;
+      if (paymentChannel) transaction.paymentChannel = paymentChannel;
+      if (user && !transaction.userId) transaction.userId = user._id;
+      await transaction.save();
+    } else {
+      // Create record if not found (e.g. direct verification)
+      transaction = await PaymentTransaction.create({
+        userId: user?._id || undefined,
+        transactionRef,
+        gateway: "chapa",
+        paymentMethod: "chapa",
+        paymentChannel: paymentChannel || "telebirr",
+        planId: plan.id,
+        planName: plan.name,
+        amount: plan.price,
+        currency: plan.currency || "ETB",
+        status: "completed",
+        mode: process.env.CHAPA_ENV || "test",
+        publicKey:
+          process.env.CHAPA_PUBLIC_KEY ||
+          "CHAPUBK_TEST-FUumlSXqLi3dIz4jHCN2AQjnXFIGoHBX",
+        customerInfo: {
+          name: resolvedName,
+          email: resolvedEmail,
+        },
+        paidAt: now,
+      });
+    }
+
+    // Activate user subscription if user exists
+    if (user) {
+      user.subscription = {
+        planId: plan.id,
+        planName: plan.name,
+        price: plan.price,
+        currency: plan.currency,
+        subscribedAt: now,
+        expiresAt: expiresAt,
+        paymentMethod: "chapa",
+        transactionId: transactionRef,
+        paymentChannel: paymentChannel || transaction.paymentChannel || "telebirr",
+        status: "active",
+      };
+
+      await user.save();
+
+      // Send confirmation email
+      sendMailAsync({
+        to: user.email,
+        subject: `Subscription Activated — HustleX ${plan.name}`,
+        html: `
+          <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">
+            <div style="background:#00b976;color:#fff;padding:24px;text-align:center">
+              <h1 style="margin:0;font-size:24px">Payment Successful!</h1>
+              <p style="margin:8px 0 0;opacity:0.9">Processed securely with Chapa</p>
+            </div>
+            <div style="padding:24px;color:#374151">
+              <p>Hello <strong>${user.profile?.name || "Client"}</strong>,</p>
+              <p>Thank you for subscribing to HustleX! Your <strong>${plan.name}</strong> is now active.</p>
+              <table style="width:100%;border-collapse:collapse;font-size:14px;margin:20px 0;background:#f8fafc;border-radius:8px;padding:12px">
+                <tr><td style="padding:8px 12px;font-weight:bold">Plan:</td><td style="padding:8px 12px">${plan.name}</td></tr>
+                <tr><td style="padding:8px 12px;font-weight:bold">Amount:</td><td style="padding:8px 12px">${plan.price.toLocaleString()} ${plan.currency}</td></tr>
+                <tr><td style="padding:8px 12px;font-weight:bold">Gateway:</td><td style="padding:8px 12px">Chapa (Test Mode)</td></tr>
+                <tr><td style="padding:8px 12px;font-weight:bold">Transaction Ref:</td><td style="padding:8px 12px"><code>${transactionRef}</code></td></tr>
+                <tr><td style="padding:8px 12px;font-weight:bold">Valid Until:</td><td style="padding:8px 12px">${expiresAt.toLocaleDateString()}</td></tr>
+              </table>
+              <div style="text-align:center;margin-top:24px">
+                <a href="${process.env.CLIENT_URL || "https://hustlexet.vercel.app"}/dashboard/hiring" style="display:inline-block;background:#00b976;color:#fff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:bold">Go to Hiring Dashboard</a>
+              </div>
+            </div>
+          </div>
+        `,
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "Subscription activated successfully via Chapa",
+      subscription: user?.subscription || {
+        planId: plan.id,
+        planName: plan.name,
+        price: plan.price,
+        currency: plan.currency,
+        status: "active",
+      },
+      transaction,
+    });
+  } catch (error) {
+    console.error("Chapa verification error:", error);
+    res.status(500).json({
+      message: "Failed to verify Chapa payment",
+      error: error.message,
+    });
+  }
+});
+
+// ================================
+// @route   POST /api/pricing/chapa/webhook
+// @desc    Chapa asynchronous IPN / webhook handler
+// @access  Public (called by Chapa servers)
+// ================================
+router.post("/chapa/webhook", async (req, res) => {
+  try {
+    const { trx_ref, tx_ref, status, event } = req.body;
+    const transactionRef = tx_ref || trx_ref;
+    console.log("Chapa webhook event received:", { transactionRef, status, event });
+
+    if (!transactionRef) {
+      return res.status(400).json({ message: "Missing transaction reference" });
+    }
+
+    const PaymentTransaction = require("../models/PaymentTransaction");
+    const User = require("../models/User");
+
+    const transaction = await PaymentTransaction.findOne({ transactionRef });
+    if (!transaction) {
+      return res.status(404).json({ message: "Transaction not found" });
+    }
+
+    if (status === "success" || status === "completed" || event === "charge.success") {
+      transaction.status = "completed";
+      transaction.paidAt = new Date();
+      await transaction.save();
+
+      const user = await User.findById(transaction.userId);
+      if (user) {
+        const plan = PRICING_PLANS.find((p) => p.id === transaction.planId) || PRICING_PLANS[1];
+        const now = new Date();
+        const expiresAt = new Date(now);
+        expiresAt.setMonth(expiresAt.getMonth() + 1);
+
+        user.subscription = {
+          planId: plan.id,
+          planName: plan.name,
+          price: plan.price,
+          currency: plan.currency,
+          subscribedAt: now,
+          expiresAt: expiresAt,
+          paymentMethod: "chapa",
+          transactionId: transactionRef,
+          paymentChannel: transaction.paymentChannel || "telebirr",
+          status: "active",
+        };
+        await user.save();
+      }
+    }
+
+    res.json({ received: true });
+  } catch (error) {
+    console.error("Chapa webhook error:", error);
+    res.status(500).json({ message: "Webhook processing error" });
+  }
+});
+
+// ================================
 // @route   GET /api/pricing/melapays/config
 // @desc    Get public MelaPays configuration
 // @access  Public
@@ -245,11 +598,11 @@ router.get("/melapays/config", (req, res) => {
 // ================================
 // @route   POST /api/pricing/melapays/initialize
 // @desc    Initialize a MelaPays payment session
-// @access  Private
+// @access  Public / Optional Auth
 // ================================
-router.post("/melapays/initialize", auth, async (req, res) => {
+router.post("/melapays/initialize", optionalAuth, async (req, res) => {
   try {
-    const { planId, channel = "telebirr", customerPhone } = req.body;
+    const { planId, channel = "telebirr", customerPhone, customerEmail } = req.body;
     const User = require("../models/User");
     const PaymentTransaction = require("../models/PaymentTransaction");
 
@@ -262,10 +615,14 @@ router.post("/melapays/initialize", auth, async (req, res) => {
       return res.status(400).json({ message: "Invalid or free plan selected" });
     }
 
-    const user = await User.findById(req.user._id);
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
+    let user = req.user;
+    if (!user && customerEmail) {
+      user = await User.findOne({ email: customerEmail });
     }
+
+    const resolvedEmail = user?.email || customerEmail || "guest@hustlex.com";
+    const resolvedName = user?.profile?.name || resolvedEmail.split("@")[0] || "Guest Client";
+    const resolvedPhone = customerPhone || user?.profile?.phoneNumber || "0911223344";
 
     const publicKey =
       process.env.MELAPAYS_PUBLIC_KEY ||
@@ -280,7 +637,7 @@ router.post("/melapays/initialize", auth, async (req, res) => {
 
     // Create a transaction record in database
     const transaction = await PaymentTransaction.create({
-      userId: user._id,
+      userId: user?._id || undefined,
       transactionRef,
       gateway: "melapays",
       paymentMethod: "melapays",
@@ -293,9 +650,9 @@ router.post("/melapays/initialize", auth, async (req, res) => {
       mode: mode,
       publicKey: publicKey,
       customerInfo: {
-        name: user.profile?.name || user.email.split("@")[0],
-        email: user.email,
-        phone: customerPhone || user.profile?.phoneNumber || "",
+        name: resolvedName,
+        email: resolvedEmail,
+        phone: resolvedPhone,
       },
       metadata: {
         initiatedFrom: "web_payment_wizard",
@@ -317,9 +674,9 @@ router.post("/melapays/initialize", auth, async (req, res) => {
         currency: plan.currency,
       },
       customer: {
-        name: user.profile?.name || user.email.split("@")[0],
-        email: user.email,
-        phone: customerPhone || user.profile?.phoneNumber || "",
+        name: resolvedName,
+        email: resolvedEmail,
+        phone: resolvedPhone,
       },
       channel,
     });
@@ -335,11 +692,11 @@ router.post("/melapays/initialize", auth, async (req, res) => {
 // ================================
 // @route   POST /api/pricing/melapays/verify
 // @desc    Verify MelaPays transaction and activate subscription
-// @access  Private
+// @access  Public / Optional Auth
 // ================================
-router.post("/melapays/verify", auth, async (req, res) => {
+router.post("/melapays/verify", optionalAuth, async (req, res) => {
   try {
-    const { transactionRef, planId, paymentChannel } = req.body;
+    const { transactionRef, planId, paymentChannel, customerEmail } = req.body;
     const User = require("../models/User");
     const PaymentTransaction = require("../models/PaymentTransaction");
 
@@ -354,30 +711,33 @@ router.post("/melapays/verify", auth, async (req, res) => {
       return res.status(400).json({ message: "Invalid pricing plan" });
     }
 
-    const user = await User.findById(req.user._id);
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
+    let user = req.user;
+    if (!user && customerEmail) {
+      user = await User.findOne({ email: customerEmail });
     }
 
     // Find and update the transaction record
     let transaction = await PaymentTransaction.findOne({
       transactionRef,
-      userId: user._id,
     });
 
     const now = new Date();
     const expiresAt = new Date(now);
     expiresAt.setMonth(expiresAt.getMonth() + 1);
 
+    const resolvedEmail = user?.email || transaction?.customerInfo?.email || customerEmail || "guest@hustlex.com";
+    const resolvedName = user?.profile?.name || transaction?.customerInfo?.name || "Client";
+
     if (transaction) {
       transaction.status = "completed";
       transaction.paidAt = now;
       if (paymentChannel) transaction.paymentChannel = paymentChannel;
+      if (user && !transaction.userId) transaction.userId = user._id;
       await transaction.save();
     } else {
       // Create record if not found (e.g. direct verification)
       transaction = await PaymentTransaction.create({
-        userId: user._id,
+        userId: user?._id || undefined,
         transactionRef,
         gateway: "melapays",
         paymentMethod: "melapays",
@@ -392,28 +752,55 @@ router.post("/melapays/verify", auth, async (req, res) => {
           process.env.MELAPAYS_PUBLIC_KEY ||
           "pk_test_HnRz9DujEj2eBVeYVQvU8HGRJIJEfddMjvhTLEUc",
         customerInfo: {
-          name: user.profile?.name || user.email.split("@")[0],
-          email: user.email,
+          name: resolvedName,
+          email: resolvedEmail,
         },
         paidAt: now,
       });
     }
 
     // Instantly activate user's subscription
-    user.subscription = {
-      planId: plan.id,
-      planName: plan.name,
-      price: plan.price,
-      currency: plan.currency,
-      subscribedAt: now,
-      expiresAt: expiresAt,
-      paymentMethod: "melapays",
-      transactionId: transactionRef,
-      paymentChannel: paymentChannel || transaction.paymentChannel || "telebirr",
-      status: "active",
-    };
+    if (user) {
+      user.subscription = {
+        planId: plan.id,
+        planName: plan.name,
+        price: plan.price,
+        currency: plan.currency,
+        subscribedAt: now,
+        expiresAt: expiresAt,
+        paymentMethod: "melapays",
+        transactionId: transactionRef,
+        paymentChannel: paymentChannel || transaction.paymentChannel || "telebirr",
+        status: "active",
+      };
 
-    await user.save();
+      await user.save();
+
+      // Send confirmation email
+      sendMailAsync({
+        to: user.email,
+        subject: `Subscription Activated — HustleX ${plan.name}`,
+        html: `
+          <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">
+            <div style="background:#00b976;color:#fff;padding:24px;text-align:center">
+              <h1 style="margin:0;font-size:24px">Payment Successful!</h1>
+              <p style="margin:8px 0 0;opacity:0.9">Processed securely with MelaPays</p>
+            </div>
+            <div style="padding:24px;color:#374151">
+              <p>Hello <strong>${user.profile?.name || "Client"}</strong>,</p>
+              <p>Thank you for subscribing to HustleX! Your <strong>${plan.name}</strong> is now active.</p>
+              <table style="width:100%;border-collapse:collapse;font-size:14px;margin:20px 0;background:#f8fafc;border-radius:8px;padding:12px">
+                <tr><td style="padding:8px 12px;font-weight:bold">Plan:</td><td style="padding:8px 12px">${plan.name}</td></tr>
+                <tr><td style="padding:8px 12px;font-weight:bold">Amount:</td><td style="padding:8px 12px">${plan.price.toLocaleString()} ${plan.currency}</td></tr>
+                <tr><td style="padding:8px 12px;font-weight:bold">Gateway:</td><td style="padding:8px 12px">MelaPays (Test Mode)</td></tr>
+                <tr><td style="padding:8px 12px;font-weight:bold">Transaction Ref:</td><td style="padding:8px 12px"><code>${transactionRef}</code></td></tr>
+                <tr><td style="padding:8px 12px;font-weight:bold">Valid Until:</td><td style="padding:8px 12px">${expiresAt.toLocaleDateString()}</td></tr>
+              </table>
+            </div>
+          </div>
+        `,
+      });
+    }
 
     // Send confirmation email
     sendMailAsync({

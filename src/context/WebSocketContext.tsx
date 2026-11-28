@@ -46,9 +46,12 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const errorCountRef = useRef<number>(0);
 
   useEffect(() => {
+    let unmounted = false;
     let currentUrl = getBackendUrlSync();
 
     const connect = (url: string) => {
+      if (unmounted) return;
+      currentUrl = url;
       if (socketRef.current) {
         socketRef.current.close();
       }

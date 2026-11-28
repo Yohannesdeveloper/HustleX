@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="chapaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00D287"/>
+      <stop offset="100%" stop-color="#009A5E"/>
+    </linearGradient>
+  </defs>
+  <!-- Background Rounded Rect -->
+  <rect width="120" height="120" rx="28" fill="url(#chapaGrad)"/>
+  
+  <!-- Stylized Chapa 'C' Geometric Path -->
+  <path d="M78 36 C72 31 63 28 54 28 C36 28 24 41 24 60 C24 79 36 92 54 92 C63 92 72 89 78 84 C81 81 81 76 77 73 C74 70 69 71 66 74 C62 77 58 79 53 79 C42 79 36 69 36 60 C36 51 42 41 53 41 C58 41 62 43 66 46 C69 49 74 50 77 47 C81 44 81 39 78 36 Z" fill="#FFFFFF"/>
+  
+  <!-- Inner Dynamic Accent Arc -->
+  <circle cx="78" cy="60" r="8" fill="#FFFFFF"/>
+</svg>

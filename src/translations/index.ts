@@ -627,7 +627,7 @@ const translations: Record<Language, Translations> = {
         quote: "As a freelancer, I've been able to triple my income while working on projects I'm passionate about."
       },
       user3: {
-        name: "Sara M.",
+        name: "Natnael M.",
         role: "Project Manager",
         quote: "HustleX connects me with exceptional talent that delivers outstanding results every time."
       }

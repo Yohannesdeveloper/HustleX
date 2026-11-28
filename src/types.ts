@@ -81,6 +81,21 @@ export interface PortfolioProject {
   technologies?: string[];
 }
 
+// Translated job fields
+export interface JobTranslatedFields {
+  title?: string;
+  description?: string;
+  category?: string;
+  requirements?: string[];
+  benefits?: string[];
+}
+
+export interface JobTranslations {
+  am?: JobTranslatedFields;
+  om?: JobTranslatedFields;
+  ti?: JobTranslatedFields;
+}
+
 // Job entity
 export interface Job {
   _id: string;
@@ -120,6 +135,7 @@ export interface Job {
   jobSite?: string;
   jobSector?: string;
   compensationType?: string;
+  translations?: JobTranslations;
 }
 
 // Application entity
@@ -182,6 +198,7 @@ export interface JobType {
   jobSite?: string;
   jobSector?: string;
   compensationType?: string;
+  translations?: JobTranslations;
 }
 
 // Response for checking if user has applied

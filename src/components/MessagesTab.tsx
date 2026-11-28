@@ -483,6 +483,10 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       freelancer,
     };
 
+    if (!localStorage.getItem(conversationKey)) {
+      localStorage.setItem(conversationKey, JSON.stringify([]));
+    }
+
     setConversations((prev) => {
       const existing = prev.find((c) => c.freelancerId === freelancer._id);
       if (existing) return prev;
@@ -1101,10 +1105,6 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       const convs: Conversation[] = [];
       const processedOtherIds = new Set<string>();
 
-      const mergedByKey = new Map<string, { key: string; messages: StoredMessage[]; lastMessage: StoredMessage }>();
-      const bestKeyByIdentity = new Map<string, { key: string; time: number }>();
-      const keysToRemove = new Set<string>();
-
       for (const key of conversationKeys) {
         const parts = key.split("_");
         const id1 = parts[1];
@@ -1131,21 +1131,19 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
             return new Date(t).getTime() > clearedAtTs;
           })
           : rawConversationMessages;
-        // Skip conversations that have no real messages (empty seed arrays or
-        // residual "conversation_started" entries from the old format)
-        const realMessages = conversationMessages.filter(
-          (m) => m.action !== "conversation_started" && (m.message || m.voiceData || (m.files && m.files.length > 0))
-        );
-        if (realMessages.length === 0) {
-          // If nothing survived the clearedAt filter, drop the storage key too so
-          // the conversation cannot reappear on the next refresh.
-          if (clearedAtTs && rawConversationMessages.length > 0) {
+
+        // If explicitly cleared and no new messages arrived, skip
+        if (clearedAtTs && conversationMessages.length === 0) {
+          if (rawConversationMessages.length > 0) {
             localStorage.removeItem(normalizedKey);
           }
           continue;
         }
 
-        const lastMessage = realMessages[realMessages.length - 1];
+        const realMessages = conversationMessages.filter(
+          (m) => m.action !== "conversation_started" && (m.message || m.voiceData || (m.files && m.files.length > 0))
+        );
+        const lastMessage = realMessages.length > 0 ? realMessages[realMessages.length - 1] : null;
 
         // Migrate to normalized key if needed (merge messages)
         if (key !== normalizedKey) {
@@ -1157,53 +1155,6 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
           });
           localStorage.setItem(normalizedKey, JSON.stringify(merged));
           localStorage.removeItem(key);
-        }
-
-        // Merge by conversation key (prefer freelancerId, then email/name)
-        const conversationKey = getConversationKeyFromData({
-          freelancerId: otherId,
-          freelancerEmail: isSameUser(lastMessage.senderId, user._id)
-            ? lastMessage.receiverEmail || lastMessage.senderEmail
-            : lastMessage.senderEmail || lastMessage.receiverEmail,
-          freelancerName: getOtherPartyNameFromMessage(lastMessage, user._id, otherId),
-        });
-        if (!conversationKey) continue;
-
-        const existingMerge = mergedByKey.get(conversationKey);
-        if (existingMerge) {
-          const mergedMessages = [...existingMerge.messages, ...conversationMessages];
-          const mergedLast = mergedMessages[mergedMessages.length - 1];
-          mergedByKey.set(conversationKey, {
-            key: normalizedKey,
-            messages: mergedMessages,
-            lastMessage: mergedLast,
-          });
-        } else {
-          mergedByKey.set(conversationKey, {
-            key: normalizedKey,
-            messages: conversationMessages,
-            lastMessage,
-          });
-        }
-
-        // Track best key per identity (email/name) to remove duplicates in localStorage
-        const identityKey =
-          normalizeEmail(lastMessage.receiverEmail || lastMessage.senderEmail) ||
-          normalizeName(lastMessage.receiverName || lastMessage.senderName) ||
-          otherId;
-        if (identityKey) {
-          const timeValue = new Date(
-            lastMessage.createdAt || lastMessage.timestamp || 0
-          ).getTime();
-          const existingBest = bestKeyByIdentity.get(identityKey);
-          if (!existingBest || timeValue >= existingBest.time) {
-            if (existingBest && existingBest.key !== normalizedKey) {
-              keysToRemove.add(existingBest.key);
-            }
-            bestKeyByIdentity.set(identityKey, { key: normalizedKey, time: timeValue });
-          } else {
-            keysToRemove.add(normalizedKey);
-          }
         }
 
         if (processedOtherIds.has(otherId)) continue;
@@ -1218,38 +1169,77 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
           freelancersDirectoryRef.current = directory;
         }
 
-        const freelancerName = getOtherPartyNameFromMessage(
-          lastMessage,
-          user._id,
-          otherId,
-          freelancer
-        );
+        const freelancerName = lastMessage
+          ? getOtherPartyNameFromMessage(lastMessage, user._id, otherId, freelancer)
+          : getFreelancerDisplayName(freelancer);
 
         convs.push({
           id: normalizedKey,
           freelancerId: otherId,
           freelancerName,
           freelancerEmail:
-            freelancer?.email || lastMessage.receiverEmail || lastMessage.senderEmail || "",
-          lastMessage: lastMessage.message,
+            freelancer?.email || lastMessage?.receiverEmail || lastMessage?.senderEmail || "",
+          lastMessage: lastMessage?.message || "",
           lastMessageTime:
-            lastMessage.timestamp || lastMessage.createdAt || new Date().toISOString(),
+            lastMessage?.timestamp || lastMessage?.createdAt || new Date().toISOString(),
           unreadCount: 0,
           freelancer,
         });
       }
 
-      // Persist merged messages to normalized keys and remove duplicates
-      mergedByKey.forEach((entry) => {
-        if (!keysToRemove.has(entry.key)) {
-          localStorage.setItem(entry.key, JSON.stringify(entry.messages));
+      // Also merge backend conversations from MongoDB so cross-device and server messages always show
+      try {
+        const backendConvs = await apiService.getConversations();
+        for (const bConv of backendConvs) {
+          const lm = bConv?.lastMessage;
+          if (!lm) continue;
+          const senderIdStr = String(lm.senderId?._id || lm.senderId);
+          const receiverIdStr = String(lm.receiverId?._id || lm.receiverId);
+          const otherId = senderIdStr === String(user._id) ? receiverIdStr : senderIdStr;
+          if (!otherId || otherId === String(user._id)) continue;
+
+          // Check if conversation was cleared after last message
+          const clearedKeyForPair = getConversationClearedKey(user._id, otherId);
+          const clearedAtRaw = localStorage.getItem(clearedKeyForPair);
+          const clearedAtTs = clearedAtRaw ? new Date(clearedAtRaw).getTime() : null;
+          const msgTime = new Date(lm.createdAt || lm.timestamp || 0).getTime();
+          if (clearedAtTs && msgTime <= clearedAtTs) continue;
+
+          if (processedOtherIds.has(otherId)) continue;
+          processedOtherIds.add(otherId);
+
+          const normalizedKey = getNormalizedConversationKey(user._id, otherId);
+          const otherUser = senderIdStr === String(user._id) ? lm.receiverId : lm.senderId;
+          let freelancer =
+            directory.find((f: FreelancerWithStatus) => f._id === otherId) ||
+            (await resolveFreelancerById(otherId, directory));
+
+          if (freelancer && !directory.some((f) => f._id === otherId)) {
+            directory.push(freelancer);
+            freelancersDirectoryRef.current = directory;
+          }
+
+          const freelancerName = getFreelancerDisplayName(
+            freelancer,
+            otherUser?.profile?.firstName
+              ? `${otherUser.profile.firstName || ""} ${otherUser.profile.lastName || ""}`.trim()
+              : otherUser?.email || "Unknown"
+          );
+
+          convs.push({
+            id: normalizedKey,
+            freelancerId: otherId,
+            freelancerName,
+            freelancerEmail: freelancer?.email || otherUser?.email || "",
+            lastMessage: lm.message || "",
+            lastMessageTime: lm.createdAt || lm.timestamp || new Date().toISOString(),
+            unreadCount: bConv.unreadCount || 0,
+            freelancer,
+          });
         }
-      });
-      keysToRemove.forEach((key) => {
-        if (key.startsWith("conversation_")) {
-          localStorage.removeItem(key);
-        }
-      });
+      } catch (err) {
+        console.warn("Could not fetch server conversations:", err);
+      }
 
       // Sort by last message time
       const deduped = dedupeConversations(convs).sort(
@@ -2639,13 +2629,6 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
           background-clip: text;
         }
         .dark .glass-card { background: rgba(0, 0, 0, 0.4); }
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(6, 242, 242, 0.25); border-radius: 999px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(6, 242, 242, 0.4); }
-        .custom-scrollbar-chat::-webkit-scrollbar { width: 3px; }
-        .custom-scrollbar-chat::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar-chat::-webkit-scrollbar-thumb { background: rgba(6, 242, 242, 0.15); border-radius: 999px; }
       `}</style>
 
       <div className="absolute inset-0 -z-10 overflow-hidden">

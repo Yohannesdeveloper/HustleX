@@ -9,6 +9,7 @@ import { FreelancerWithStatus } from "../types";
 import StatusIndicator from "./StatusIndicator";
 import { useWebSocket } from "../context/WebSocketContext";
 import FreelancerProfileModal from "./FreelancerProfileModal";
+import Pagination from "./Pagination";
 
 const CACHE_KEY = "freelancers_cache";
 const CACHE_TIMEOUT = 5 * 60 * 1000; // 5 minutes
@@ -17,6 +18,7 @@ const CACHE_TIMEOUT = 5 * 60 * 1000; // 5 minutes
 // re-verified (a missed socket transition must never stick forever)
 const PRESENCE_PAGE_CAP = 120;
 const PRESENCE_REFRESH_MS = 30000;
+const FREELANCERS_PER_PAGE = 20;
 
 /** Turn a lastSeen ISO date into a compact "last seen" label. */
 const formatLastSeen = (value?: string | null): string => {
@@ -47,6 +49,8 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
   // Use shared state if provided, otherwise use local state
   const [localFreelancers, setLocalFreelancers] = useState<FreelancerWithStatus[]>([]);
   const freelancers = sharedFreelancers || localFreelancers;
+  const [currentPage, setCurrentPage] = useState(1);
+  const listContainerRef = useRef<HTMLDivElement>(null);
 
   const setFreelancers = (newFreelancers: FreelancerWithStatus[]) => {
     if (setSharedFreelancers) {
@@ -346,10 +350,26 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
     return filtered;
   }, [freelancers, searchTerm, filters, user?._id, liveStatus]);
 
+  // Reset to page 1 when search or filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filters]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredFreelancers.length / FREELANCERS_PER_PAGE));
+
+  const paginatedFreelancers = useMemo(
+    () =>
+      filteredFreelancers.slice(
+        (currentPage - 1) * FREELANCERS_PER_PAGE,
+        currentPage * FREELANCERS_PER_PAGE
+      ),
+    [filteredFreelancers, currentPage]
+  );
+
   // Watch live presence for the cards currently on screen
   const presenceIds = useMemo(
-    () => filteredFreelancers.slice(0, PRESENCE_PAGE_CAP).map((f) => String(f._id)),
-    [filteredFreelancers]
+    () => paginatedFreelancers.slice(0, PRESENCE_PAGE_CAP).map((f) => String(f._id)),
+    [paginatedFreelancers]
   );
   const presenceIdsRef = useRef<string[]>([]);
   presenceIdsRef.current = presenceIds;
@@ -459,31 +479,31 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className={`p-6 backdrop-blur-xl border-b ${darkMode
+        className={`px-5 py-3 backdrop-blur-xl border-b ${darkMode
           ? "bg-black/40 border-cyan-500/10"
           : "bg-white/60 border-cyan-400/20"
           }`}
       >
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           {/* Header */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <motion.div
-              className={`p-3 rounded-2xl ${darkMode
+              className={`p-2 rounded-xl shrink-0 ${darkMode
                 ? "bg-gradient-to-br from-cyan-500/20 to-blue-500/20 border border-cyan-500/30"
                 : "bg-gradient-to-br from-cyan-100 to-blue-100 border border-cyan-200"
                 }`}
               whileHover={{ scale: 1.05, rotate: 5 }}
               transition={{ type: "spring", stiffness: 400 }}
             >
-              <Sparkles className={`w-6 h-6 ${darkMode ? "text-cyan-400" : "text-cyan-600"
+              <Sparkles className={`w-4 h-4 ${darkMode ? "text-cyan-400" : "text-cyan-600"
                 }`} />
             </motion.div>
-            <div>
-              <h2 className="text-2xl md:text-3xl font-bold font-display tracking-tight">
+            <div className="min-w-0">
+              <h2 className="text-lg md:text-xl font-bold font-display tracking-tight leading-tight">
                 <span className="cyan-gradient-text animate-shimmer">Find Elite Freelancers</span>
-                <Sparkles className="inline-block w-5 h-5 md:w-6 md:h-6 ml-2 text-cyan-400 animate-float" />
+                <Sparkles className="inline-block w-4 h-4 ml-1.5 text-cyan-400 animate-float" />
               </h2>
-              <p className={`text-sm font-body ${darkMode ? "text-gray-400" : "text-gray-500"
+              <p className={`text-xs font-body ${darkMode ? "text-gray-400" : "text-gray-500"
                 }`}>
                 Discover top talent ready to work
               </p>
@@ -492,12 +512,12 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
 
           {/* Search Bar */}
           <motion.div
-            className="relative"
+            className="relative w-full sm:w-72 md:w-80 lg:w-96 shrink-0"
             whileFocus={{ scale: 1.01 }}
             transition={{ type: "spring", stiffness: 300 }}
           >
             <Search
-              className={`absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 ${darkMode ? "text-cyan-400" : "text-cyan-600"
+              className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${darkMode ? "text-cyan-400" : "text-cyan-600"
                 }`}
             />
             <input
@@ -505,17 +525,17 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
               placeholder="Search by name, skill, or expertise..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className={`w-full pl-12 pr-4 py-4 rounded-2xl border-2 transition-all backdrop-blur-xl font-body ${darkMode
+              className={`w-full pl-9 pr-3 py-2 text-sm rounded-xl border transition-all backdrop-blur-xl font-body ${darkMode
                 ? "glass-card text-white placeholder-gray-500 focus:border-cyan-400 focus:shadow-[0_0_30px_rgba(6,242,242,0.15)]"
                 : "bg-white/80 border-cyan-400/20 text-black placeholder-gray-500 focus:border-cyan-400 focus:bg-white focus:shadow-[0_0_30px_rgba(6,242,242,0.1)]"
-                } focus:outline-none focus:ring-4 focus:ring-cyan-400/20`}
+                } focus:outline-none focus:ring-2 focus:ring-cyan-400/20`}
             />
           </motion.div>
         </div>
       </motion.div>
 
       {/* Freelancers Grid */}
-      <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+      <div ref={listContainerRef} className="flex-1 overflow-y-auto p-4 custom-scrollbar">
         {loading ? (
           <div className="flex items-center justify-center h-full">
             <motion.div
@@ -626,8 +646,9 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
             </div>
           </motion.div>
         ) : filteredFreelancers.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredFreelancers.map((freelancer, index) => {
+          <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {paginatedFreelancers.map((freelancer, index) => {
               const profile = freelancer.profile || {};
               const fullName = `${profile.firstName || ""} ${profile.lastName || ""}`.trim() || freelancer.email;
               const primarySkill = profile.primarySkill || profile.skills?.[0] || "Freelancer";
@@ -652,25 +673,25 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
                     y: -4,
                     transition: { duration: 0.2 }
                   }}
-                  className={`group relative rounded-2xl p-5 cursor-pointer transition-all duration-300 overflow-hidden glass-card hover:animate-glow-pulse flex flex-col ${darkMode ? "" : "bg-white/70 border-cyan-400/20 hover:border-cyan-400/40"}`}
+                  className={`group relative rounded-2xl p-3.5 cursor-pointer transition-all duration-300 overflow-hidden glass-card hover:animate-glow-pulse flex flex-col ${darkMode ? "" : "bg-white/70 border-cyan-400/20 hover:border-cyan-400/40"}`}
                   onClick={() => handleViewProfile(freelancer)}
                 >
                   <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/5 to-transparent pointer-events-none" />
-                  <div className="relative z-10 flex flex-col items-center text-center">
+                  <div className="relative z-10 flex flex-col items-center text-center h-full">
                     {/* Avatar */}
-                    <div className="relative mb-3">
+                    <div className="relative mb-2">
                       {avatarUrl ? (
                         <img
                           src={avatarUrl}
                           alt={fullName}
-                          className={`w-16 h-16 md:w-20 md:h-20 rounded-2xl object-cover ${darkMode ? "border-2 border-cyan-500/30" : "border-2 border-cyan-200"}`}
+                          className={`w-12 h-12 md:w-14 md:h-14 rounded-xl object-cover ${darkMode ? "border-2 border-cyan-500/30" : "border-2 border-cyan-200"}`}
                         />
                       ) : (
                         <div
-                          className={`w-16 h-16 md:w-20 md:h-20 rounded-2xl ${darkMode
+                          className={`w-12 h-12 md:w-14 md:h-14 rounded-xl ${darkMode
                             ? "bg-gradient-to-br from-cyan-500/20 to-blue-500/20 border-2 border-cyan-500/30"
                             : "bg-gradient-to-br from-cyan-100 to-blue-100 border-2 border-cyan-200"
-                            } flex items-center justify-center text-2xl md:text-3xl font-bold`}
+                            } flex items-center justify-center text-lg md:text-xl font-bold`}
                         >
                           {fullName.charAt(0).toUpperCase()}
                         </div>
@@ -684,8 +705,8 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
                     </div>
 
                     {/* Name & Badge */}
-                    <div className="flex items-center justify-center gap-2 mb-1">
-                      <h3 className={`font-bold text-base md:text-lg truncate max-w-[200px] font-display ${darkMode ? "text-white group-hover:text-cyan-300" : "text-gray-900 group-hover:text-cyan-700"} transition-colors duration-200`}>
+                    <div className="flex items-center justify-center gap-1.5 mb-0.5">
+                      <h3 className={`font-bold text-sm md:text-base truncate max-w-[200px] font-display ${darkMode ? "text-white group-hover:text-cyan-300" : "text-gray-900 group-hover:text-cyan-700"} transition-colors duration-200`}>
                         {fullName}
                       </h3>
                       {index < 3 && !searchTerm && (
@@ -696,21 +717,21 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
                     </div>
 
                     {/* Primary Skill */}
-                    <p className={`text-xs md:text-sm font-semibold mb-1 font-body ${darkMode ? "text-cyan-400" : "text-cyan-600"}`}>
+                    <p className={`text-xs font-semibold mb-0.5 font-body ${darkMode ? "text-cyan-400" : "text-cyan-600"}`}>
                       {primarySkill}
                     </p>
 
                     {/* Location */}
-                    <div className="flex items-center justify-center gap-1 mb-3">
+                    <div className="flex items-center justify-center gap-1 mb-2">
                       <MapPin className={`w-3 h-3 ${darkMode ? "text-gray-500" : "text-gray-400"}`} />
-                      <span className={`text-xs font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+                      <span className={`text-[11px] font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
                         {location}
                       </span>
                     </div>
 
                     {/* Skills Pills */}
                     {skills.length > 0 && (
-                      <div className="flex flex-wrap justify-center gap-1.5 mb-3">
+                      <div className="flex flex-wrap justify-center gap-1 mb-2">
                         {skills.slice(0, 3).map((skill) => (
                           <span key={skill} className={`px-2 py-0.5 rounded-full text-[10px] font-medium font-body ${darkMode ? "bg-cyan-500/10 text-cyan-300 border border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border border-cyan-200"}`}>
                             {skill}
@@ -726,19 +747,19 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
 
                     {/* Rate */}
                     {hourlyRate && (
-                      <p className={`text-sm font-bold font-display mb-3 ${darkMode ? "text-emerald-400" : "text-emerald-600"}`}>
+                      <p className={`text-xs md:text-sm font-bold font-display mb-2 ${darkMode ? "text-emerald-400" : "text-emerald-600"}`}>
                         ${hourlyRate}/hr
                       </p>
                     )}
 
                     {/* Actions */}
-                    <div className="flex items-center gap-2 mt-auto pt-3 border-t border-cyan-500/10 w-full justify-center">
+                    <div className="flex items-center gap-2 mt-auto pt-2 border-t border-cyan-500/10 w-full justify-center">
                       <motion.button
                         onClick={(e: React.MouseEvent) => {
                           e.stopPropagation();
                           handleMessage(freelancer);
                         }}
-                        className={`p-2 rounded-xl transition-all border ${darkMode
+                        className={`p-1.5 rounded-lg transition-all border ${darkMode
                           ? "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20"
                           : "bg-cyan-50 hover:bg-cyan-100 text-cyan-600 border-cyan-200"
                           }`}
@@ -746,14 +767,14 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
                         whileTap={{ scale: 0.9 }}
                         title="Send Message"
                       >
-                        <MessageCircle className="w-4 h-4 md:w-5 md:h-5" />
+                        <MessageCircle className="w-4 h-4" />
                       </motion.button>
                       <motion.button
                         onClick={(e: React.MouseEvent) => {
                           e.stopPropagation();
                           handleViewProfile(freelancer);
                         }}
-                        className={`px-4 py-2 rounded-xl text-xs md:text-sm font-bold font-body transition-all bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/20`}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold font-body transition-all bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/20`}
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                       >
@@ -765,6 +786,19 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
               );
             })}
           </div>
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredFreelancers.length}
+            itemsPerPage={FREELANCERS_PER_PAGE}
+            onPageChange={(newPage) => {
+              setCurrentPage(newPage);
+              listContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            darkMode={darkMode}
+            itemLabel="freelancers"
+          />
+          </>
         ) : null}
       </div>
 

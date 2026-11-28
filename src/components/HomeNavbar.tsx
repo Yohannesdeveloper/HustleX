@@ -33,10 +33,17 @@ const HomeNavbar: React.FC = () => {
 
   const currentLanguage = languages.find((lang) => lang.code === language) || languages[0];
   const isOromifa = language === "om";
+  const isJobListings = location.pathname.startsWith("/job-listings");
 
   useEffect(() => {
     setIsLoaded(true);
   }, []);
+
+  useEffect(() => {
+    if (isJobListings && language !== "en") {
+      dispatch(setLanguage("en"));
+    }
+  }, [isJobListings, language, dispatch]);
 
   const toggleDarkMode = () => {
     dispatch(toggleTheme());
@@ -220,7 +227,8 @@ const HomeNavbar: React.FC = () => {
               )}
 
               {/* Language Selector */}
-              <div className="relative" ref={languageMenuRef}>
+              {!isJobListings && (
+                <div className="relative" ref={languageMenuRef}>
                 <motion.button
                   onClick={() => setLanguageMenuOpen(!languageMenuOpen)}
                   className={`flex items-center gap-1.5 px-2 py-1.5 rounded-full transition-all duration-300 ${darkMode
@@ -288,7 +296,8 @@ const HomeNavbar: React.FC = () => {
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </div>
+                </div>
+              )}
 
               {/* Attach dark mode/profile menu to navbar (was a floating component) */}
               <div className="flex items-center">
@@ -381,6 +390,7 @@ const HomeNavbar: React.FC = () => {
                   ))}
 
                   {/* Language Selector in Mobile Menu */}
+                  {!isJobListings && (
                   <motion.li
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
@@ -427,6 +437,7 @@ const HomeNavbar: React.FC = () => {
                       </div>
                     </div>
                   </motion.li>
+                  )}
 
                   {/* Guest buttons inside mobile menu */}
                   {userRole === "guest" && (

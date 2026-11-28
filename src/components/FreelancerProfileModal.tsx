@@ -74,10 +74,6 @@ const FreelancerProfileModal: React.FC<FreelancerProfileModalProps> = ({
         }
         .profile-modal.mode-dark .glass-card { background: rgba(0,0,0,0.4); }
         .profile-modal.mode-light .glass-card { background: rgba(255,255,255,0.85); }
-        .profile-modal .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-        .profile-modal .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .profile-modal .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(6, 242, 242, 0.3); border-radius: 3px; }
-        .profile-modal .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(6, 242, 242, 0.5); }
       `}</style>
       <div className={`profile-modal fixed inset-0 bg-black/60 backdrop-blur-xl z-50 flex items-center justify-center p-4 ${darkMode ? 'mode-dark' : 'mode-light'}`}>
         <motion.div

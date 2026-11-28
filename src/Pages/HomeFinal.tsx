@@ -15,12 +15,10 @@ import { getActiveRole } from "../utils/activeRole";
 import { HomeSEO } from "../components/SEO";
 
 // Import image
-import heroBackground from "../Images/Herobg.jpg";
-import avatar1 from "../Images/Freelancers/Yohannes.png";
+import heroBackground from "../Images/Herobg.png";
 import avatar2 from "../Images/Freelancers/Samuel.png";
 import avatar3 from "../Images/Freelancers/messie.png";
 import avatar4 from "../Images/Freelancers/Dagi.png";
-import avatar5 from "../Images/testimonials/Messay.jpg";
 import beuLogo from "../assets/logos/beu.png";
 // Functional icons
 import {
@@ -52,6 +50,11 @@ import {
   FaHeartbeat,
   FaBalanceScale,
   FaBuilding,
+  FaChevronDown,
+  FaChevronUp,
+  FaQuestionCircle,
+  FaGraduationCap,
+  FaCamera,
 } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 
@@ -64,6 +67,34 @@ const Home = () => {
   const { isAuthenticated, user } = useAuth();
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [isLoaded, setIsLoaded] = useState(false);
+  const [openFaqIndices, setOpenFaqIndices] = useState<number[]>([0]);
+
+  const toggleFaq = (index: number) => {
+    setOpenFaqIndices((prev) =>
+      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]
+    );
+  };
+
+  const homeFaqs = [
+    { question: t.faq.whatIsHustleX, answer: t.faq.whatIsHustleXAnswer },
+    {
+      question: t.faq.howDoIGetStartedAsFreelancer,
+      answer: t.faq.howDoIGetStartedAsFreelancerAnswer,
+    },
+    {
+      question: t.faq.howDoIPostJobAsClient,
+      answer: t.faq.howDoIPostJobAsClientAnswer,
+    },
+    { question: t.faq.whatAreTheFees, answer: t.faq.whatAreTheFeesAnswer },
+    {
+      question: t.faq.howDoICommunicate,
+      answer: t.faq.howDoICommunicateAnswer,
+    },
+    {
+      question: t.faq.isCustomerSupportAvailable,
+      answer: t.faq.isCustomerSupportAvailableAnswer,
+    },
+  ];
 
   useEffect(() => {
     setIsLoaded(true);
@@ -109,13 +140,30 @@ const Home = () => {
     />
   ));
 
-  const logos: string[] = [
-    "/logos/company1.png",
-    "/logos/Airlines.png",
-    "/logos/gift.png",
-    "/logos/AAU.png",
-    beuLogo,
-
+  const logos: { src: string; alt: string }[] = [
+    { src: "/logos/Airlines.png", alt: "Ethiopian Airlines" },
+    { src: "/logos/etc.png", alt: "Ethio Telecom" },
+    { src: "/logos/cbe.png", alt: "Commercial Bank of Ethiopia" },
+    { src: "/logos/telebirr.jpg", alt: "Telebirr" },
+    { src: "/logos/Awash.png", alt: "Awash Bank" },
+    { src: "/logos/chapa.svg", alt: "Chapa" },
+    { src: "/logos/CBE-Birr-01.jpg", alt: "CBE Birr" },
+    { src: "/logos/AAU.png", alt: "Addis Ababa University" },
+    { src: beuLogo, alt: "BeU Delivery" },
+    { src: "/logos/gift.png", alt: "Gift Real Estate" },
+    { src: "/logos/dashen-bank.png", alt: "Dashen Bank" },
+    { src: "/logos/bank-of-abyssinia.png", alt: "Bank of Abyssinia" },
+    { src: "/logos/safaricom-ethiopia.svg", alt: "Safaricom Ethiopia" },
+    { src: "/logos/ride-ethiopia.svg", alt: "RIDE" },
+    { src: "/logos/hibret-bank.svg", alt: "Hibret Bank" },
+    { src: "/logos/zemen-bank.png", alt: "Zemen Bank" },
+    { src: "/logos/coop-bank-oromia.svg", alt: "Cooperative Bank of Oromia" },
+    { src: "/logos/nib-bank.png", alt: "Nib International Bank" },
+    { src: "/logos/wegagen-bank.png", alt: "Wegagen Bank" },
+    { src: "/logos/bunna-bank.png", alt: "Bunna Bank" },
+    { src: "/logos/enat-bank.png", alt: "Enat Bank" },
+    { src: "/logos/amhara-bank.svg", alt: "Amhara Bank" },
+    { src: "/logos/ethiopian-insurance.png", alt: "Ethiopian Insurance Corporation" },
   ];
 
   return (
@@ -159,7 +207,7 @@ const Home = () => {
                       initial={false}
                       animate={{ opacity: 1, y: 0 }}
                     >
-                      <span className="sr-only">HustleX — </span>
+                      <span className="sr-only">HustleX (Hustle X) — Ethiopia's #1 Freelance Marketplace — </span>
                       "{t.hero.title}
                       <br />
                       <span className="text-cyan-500">
@@ -253,21 +301,25 @@ const Home = () => {
                     <span className="text-cyan-500">{t.companies.companies}</span>
                   </motion.h2>
 
-                  <div className="overflow-hidden">
-                    <motion.div
-                      className="flex items-center gap-16 animate-marquee hover:[animation-play-state:paused]"
-                      whileHover={{ scale: 1.05 }}
-                    >
-                      {logos.concat(logos).map((src, i) => (
-                        <motion.img
-                          key={i}
-                          src={src}
-                          alt={`Company Logo ${i + 1}`}
-                          className="h-16 md:h-20 w-auto object-contain opacity-60 hover:opacity-100 transition-all duration-300"
-                          whileHover={{ scale: 1.2, rotate: 5 }}
-                        />
+                  <div className="overflow-hidden select-none [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+                    <div className="flex w-max company-marquee-track">
+                      {[0, 1].map((copy) => (
+                        <div
+                          key={`logo-track-${copy}`}
+                          className="flex shrink-0 items-center gap-16 pr-16"
+                          aria-hidden={copy === 1}
+                        >
+                          {logos.map((logo, i) => (
+                            <img
+                              key={`logo-${copy}-${i}`}
+                              src={logo.src}
+                              alt={copy === 0 ? logo.alt : ""}
+                              className="h-14 md:h-16 w-auto max-w-[9rem] shrink-0 object-contain opacity-70 hover:opacity-100 transition-opacity duration-300"
+                            />
+                          ))}
+                        </div>
                       ))}
-                    </motion.div>
+                    </div>
                   </div>
                 </div>
               </motion.section>
@@ -883,6 +935,39 @@ const Home = () => {
                         count: "300+",
                         color: "from-amber-700 to-orange-800",
                       },
+                      {
+                        icon: (
+                          <FaShieldAlt
+                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
+                              }`}
+                          />
+                        ),
+                        title: "Cybersecurity & IT",
+                        count: "250+",
+                        color: "from-cyan-700 to-slate-800",
+                      },
+                      {
+                        icon: (
+                          <FaGraduationCap
+                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
+                              }`}
+                          />
+                        ),
+                        title: "Education & Tutoring",
+                        count: "450+",
+                        color: "from-indigo-600 to-blue-800",
+                      },
+                      {
+                        icon: (
+                          <FaCamera
+                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
+                              }`}
+                          />
+                        ),
+                        title: "Photography & Visuals",
+                        count: "350+",
+                        color: "from-rose-600 to-purple-800",
+                      },
                     ].map((category, idx) => (
                       <motion.div
                         key={idx}
@@ -987,16 +1072,8 @@ const Home = () => {
                     <span className="text-cyan-500">{t.categories.eliteFreelancers.split(' ').slice(1).join(' ')}</span>
                   </motion.h2>
 
-                  <div className="grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  <div className="grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                     {[
-                      {
-                        name: "Yohannes F.",
-                        title: "Developer",
-                        skills: ["React", "TypeScript", "Tailwind Css"],
-                        image: avatar1,
-
-                        gradient: "from-slate-500 to-gray-600",
-                      },
                       {
                         name: "Samuel T.",
                         title: "Software Engineer",
@@ -1173,73 +1250,255 @@ const Home = () => {
                     <span className="text-cyan-500">{t.testimonials.title.split(' ').slice(2).join(' ')}</span>
                   </motion.h2>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-                    {[t.testimonials.user1, t.testimonials.user2, t.testimonials.user3]
-                      .filter((item): item is NonNullable<typeof item> => Boolean(item))
-                      .map((testimonial, idx) => {
-                        const presentation = [
-                          { image: avatar5, gradient: "from-slate-500 to-gray-600" },
-                          { image: avatar3, gradient: "from-gray-500 to-slate-600" },
-                          { image: "https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=400", gradient: "from-slate-600 to-gray-700" },
-                        ][idx];
-                        return (
-                      <motion.div
-                        key={idx}
-                        className={`p-4 sm:p-6 md:p-8 rounded-xl sm:rounded-2xl cursor-pointer ${darkMode
-                          ? "bg-black border-white/10 hover:bg-white/5"
-                          : "bg-white border-black/10 hover:bg-white"
-                          } border flex flex-col shadow-xl md:shadow-2xl relative overflow-hidden group`}
-                        initial={{ y: 30 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6, delay: idx * 0.2 }}
-                      >
-                        <div className="flex-grow relative z-10">
-                          <motion.div
-                            className={`w-10 h-10 sm:w-12 sm:h-12 mb-4 sm:mb-6 bg-gradient-to-r ${presentation.gradient} rounded-full flex items-center justify-center`}
-                            whileHover={{ scale: 1.2 }}
-                            transition={{ duration: 0.5 }}
-                          >
-                            <svg
-                              className="w-4 h-4 sm:w-6 sm:h-6 text-white"
-                              fill="currentColor"
-                              viewBox="0 0 32 32"
-                            >
-                              <path d="M9.352 4C4.456 7.456 1 13.12 1 19.36c0 5.088 3.072 8.064 6.624 8.064 3.36 0 5.856-2.688 5.856-5.856 0-3.168-2.208-5.472-5.088-5.472-.576 0-1.344.096-1.536.192.48-3.264 3.552-7.104 6.624-9.024L9.352 4zm16.512 0c-4.8 3.456-8.256 9.12-8.256 15.36 0 5.088 3.072 8.064 6.624 8.064 3.264 0 5.856-2.688 5.856-5.856 0-3.168-2.304-5.472-5.184-5.472-.576 0-1.248.096-1.44.192.48-3.264 3.456-7.104 6.528-9.024L25.864 4z" />
-                            </svg>
-                          </motion.div>
-                          <p
-                            className={`mb-4 sm:mb-6 text-sm sm:text-base md:text-lg leading-relaxed ${darkMode ? "text-white/80" : "text-black/70"
-                              }`}
-                          >
-                            "{testimonial.quote}"
-                          </p>
-                        </div>
+                  {(() => {
+                    const testimonialsList = [
+                      ...(
+                        [t.testimonials.user1, t.testimonials.user2, t.testimonials.user3].filter(
+                          (item): item is NonNullable<typeof item> => Boolean(item)
+                        )
+                      ).map((item, idx) => ({
+                        name: item.name,
+                        role: item.role,
+                        quote: item.quote,
+                        bg: [
+                          "linear-gradient(135deg, #06b6d4, #2563eb)",
+                          "linear-gradient(135deg, #64748b, #475569)",
+                          "linear-gradient(135deg, #10b981, #0d9488)",
+                        ][idx],
+                      })),
+                      {
+                        name: "Bereket Tadesse",
+                        role: "Full-Stack Developer, Addis Ababa",
+                        quote: "HustleX connected me with three long-term Ethiopian fintech clients in my first month. Fast payouts via Telebirr make all the difference.",
+                        bg: "linear-gradient(135deg, #3b82f6, #4f46e5)",
+                      },
+                      {
+                        name: "Selamawit Bekele",
+                        role: "Product Manager, FinTech Startup",
+                        quote: "We hired two senior UI/UX designers on HustleX within 48 hours. The quality of local talent here is unmatched.",
+                        bg: "linear-gradient(135deg, #a855f7, #db2777)",
+                      },
+                      {
+                        name: "Dawit Mekonnen",
+                        role: "Mobile App Engineer",
+                        quote: "Having a platform built specifically for Ethiopia means transparent ETB pricing, local payment gateways, and serious clients.",
+                        bg: "linear-gradient(135deg, #0891b2, #0284c7)",
+                      },
+                      {
+                        name: "Rahel Girma",
+                        role: "Brand & Graphic Designer",
+                        quote: "My portfolio on HustleX brings steady inquiries every week. Clients appreciate clear milestones and verified profiles.",
+                        bg: "linear-gradient(135deg, #f59e0b, #ea580c)",
+                      },
+                      {
+                        name: "Abel Kebede",
+                        role: "HR Lead, Tech Consultancy",
+                        quote: "Posting roles and reviewing matched freelancers saves our recruiting team days of screening every single week.",
+                        bg: "linear-gradient(135deg, #059669, #16a34a)",
+                      },
+                      {
+                        name: "Hanna Tesfaye",
+                        role: "Digital Marketing Specialist",
+                        quote: "From social media campaigns to SEO audits, HustleX helped me turn freelance gigs into recurring monthly retainers.",
+                        bg: "linear-gradient(135deg, #f43f5e, #db2777)",
+                      },
+                      {
+                        name: "Robel Kebede",
+                        role: "Data & BI Analyst",
+                        quote: "The AI job matching surfaces projects that actually fit my stack. No more sifting through irrelevant listings.",
+                        bg: "linear-gradient(135deg, #6366f1, #7c3aed)",
+                      },
+                      {
+                        name: "Tigist Haile",
+                        role: "Operations Director, E-Commerce",
+                        quote: "We scaled our customer support and content team through HustleX without overhead. Reliable and easy to manage.",
+                        bg: "linear-gradient(135deg, #14b8a6, #0891b2)",
+                      },
+                      {
+                        name: "Yonas Desta",
+                        role: "Video Editor & Motion Designer",
+                        quote: "Clients on HustleX value creative work and pay on time. Best freelance marketplace I have used in East Africa.",
+                        bg: "linear-gradient(135deg, #0ea5e9, #2563eb)",
+                      },
+                    ].slice(0, 12);
 
-                        <div className="flex items-center gap-3 sm:gap-4 relative z-10">
-                          <motion.img
-                            src={presentation.image}
-                            alt={`Portrait of ${testimonial.name}`}
-                            className="w-12 h-12 sm:w-16 sm:h-16 rounded-full object-cover shadow-lg border-2 border-gray-700/40"
-                            whileHover={{ scale: 1.1 }}
-                          />
-                          <div>
+                    const getInitials = (name: string) =>
+                      name
+                        .split(" ")
+                        .map((part) => part[0])
+                        .join("")
+                        .slice(0, 2)
+                        .toUpperCase();
+
+                    return (
+                      <div className="overflow-hidden select-none [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+                        <div className="flex w-max testimonial-marquee-track">
+                          {[0, 1].map((copy) => (
                             <div
-                              className={`font-bold text-sm sm:text-base md:text-lg ${darkMode ? "text-white" : "text-black"
-                                }`}
+                              key={`testimonial-track-${copy}`}
+                              className="flex shrink-0 items-stretch gap-6 sm:gap-8 pr-6 sm:pr-8"
+                              aria-hidden={copy === 1}
                             >
-                              {testimonial.name}
+                              {testimonialsList.map((testimonial, idx) => (
+                                <div
+                                  key={`testimonial-${copy}-${idx}`}
+                                  className={`w-[290px] sm:w-[340px] md:w-[380px] shrink-0 p-5 sm:p-6 md:p-7 rounded-xl sm:rounded-2xl ${
+                                    darkMode
+                                      ? "bg-black border-white/10 hover:bg-white/5"
+                                      : "bg-white border-black/10 hover:bg-white"
+                                  } border flex flex-col shadow-xl md:shadow-2xl relative overflow-hidden group transition-colors duration-300`}
+                                >
+                                  <div className="flex-grow relative z-10">
+                                    <div
+                                      className="w-10 h-10 sm:w-11 sm:h-11 mb-4 rounded-full flex items-center justify-center"
+                                      style={{ background: testimonial.bg }}
+                                    >
+                                      <svg
+                                        className="w-4 h-4 sm:w-5 sm:h-5 text-white"
+                                        fill="currentColor"
+                                        viewBox="0 0 32 32"
+                                      >
+                                        <path d="M9.352 4C4.456 7.456 1 13.12 1 19.36c0 5.088 3.072 8.064 6.624 8.064 3.36 0 5.856-2.688 5.856-5.856 0-3.168-2.208-5.472-5.088-5.472-.576 0-1.344.096-1.536.192.48-3.264 3.552-7.104 6.624-9.024L9.352 4zm16.512 0c-4.8 3.456-8.256 9.12-8.256 15.36 0 5.088 3.072 8.064 6.624 8.064 3.264 0 5.856-2.688 5.856-5.856 0-3.168-2.304-5.472-5.184-5.472-.576 0-1.248.096-1.44.192.48-3.264 3.456-7.104 6.528-9.024L25.864 4z" />
+                                      </svg>
+                                    </div>
+                                    <p
+                                      className={`mb-5 text-sm sm:text-base leading-relaxed ${
+                                        darkMode ? "text-white/80" : "text-black/70"
+                                      }`}
+                                    >
+                                      "{testimonial.quote}"
+                                    </p>
+                                  </div>
+
+                                  <div className="flex items-center gap-3 sm:gap-4 relative z-10">
+                                    <div
+                                      className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-white font-bold text-sm sm:text-base shadow-lg border-2 border-white/20 shrink-0"
+                                      style={{ background: testimonial.bg }}
+                                    >
+                                      {getInitials(testimonial.name)}
+                                    </div>
+                                    <div className="min-w-0">
+                                      <div
+                                        className={`font-bold text-sm sm:text-base truncate ${
+                                          darkMode ? "text-white" : "text-black"
+                                        }`}
+                                      >
+                                        {testimonial.name}
+                                      </div>
+                                      <div
+                                        className={`text-xs sm:text-sm font-semibold truncate ${
+                                          darkMode ? "text-white/80" : "text-black/75"
+                                        }`}
+                                      >
+                                        {testimonial.role}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
                             </div>
-                            <div
-                              className={`text-xs sm:text-sm font-semibold ${darkMode ? "text-white/90" : "text-black/90"
-                                }`}
-                            >
-                              {testimonial.role}
-                            </div>
-                          </div>
+                          ))}
                         </div>
-                      </motion.div>
-                        );
-                      })}
+                      </div>
+                    );
+                  })()}
+                </div>
+              </motion.section>
+
+              {/* FAQ Section */}
+              <motion.section
+                id="faq"
+                className={`py-16 sm:py-20 md:py-24 relative overflow-hidden ${
+                  darkMode ? "bg-black/95" : "bg-gray-50"
+                }`}
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: true, amount: 0.1 }}
+                transition={{ duration: 0.8 }}
+              >
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                  <div className="text-center mb-10 sm:mb-14">
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-500 text-xs sm:text-sm font-semibold mb-4">
+                      <FaQuestionCircle />
+                      <span>FAQ</span>
+                    </div>
+                    <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
+                      <span className={darkMode ? "text-white" : "text-black"}>
+                        {t.aboutUs.gotQuestions}
+                      </span>
+                    </h2>
+                    <p
+                      className={`text-sm sm:text-base md:text-lg max-w-2xl mx-auto ${
+                        darkMode ? "text-gray-300" : "text-gray-600"
+                      }`}
+                    >
+                      {t.aboutUs.gotQuestionsDesc}
+                    </p>
+                  </div>
+
+                  <div className="space-y-4">
+                    {homeFaqs.map((item, idx) => {
+                      const isOpen = openFaqIndices.includes(idx);
+                      return (
+                        <div
+                          key={idx}
+                          className={`rounded-xl sm:rounded-2xl border transition-all duration-300 overflow-hidden ${
+                            darkMode
+                              ? "bg-white/5 border-white/10 hover:border-cyan-500/40"
+                              : "bg-white border-black/10 hover:border-cyan-500/40 shadow-sm"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => toggleFaq(idx)}
+                            className="w-full px-5 sm:px-6 py-4 sm:py-5 text-left flex items-center justify-between gap-4"
+                            aria-expanded={isOpen}
+                          >
+                            <span
+                              className={`text-sm sm:text-base md:text-lg font-semibold ${
+                                darkMode ? "text-white" : "text-gray-900"
+                              }`}
+                            >
+                              {item.question}
+                            </span>
+                            <span className="shrink-0 text-cyan-500">
+                              {isOpen ? <FaChevronUp /> : <FaChevronDown />}
+                            </span>
+                          </button>
+
+                          <AnimatePresence initial={false}>
+                            {isOpen && (
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: "auto", opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.25 }}
+                                className="overflow-hidden"
+                              >
+                                <div
+                                  className={`px-5 sm:px-6 pb-5 pt-1 text-xs sm:text-sm md:text-base leading-relaxed border-t ${
+                                    darkMode
+                                      ? "text-gray-300 border-white/10"
+                                      : "text-gray-600 border-gray-100"
+                                  }`}
+                                >
+                                  {item.answer}
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-8 text-center">
+                    <Link
+                      to="/faq"
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold border border-cyan-500 text-cyan-500 hover:bg-cyan-500 hover:text-white transition-all duration-300"
+                    >
+                      <span>View All FAQs</span>
+                    </Link>
                   </div>
                 </div>
               </motion.section>
@@ -1292,9 +1551,11 @@ const Home = () => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.8, delay: 0.4 }}
                   >
-                    <motion.button
-                      onClick={() => navigate("/job-listings")}
-                      className="px-6 sm:px-8 md:px-10 py-3 sm:py-4 md:py-5 bg-transparent border-2 border-cyan-600 text-cyan-600 font-bold text-base sm:text-lg md:text-xl rounded-full hover:bg-cyan-600 hover:text-white transition-all duration-300 shadow-2xl backdrop-blur-sm w-full sm:w-auto"
+                    <motion.a
+                      href="https://t.me/HustleXeth"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center px-6 sm:px-8 md:px-10 py-3 sm:py-4 md:py-5 bg-transparent border-2 border-cyan-600 text-cyan-600 font-bold text-base sm:text-lg md:text-xl rounded-full hover:bg-cyan-600 hover:text-white transition-all duration-300 shadow-2xl backdrop-blur-sm w-full sm:w-auto"
                       whileHover={{ scale: 1.05, y: -3 }}
                       whileTap={{ scale: 0.95 }}
                     >
@@ -1302,7 +1563,7 @@ const Home = () => {
                         <FaSearch className="text-sm sm:text-base md:text-lg" />
                         {t.cta.findDreamWork}
                       </span>
-                    </motion.button>
+                    </motion.a>
                   </motion.div>
                 </div>
               </motion.section>
@@ -1349,7 +1610,7 @@ const Home = () => {
                           { text: t.footer.helpCenter, href: "/help-center" },
                           { text: t.footer.blog, href: "/blog" },
                           { text: "Site map", href: "/sitemap.html" },
-                          { text: t.footer.community, href: "https://t.me/HustleXet" },
+                          { text: t.footer.community, href: "https://t.me/HustleXeth" },
 
                         ],
                       },
@@ -1453,7 +1714,7 @@ const Home = () => {
                             icon: <FaTelegramPlane />,
                             color: "hover:text-sky-400",
                             label: "Telegram",
-                            href: "https://t.me/HustleXet",
+                            href: "https://t.me/HustleXeth",
                           },
                         ].map((social, idx) => (
                           <motion.a

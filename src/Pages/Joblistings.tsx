@@ -6,6 +6,7 @@ import { JobType } from "../types";
 import apiService from "../services/api";
 import { useAuth } from "../store/hooks";
 import Footer from "../components/Footer";
+import Pagination from "../components/Pagination";
 import { JobListingsSEO } from "../components/SEO";
 import { categories } from "../constants/skills";
 import { isAdminAccount } from "../utils/admin";
@@ -211,13 +212,12 @@ const JobListings: React.FC = () => {
   const [shareMenuOpen, setShareMenuOpen] = useState<string | null>(null);
   const [savedJobs, setSavedJobs] = useState<string[]>([]);
   const [previewJob, setPreviewJob] = useState<JobType | null>(null);
+  const JOBS_PER_PAGE = 5;
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
-  const loaderRef = useRef<HTMLDivElement>(null);
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   const [selectedFilterType, setSelectedFilterType] = useState<string>("");
   const filterDropdownRef = useRef<HTMLDivElement>(null);
@@ -336,7 +336,7 @@ const JobListings: React.FC = () => {
         console.log(`Fetching jobs (attempt ${attempt + 1}/${maxRetries})`);
 
         // Jobs are public, no authentication required
-        const response = await apiService.getJobs({ page: 1, limit: 50 });
+        const response = await apiService.getJobs({ page: 1, limit: 200 });
         console.log("API response:", response);
 
         const jobList: JobType[] = response.jobs.map((job: any) => ({
@@ -370,12 +370,13 @@ const JobListings: React.FC = () => {
           jobSite: job.jobSite,
           jobSector: job.jobSector,
           compensationType: job.compensationType,
+          translations: job.translations,
         }));
 
         console.log("Mapped jobs:", jobList);
         setJobs(jobList);
-        setFilteredJobs(jobList.slice(0, 10));
-        setHasMore(jobList.length > 10);
+        setFilteredJobs(jobList);
+        setPage(1);
         setRetryCount(0); // Reset retry count on success
         return; // Exit on success
       } catch (error: any) {
@@ -384,8 +385,8 @@ const JobListings: React.FC = () => {
         if (attempt >= maxRetries) {
           console.warn("Max retries reached, using mock data as fallback");
           setJobs(mockJobs);
-          setFilteredJobs(mockJobs.slice(0, 10));
-          setHasMore(mockJobs.length > 10);
+          setFilteredJobs(mockJobs);
+          setPage(1);
           setError("Unable to connect to server. Showing sample jobs.");
         } else {
           setRetryCount(attempt);
@@ -400,32 +401,6 @@ const JobListings: React.FC = () => {
   useEffect(() => {
     fetchJobs();
   }, []);
-
-  // Infinite scroll observer
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        console.log("IntersectionObserver triggered:", entries[0]);
-        if (entries[0].isIntersecting && hasMore && !loading) {
-          setPage((prev) => prev + 1);
-          setFilteredJobs((prev) => {
-            const newItems = jobs.slice(prev.length, prev.length + 10);
-            const newFilteredJobs = [...prev, ...newItems];
-            if (newFilteredJobs.length >= jobs.length) {
-              setHasMore(false);
-            }
-            return newFilteredJobs;
-          });
-        }
-      },
-      { threshold: 0.1 }
-    );
-    if (loaderRef.current) {
-      console.log("Observing loaderRef:", loaderRef.current);
-      observer.observe(loaderRef.current);
-    }
-    return () => observer.disconnect();
-  }, [jobs, hasMore, loading]);
 
   // Search suggestions with categories
   useEffect(() => {
@@ -522,11 +497,11 @@ const JobListings: React.FC = () => {
     }
 
     if (selectedVisibility.length) {
-      filtered = filtered.filter(
-        (job) =>
-          job.visibility &&
-          selectedVisibility.includes(job.visibility)
-      );
+      const normalizedSelected = selectedVisibility.map((v) => v.toLowerCase());
+      filtered = filtered.filter((job) => {
+        const jobVisibility = (job.visibility || "public").toLowerCase();
+        return normalizedSelected.includes(jobVisibility);
+      });
     }
 
     if (aiMatchOnly) {
@@ -563,8 +538,7 @@ const JobListings: React.FC = () => {
 
     console.log("Filtered jobs:", filtered);
     setPage(1);
-    setFilteredJobs(filtered.slice(0, 10));
-    setHasMore(filtered.length > 10);
+    setFilteredJobs(filtered);
   }, [
     jobs,
     searchTitle,
@@ -812,7 +786,7 @@ const JobListings: React.FC = () => {
           initial={false}
           animate={{ x: 0, opacity: 1 }}
           transition={{ duration: 0.3 }}
-          className={`fixed inset-y-0 left-0 z-50 w-11/12 sm:w-64 lg:w-72 rounded-r-2xl p-2 sm:p-3 space-y-3 shadow-2xl lg:sticky lg:top-6 max-h-screen overflow-hidden transition-colors duration-300 ${darkMode
+          className={`fixed inset-y-0 left-0 z-50 w-11/12 sm:w-64 lg:w-72 rounded-r-2xl p-2 sm:p-3 space-y-3 shadow-2xl lg:sticky lg:top-6 lg:self-start max-h-screen lg:max-h-none overflow-y-auto lg:overflow-visible transition-colors duration-300 ${darkMode
             ? "bg-black border border-white/10"
             : "bg-white border border-black/10"
             } ${isSidebarOpen ? "block" : "hidden lg:block"}`}
@@ -897,64 +871,70 @@ const JobListings: React.FC = () => {
             Clear All Filters
           </button>
 
-          {/* Filters - Single Scrollable Container */}
-          <div
-            className={`space-y-3 max-h-[calc(100vh-250px)] sm:max-h-[calc(100vh-280px)] overflow-y-auto scrollbar-thin scrollbar-thumb-cyan-400 pr-1 ${darkMode ? "scrollbar-track-black/50" : "scrollbar-track-white/50"
-              }`}
-          >
+          {/* Filters */}
+          <div className="space-y-3">
             <FilterSection
               title="Categories"
               options={categories}
               selected={selectedCategories}
               setSelected={setSelectedCategories}
+              filterKey="categories"
             />
             <FilterSection
               title="Job Types"
               options={jobTypes}
               selected={selectedJobTypes}
               setSelected={setSelectedJobTypes}
+              filterKey="jobTypes"
             />
             <FilterSection
               title="Work Location"
               options={jobSites}
               selected={selectedJobSites}
               setSelected={setSelectedJobSites}
+              filterKey="workLocation"
             />
             <FilterSection
               title="Experience Level"
               options={experienceLevels}
               selected={selectedExperienceLevels}
               setSelected={setSelectedExperienceLevels}
+              filterKey="experienceLevel"
             />
             <FilterSection
               title="Education Level"
               options={educationLevels}
               selected={selectedEducationLevels}
               setSelected={setSelectedEducationLevels}
+              filterKey="educationLevel"
             />
             <FilterSection
               title="Gender Preference"
               options={genderOptions}
               selected={selectedGenders}
               setSelected={setSelectedGenders}
+              filterKey="genderPreference"
             />
             <FilterSection
               title="Budget Range"
               options={budgetRanges.map((r) => r.label)}
               selected={selectedBudgetRanges}
               setSelected={setSelectedBudgetRanges}
+              filterKey="budgetRange"
             />
             <FilterSection
               title="Duration"
               options={durations}
               selected={selectedDurations}
               setSelected={setSelectedDurations}
+              filterKey="duration"
             />
             <FilterSection
               title="Visibility"
               options={["Public", "Private"]}
               selected={selectedVisibility}
               setSelected={setSelectedVisibility}
+              filterKey="visibility"
             />
           </div>
         </motion.aside>
@@ -1250,8 +1230,8 @@ const JobListings: React.FC = () => {
                     <button
                       onClick={() => {
                         setError(null);
-                        setFilteredJobs(jobs.slice(0, 10));
-                        setHasMore(jobs.length > 10);
+                        setFilteredJobs(jobs);
+                        setPage(1);
                       }}
                       className="px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-green-500 to-green-600 font-bold rounded-xl hover:from-green-600 hover:to-green-700 text-sm sm:text-base transition-all font-inter text-white"
                     >
@@ -1309,7 +1289,9 @@ const JobListings: React.FC = () => {
                 )}
               </motion.div>
             ) : (
-              filteredJobs.map((job: JobType) => (
+              filteredJobs
+                .slice((page - 1) * JOBS_PER_PAGE, page * JOBS_PER_PAGE)
+                .map((job: JobType) => (
                 <div
                   key={job.id}
                   className={`rounded-xl p-2 sm:p-3 md:p-4 shadow-lg transition-all duration-300 relative group border overflow-hidden ${darkMode
@@ -1452,7 +1434,7 @@ const JobListings: React.FC = () => {
                         className={`text-base sm:text-lg md:text-xl font-bold font-inter leading-tight break-words ${darkMode ? "text-white" : "text-black"
                           }`}
                       >
-                        {job.title || "Untitled Job"}
+                        {job.title}
                       </h3>
                       {job.company && (
                         <p
@@ -1518,7 +1500,7 @@ const JobListings: React.FC = () => {
                       >
                         {expandedJobs.includes(job.id) ? (
                           <div className="space-y-0">
-                            {(job.description || "No description provided")
+                            {(job.description || "")
                               .split("\n")
                               .map((paragraph, idx) => (
                                 <div key={idx} className="mb-0">
@@ -1574,7 +1556,7 @@ const JobListings: React.FC = () => {
                           </div>
                         ) : (
                           <div className="space-y-0">
-                            {(job.description || "No description provided")
+                            {(job.description || "")
                               .slice(0, 300)
                               .split("\n")
                               .map((paragraph, idx) => (
@@ -1944,10 +1926,19 @@ const JobListings: React.FC = () => {
                 </div>
               ))
             )}
-            {hasMore && !loading && (
-              <div ref={loaderRef} className="text-center py-6 sm:py-8">
-                <div className="w-10 sm:w-12 h-10 sm:h-12 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
-              </div>
+            {!loading && filteredJobs.length > 0 && (
+              <Pagination
+                currentPage={page}
+                totalPages={Math.max(1, Math.ceil(filteredJobs.length / JOBS_PER_PAGE))}
+                totalItems={filteredJobs.length}
+                itemsPerPage={JOBS_PER_PAGE}
+                onPageChange={(newPage) => {
+                  setPage(newPage);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                darkMode={darkMode}
+                itemLabel="jobs"
+              />
             )}
           </div>
 
@@ -1971,7 +1962,7 @@ const JobListings: React.FC = () => {
               >
                 <div className="flex justify-between items-center mb-4 sm:mb-6">
                   <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-cyan-400 font-inter">
-                    {previewJob.title || "Untitled Job"}
+                    {previewJob.title}
                   </h2>
                   <button
                     onClick={() => setPreviewJob(null)}
@@ -1996,7 +1987,7 @@ const JobListings: React.FC = () => {
                       letterSpacing: "0.002em",
                     }}
                   >
-                    {(previewJob.description || "No description provided")
+                    {(previewJob.description || "")
                       .split("\n")
                       .map((paragraph, idx) => (
                         <div key={idx} className="mb-0">

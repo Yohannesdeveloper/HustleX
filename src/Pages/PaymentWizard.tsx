@@ -15,21 +15,28 @@ import {
   FaCreditCard,
   FaMobileAlt,
   FaShieldAlt,
-  FaBolt,
   FaFlask,
   FaCheckCircle,
   FaLock,
   FaExternalLinkAlt,
   FaInfoCircle,
+  FaBolt,
+  FaClock,
+  FaCopy,
 } from "react-icons/fa";
 import apiService from "../services/api";
+import { paymentWizardTranslations } from "../translations/paymentWizard";
 
-type PaymentMethodType = "melapays" | "telebirr_manual";
-type MelapayChannel = "telebirr" | "cbebirr" | "card";
+type PaymentMethodType = "chapa" | "melapays" | "telebirr_manual";
+type PaymentChannel = "telebirr" | "cbebirr" | "awash" | "card";
 
-const TEST_PUBLIC_KEY =
+const TEST_MELAPAYS_PUBLIC_KEY =
   import.meta.env.VITE_MELAPAYS_PUBLIC_KEY ||
   "pk_test_HnRz9DujEj2eBVeYVQvU8HGRJIJEfddMjvhTLEUc";
+
+const TEST_CHAPA_PUBLIC_KEY =
+  import.meta.env.VITE_CHAPA_PUBLIC_KEY ||
+  "CHAPUBK_TEST-FUumlSXqLi3dIz4jHCN2AQjnXFIGoHBX";
 
 const PaymentWizard: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
@@ -38,33 +45,54 @@ const PaymentWizard: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { isAuthenticated, user } = useAuth();
+  const t = paymentWizardTranslations[language] || paymentWizardTranslations.en;
 
   // Wizard state
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [planId, setPlanId] = useState<string>("basic");
   const [planDetails, setPlanDetails] = useState<any>(null);
 
-  // Method selection: default to melapays unless explicitly telebirr in query
-  const queryMethod = searchParams.get("method");
-  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodType>(
-    queryMethod === "telebirr" ? "telebirr_manual" : "melapays"
-  );
+  // Method selection: default to telebirr_manual (Chapa and MelaPays are coming soon)
+  const [selectedMethod, setSelectedMethod] =
+    useState<PaymentMethodType>("telebirr_manual");
   const [selectedChannel, setSelectedChannel] =
-    useState<MelapayChannel>("telebirr");
+    useState<PaymentChannel>("telebirr");
 
-  // MelaPays form inputs
+  // Form inputs
+  const [customerEmail, setCustomerEmail] = useState<string>(
+    user?.email || "customer@hustlex.com"
+  );
   const [customerPhone, setCustomerPhone] = useState<string>(
     user?.profile?.phoneNumber || "0912345678"
   );
   const [cardNumber, setCardNumber] = useState<string>("4242 •••• •••• 4242");
   const [cardExpiry, setCardExpiry] = useState<string>("12/28");
   const [cardCvv, setCardCvv] = useState<string>("123");
+
+  // Keep customerEmail synced if user loads
+  useEffect(() => {
+    if (user?.email) {
+      setCustomerEmail(user.email);
+    }
+    if (user?.profile?.phoneNumber) {
+      setCustomerPhone(user.profile.phoneNumber);
+    }
+  }, [user]);
+
+  // Chapa state
+  const [isProcessingChapa, setIsProcessingChapa] = useState<boolean>(false);
+  const [showChapaModal, setShowChapaModal] = useState<boolean>(false);
+  const [chapaCheckoutUrl, setChapaCheckoutUrl] = useState<string | null>(null);
+  const [chapaSuccessData, setChapaSuccessData] = useState<any>(null);
+
+  // MelaPays state
   const [isProcessingMelapay, setIsProcessingMelapay] = useState<boolean>(false);
   const [showMelapayModal, setShowMelapayModal] = useState<boolean>(false);
   const [activeTxRef, setActiveTxRef] = useState<string>("");
   const [melapaySuccessData, setMelapaySuccessData] = useState<any>(null);
 
   // Manual Telebirr receipt upload state
+  const [copiedMerchantPhone, setCopiedMerchantPhone] = useState<boolean>(false);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState<boolean>(false);
@@ -72,14 +100,6 @@ const PaymentWizard: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      navigate(
-        "/signup?redirect=" +
-          encodeURIComponent(window.location.pathname + window.location.search)
-      );
-      return;
-    }
-
     const plan = searchParams.get("plan") || "basic";
     setPlanId(plan);
 
@@ -95,7 +115,7 @@ const PaymentWizard: React.FC = () => {
       }
     };
     fetchPlanDetails();
-  }, [isAuthenticated, navigate, searchParams]);
+  }, [searchParams]);
 
   // Handlers for manual Telebirr receipt
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -164,10 +184,100 @@ const PaymentWizard: React.FC = () => {
       setCardCvv("888");
     } else if (selectedChannel === "cbebirr") {
       setCustomerPhone("0922334455");
+    } else if (selectedChannel === "awash") {
+      setCustomerPhone("0933445566");
     } else {
       setCustomerPhone("0911223344");
     }
     setErrorMessage("");
+  };
+
+  // Chapa payment initiation
+  const handleStartChapaPayment = async () => {
+    setErrorMessage("");
+
+    // Validate phone number for mobile money channels
+    if (selectedChannel !== "card") {
+      const cleaned = customerPhone.replace(/\s+/g, "");
+      if (!/^(09|07|\+2519|\+2517)\d{8}$/.test(cleaned)) {
+        setErrorMessage("Please enter a valid Ethiopian phone number (e.g., 0911223344)");
+        return;
+      }
+    }
+
+    setIsProcessingChapa(true);
+    try {
+      const initRes = await apiService.initializeChapaPayment(
+        planId,
+        selectedChannel,
+        customerPhone,
+        customerEmail || user?.email || "customer@hustlex.com"
+      );
+
+      if (initRes.success && initRes.transactionRef) {
+        setActiveTxRef(initRes.transactionRef);
+        if (initRes.checkoutUrl) {
+          setChapaCheckoutUrl(initRes.checkoutUrl);
+        }
+        setShowChapaModal(true);
+      } else {
+        throw new Error(initRes.message || "Could not initialize Chapa session");
+      }
+    } catch (error: any) {
+      console.error("Chapa init error:", error);
+      setErrorMessage(
+        error.response?.data?.message ||
+          error.message ||
+          "Could not initialize Chapa checkout. Please try again."
+      );
+    } finally {
+      setIsProcessingChapa(false);
+    }
+  };
+
+  // Chapa complete / verify payment
+  const handleAuthorizeChapaTestPayment = async () => {
+    setIsProcessingChapa(true);
+    setErrorMessage("");
+
+    try {
+      const verifyRes = await apiService.verifyChapaPayment(
+        activeTxRef,
+        planId,
+        selectedChannel
+      );
+
+      if (verifyRes.success) {
+        setChapaSuccessData({
+          transactionRef: activeTxRef,
+          planName: planDetails?.name || "HustleX Plan",
+          amount: planDetails?.price || 0,
+          currency: planDetails?.currency || "ETB",
+          channel: selectedChannel,
+          paidAt: new Date(),
+        });
+        setShowChapaModal(false);
+        setCurrentStep(2);
+
+        // Refresh authentication state in redux
+        try {
+          dispatch(checkAuth());
+        } catch (e) {
+          console.warn("Failed to refresh auth state after payment:", e);
+        }
+      } else {
+        throw new Error(verifyRes.message || "Payment verification failed");
+      }
+    } catch (error: any) {
+      console.error("Chapa verification error:", error);
+      setErrorMessage(
+        error.response?.data?.message ||
+          error.message ||
+          "Payment verification failed. Please try again."
+      );
+    } finally {
+      setIsProcessingChapa(false);
+    }
   };
 
   // MelaPays payment initiation
@@ -188,7 +298,8 @@ const PaymentWizard: React.FC = () => {
       const initRes = await apiService.initializeMelapaysPayment(
         planId,
         selectedChannel,
-        customerPhone
+        customerPhone,
+        customerEmail || user?.email || "customer@hustlex.com"
       );
 
       if (initRes.success && initRes.transactionRef) {
@@ -258,34 +369,46 @@ const PaymentWizard: React.FC = () => {
     dispatch(setLanguage(lang));
   };
 
-  if (!isAuthenticated) {
-    return null;
-  }
-
   return (
     <div className={`min-h-screen ${darkMode ? "bg-gray-950 text-white" : "bg-gray-50 text-gray-900"}`}>
       {/* Top Navigation Bar */}
-      <div className="bg-gray-900 border-b border-gray-800 h-14 flex items-center justify-between px-6">
+      <div
+        className={`h-14 flex items-center justify-between px-6 border-b transition-colors ${
+          darkMode ? "bg-gray-900 border-gray-800" : "bg-white border-gray-200 shadow-xs"
+        }`}
+      >
         <button
           onClick={() => navigate("/pricing")}
-          className="text-gray-300 hover:text-white flex items-center gap-2 text-sm font-medium transition-colors"
+          className={`flex items-center gap-2 text-sm font-medium transition-colors cursor-pointer ${
+            darkMode ? "text-gray-300 hover:text-white" : "text-gray-600 hover:text-gray-900"
+          }`}
         >
           <FaArrowLeft />
-          <span>Back to Pricing</span>
+          <span>{t.backToPricing}</span>
         </button>
 
         <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-3 py-1 rounded-full">
+          <div
+            className={`flex items-center gap-2 text-xs px-3 py-1 rounded-full font-medium border ${
+              darkMode
+                ? "text-emerald-400 bg-emerald-950/60 border-emerald-800/60"
+                : "text-emerald-700 bg-emerald-50 border-emerald-200"
+            }`}
+          >
             <FaLock className="text-xs" />
-            <span className="font-medium">256-Bit Encrypted Checkout</span>
+            <span>{t.encryptedCheckout}</span>
           </div>
 
           <div className="flex items-center gap-2">
-            <FaGlobe className="text-gray-400" />
+            <FaGlobe className={darkMode ? "text-gray-400" : "text-gray-500"} />
             <select
               value={language}
               onChange={(e) => handleLanguageChange(e.target.value as Language)}
-              className="bg-gray-800 text-gray-200 border border-gray-700 text-xs rounded-md px-2 py-1 outline-none cursor-pointer"
+              className={`text-xs rounded-md px-2.5 py-1 outline-none cursor-pointer border transition-colors ${
+                darkMode
+                  ? "bg-gray-800 text-gray-200 border-gray-700 focus:border-cyan-500"
+                  : "bg-gray-50 text-gray-800 border-gray-300 focus:border-cyan-500"
+              }`}
             >
               <option value="en">English</option>
               <option value="am">አማርኛ</option>
@@ -297,13 +420,42 @@ const PaymentWizard: React.FC = () => {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-8">
+        {!isAuthenticated && (
+          <div
+            className={`mb-6 p-4 rounded-xl border flex items-center justify-between gap-3 text-xs ${
+              darkMode
+                ? "bg-cyan-950/40 border-cyan-800/60 text-cyan-200"
+                : "bg-cyan-50 border-cyan-200 text-cyan-900"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <FaInfoCircle className="text-cyan-500 text-base flex-shrink-0" />
+              <span>
+                You are completing checkout in guest / test mode. You can test and subscribe freely!
+              </span>
+            </div>
+            <button
+              onClick={() =>
+                navigate(
+                  `/signup?redirect=${encodeURIComponent(
+                    window.location.pathname + window.location.search
+                  )}`
+                )
+              }
+              className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg font-bold text-xs whitespace-nowrap cursor-pointer transition-colors shadow-sm"
+            >
+              Sign up / Log in
+            </button>
+          </div>
+        )}
+
         {/* Header Title */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-extrabold tracking-tight mb-2">
-            Complete Your Subscription
+            {t.completeSubscription}
           </h1>
           <p className="text-sm text-gray-500">
-            Activate your hiring membership to publish jobs, message top freelancers, and hire effortlessly.
+            {t.subtitle}
           </p>
         </div>
 
@@ -311,8 +463,8 @@ const PaymentWizard: React.FC = () => {
         <div className="mb-8 max-w-md mx-auto">
           <div className="flex items-center justify-between">
             {[
-              { number: 1, label: "Choose & Pay" },
-              { number: 2, label: "Active Access" },
+              { number: 1, label: t.step1 },
+              { number: 2, label: t.step2 },
             ].map((step, idx, arr) => (
               <React.Fragment key={step.number}>
                 <div className="flex flex-col items-center flex-1">
@@ -322,7 +474,9 @@ const PaymentWizard: React.FC = () => {
                         ? "bg-emerald-500 text-white"
                         : currentStep === step.number
                         ? "bg-cyan-600 text-white ring-4 ring-cyan-500/20"
-                        : "bg-gray-300 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                        : darkMode
+                        ? "bg-gray-800 text-gray-400"
+                        : "bg-gray-200 text-gray-600"
                     }`}
                   >
                     {currentStep > step.number ? <FaCheck /> : step.number}
@@ -330,7 +484,11 @@ const PaymentWizard: React.FC = () => {
                   <span
                     className={`text-xs mt-2 font-medium ${
                       currentStep === step.number
-                        ? "text-cyan-600 dark:text-cyan-400"
+                        ? darkMode
+                          ? "text-cyan-400 font-semibold"
+                          : "text-cyan-600 font-semibold"
+                        : darkMode
+                        ? "text-gray-400"
                         : "text-gray-500"
                     }`}
                   >
@@ -340,7 +498,11 @@ const PaymentWizard: React.FC = () => {
                 {idx < arr.length - 1 && (
                   <div
                     className={`flex-1 h-0.5 mx-3 transition-colors ${
-                      currentStep > step.number ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-800"
+                      currentStep > step.number
+                        ? "bg-emerald-500"
+                        : darkMode
+                        ? "bg-gray-800"
+                        : "bg-gray-200"
                     }`}
                   />
                 )}
@@ -362,31 +524,59 @@ const PaymentWizard: React.FC = () => {
                 className={`p-5 rounded-2xl border transition-all ${
                   darkMode
                     ? "bg-gray-900 border-gray-800 text-gray-100"
-                    : "bg-white border-gray-200 shadow-sm"
+                    : "bg-white border-gray-200 shadow-sm text-gray-900"
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-semibold uppercase tracking-wider text-cyan-500">
-                        Selected Plan
+                        {t.selectedPlan}
                       </span>
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 font-semibold">
-                        {planDetails.period}
+                      <span
+                        className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+                          darkMode
+                            ? "bg-cyan-950 text-cyan-300 border border-cyan-800"
+                            : "bg-cyan-100 text-cyan-800"
+                        }`}
+                      >
+                        {planDetails.period === "monthly" ? t.perMonth : planDetails.period}
                       </span>
                     </div>
-                    <h2 className="text-2xl font-bold mt-1 text-gray-900 dark:text-white">
-                      {planDetails.name}
+                    <h2
+                      className={`text-2xl font-bold mt-1 ${
+                        darkMode ? "text-white" : "text-gray-900"
+                      }`}
+                    >
+                      {planDetails.name?.toLowerCase().includes("premium")
+                        ? t.premiumPlan
+                        : planDetails.name}
                     </h2>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {planDetails.description}
+                    <p
+                      className={`text-xs mt-0.5 ${
+                        darkMode ? "text-gray-400" : "text-gray-500"
+                      }`}
+                    >
+                      {planDetails.name?.toLowerCase().includes("premium")
+                        ? t.forEnterprise
+                        : planDetails.description}
                     </p>
                   </div>
                   <div className="text-left sm:text-right">
-                    <div className="text-3xl font-black text-cyan-600 dark:text-cyan-400">
+                    <div
+                      className={`text-3xl font-black ${
+                        darkMode ? "text-cyan-400" : "text-cyan-600"
+                      }`}
+                    >
                       {planDetails.price.toLocaleString()} {planDetails.currency}
                     </div>
-                    <p className="text-xs text-gray-400">Billed monthly • Cancel anytime</p>
+                    <p
+                      className={`text-xs ${
+                        darkMode ? "text-gray-400" : "text-gray-500"
+                      }`}
+                    >
+                      {t.billedMonthly}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -394,130 +584,298 @@ const PaymentWizard: React.FC = () => {
 
             {/* Payment Method Selector Cards */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
-                Choose Payment Method
+              <label
+                className={`block text-sm font-semibold mb-3 ${
+                  darkMode ? "text-gray-200" : "text-gray-800"
+                }`}
+              >
+                {t.choosePaymentMethod}
               </label>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Method 1: MelaPays (Instant Checkout) */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Method 1: Chapa Gateway (Coming Soon - Unclickable) */}
                 <div
-                  onClick={() => {
-                    setSelectedMethod("melapays");
-                    setErrorMessage("");
-                  }}
-                  className={`relative p-5 rounded-2xl border-2 cursor-pointer transition-all ${
-                    selectedMethod === "melapays"
-                      ? "border-cyan-500 bg-cyan-50/50 dark:bg-cyan-950/20 shadow-md ring-2 ring-cyan-500/20"
-                      : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:border-gray-300"
+                  className={`relative p-5 rounded-2xl border-2 transition-all opacity-65 cursor-not-allowed select-none ${
+                    darkMode
+                      ? "border-gray-800 bg-gray-900/40"
+                      : "border-gray-200 bg-gray-50/80"
                   }`}
+                  title="Chapa Gateway is coming soon"
                 >
                   <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                    <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                      <FaBolt className="text-[9px]" /> Instant
-                    </span>
-                    <span className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                      <FaFlask className="text-[9px]" /> Test Mode
+                    <span
+                      className={`border text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm ${
+                        darkMode
+                          ? "bg-purple-500/15 text-purple-300 border-purple-500/30"
+                          : "bg-purple-50 text-purple-700 border-purple-300"
+                      }`}
+                    >
+                      <FaClock className="text-[9px]" /> {t.comingSoon || "Coming Soon"}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 via-blue-600 to-indigo-600 flex items-center justify-center text-white font-black text-xl shadow-sm">
-                      M
+                  <div className="flex items-center gap-3 mb-2 pt-2">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-green-600 flex items-center justify-center text-white font-black text-xl shadow-sm overflow-hidden p-1 opacity-70">
+                      <img
+                        src="/logos/chapa.svg"
+                        alt="Chapa"
+                        className="w-full h-full object-contain"
+                      />
                     </div>
                     <div>
-                      <h3 className="font-bold text-gray-900 dark:text-white text-base">
-                        MelaPays Gateway
+                      <h3
+                        className={`font-bold text-base ${
+                          darkMode ? "text-gray-300" : "text-gray-700"
+                        }`}
+                      >
+                        {t.chapaGateway}
                       </h3>
-                      <p className="text-xs text-gray-500">
-                        Telebirr, CBE Birr & Card
+                      <p
+                        className={`text-xs ${
+                          darkMode ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
+                        {t.chapaChannels}
                       </p>
                     </div>
                   </div>
 
-                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-                    Pay automatically with instant membership activation. Supports local mobile wallets and bank cards.
+                  <p
+                    className={`text-xs mt-2 ${
+                      darkMode ? "text-gray-400" : "text-gray-500"
+                    }`}
+                  >
+                    {t.chapaDesc}
                   </p>
 
-                  <div className="mt-3 flex items-center gap-2">
+                  <div className="mt-3 flex items-center gap-2 opacity-50">
                     <img
                       src="/logos/telebirr.jpg"
                       alt="Telebirr"
-                      className="w-6 h-6 rounded object-contain border border-gray-200 dark:border-gray-700 bg-white"
+                      className={`w-6 h-6 rounded object-contain border bg-white ${
+                        darkMode ? "border-gray-700" : "border-gray-200"
+                      }`}
                     />
                     <img
                       src="/logos/cbe.png"
                       alt="CBE"
-                      className="w-6 h-6 rounded object-contain border border-gray-200 dark:border-gray-700 bg-white"
+                      className={`w-6 h-6 rounded object-contain border bg-white ${
+                        darkMode ? "border-gray-700" : "border-gray-200"
+                      }`}
                     />
-                    <div className="w-6 h-6 rounded bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center justify-center text-[10px] text-gray-600 dark:text-gray-300 font-bold">
+                    <img
+                      src="/logos/Awash.png"
+                      alt="Awash"
+                      className={`w-6 h-6 rounded object-contain border bg-white ${
+                        darkMode ? "border-gray-700" : "border-gray-200"
+                      }`}
+                    />
+                    <div
+                      className={`w-6 h-6 rounded border flex items-center justify-center text-[10px] font-bold ${
+                        darkMode
+                          ? "bg-gray-800 border-gray-700 text-gray-300"
+                          : "bg-gray-100 border-gray-200 text-gray-600"
+                      }`}
+                    >
                       💳
                     </div>
                   </div>
                 </div>
 
-                {/* Method 2: Manual Telebirr Transfer */}
+                {/* Method 2: MelaPays (Coming Soon - Unclickable) */}
+                <div
+                  className={`relative p-5 rounded-2xl border-2 transition-all opacity-65 cursor-not-allowed select-none ${
+                    darkMode
+                      ? "border-gray-800 bg-gray-900/40"
+                      : "border-gray-200 bg-gray-50/80"
+                  }`}
+                  title="MelaPays Gateway is coming soon"
+                >
+                  <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                    <span
+                      className={`border text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm ${
+                        darkMode
+                          ? "bg-purple-500/15 text-purple-300 border-purple-500/30"
+                          : "bg-purple-50 text-purple-700 border-purple-300"
+                      }`}
+                    >
+                      <FaClock className="text-[9px]" /> {t.comingSoon || "Coming Soon"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3 mb-2 pt-2">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 via-blue-600 to-indigo-600 flex items-center justify-center text-white font-black text-xl shadow-sm opacity-70">
+                      M
+                    </div>
+                    <div>
+                      <h3
+                        className={`font-bold text-base ${
+                          darkMode ? "text-gray-300" : "text-gray-700"
+                        }`}
+                      >
+                        {t.melapaysGateway}
+                      </h3>
+                      <p
+                        className={`text-xs ${
+                          darkMode ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
+                        {t.melapaysChannels}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p
+                    className={`text-xs mt-2 ${
+                      darkMode ? "text-gray-400" : "text-gray-500"
+                    }`}
+                  >
+                    {t.melapaysDesc}
+                  </p>
+
+                  <div className="mt-3 flex items-center gap-2 opacity-50">
+                    <img
+                      src="/logos/telebirr.jpg"
+                      alt="Telebirr"
+                      className={`w-6 h-6 rounded object-contain border bg-white ${
+                        darkMode ? "border-gray-700" : "border-gray-200"
+                      }`}
+                    />
+                    <img
+                      src="/logos/cbe.png"
+                      alt="CBE"
+                      className={`w-6 h-6 rounded object-contain border bg-white ${
+                        darkMode ? "border-gray-700" : "border-gray-200"
+                      }`}
+                    />
+                    <div
+                      className={`w-6 h-6 rounded border flex items-center justify-center text-[10px] font-bold ${
+                        darkMode
+                          ? "bg-gray-800 border-gray-700 text-gray-300"
+                          : "bg-gray-100 border-gray-200 text-gray-600"
+                      }`}
+                    >
+                      💳
+                    </div>
+                  </div>
+                </div>
+
+                {/* Method 3: Manual Telebirr Transfer */}
                 <div
                   onClick={() => {
                     setSelectedMethod("telebirr_manual");
                     setErrorMessage("");
                   }}
-                  className={`p-5 rounded-2xl border-2 cursor-pointer transition-all ${
+                  className={`relative p-5 rounded-2xl border-2 cursor-pointer transition-all ${
                     selectedMethod === "telebirr_manual"
-                      ? "border-cyan-500 bg-cyan-50/50 dark:bg-cyan-950/20 shadow-md ring-2 ring-cyan-500/20"
-                      : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:border-gray-300"
+                      ? darkMode
+                        ? "border-cyan-500 ring-4 ring-cyan-500/25 bg-cyan-950/25 shadow-lg shadow-cyan-500/10"
+                        : "border-cyan-500 ring-4 ring-cyan-500/20 bg-cyan-50/70 shadow-lg shadow-cyan-500/10"
+                      : darkMode
+                      ? "border-gray-800 hover:border-gray-700 bg-gray-900"
+                      : "border-gray-200 hover:border-gray-300 bg-white"
                   }`}
                 >
-                  <div className="flex items-center gap-3 mb-2">
+                  {/* Active selection checkmark */}
+                  {selectedMethod === "telebirr_manual" && (
+                    <div className="absolute top-3 left-3 w-5 h-5 rounded-full bg-cyan-500 text-white flex items-center justify-center text-[10px] shadow-sm">
+                      <FaCheck />
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-3 mb-2 pt-2">
                     <img
                       src="/logos/telebirr.jpg"
                       alt="Telebirr"
-                      className="w-10 h-10 rounded-xl object-contain border border-gray-200 dark:border-gray-700 bg-white shadow-sm"
+                      className={`w-10 h-10 rounded-xl object-contain border bg-white shadow-sm ${
+                        darkMode ? "border-gray-700" : "border-gray-200"
+                      }`}
                     />
                     <div>
-                      <h3 className="font-bold text-gray-900 dark:text-white text-base">
-                        Manual Telebirr
+                      <h3
+                        className={`font-bold text-base ${
+                          selectedMethod === "telebirr_manual"
+                            ? darkMode
+                              ? "text-cyan-300 font-extrabold"
+                              : "text-cyan-900 font-extrabold"
+                            : darkMode
+                            ? "text-white"
+                            : "text-gray-900"
+                        }`}
+                      >
+                        {t.manualTelebirr}
                       </h3>
-                      <p className="text-xs text-gray-500">
-                        Upload receipt screenshot
+                      <p
+                        className={`text-xs ${
+                          darkMode ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
+                        {t.uploadReceipt}
                       </p>
                     </div>
                   </div>
 
-                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-                    Transfer money directly to our Telebirr account and upload your payment confirmation receipt for review.
+                  <p
+                    className={`text-xs mt-2 ${
+                      darkMode ? "text-gray-300" : "text-gray-600"
+                    }`}
+                  >
+                    {t.manualTelebirrDesc}
                   </p>
 
-                  <div className="mt-3 text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+                  <div
+                    className={`mt-3 text-[11px] flex items-center gap-1.5 ${
+                      darkMode ? "text-gray-400" : "text-gray-500"
+                    }`}
+                  >
                     <FaInfoCircle className="text-gray-400" />
-                    <span>Verified manually by our team within 24 hours</span>
+                    <span>{t.verifiedIn24Hours}</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* TAB CONTENT: MELAPAYS GATEWAY (Instant) */}
-            {selectedMethod === "melapays" && (
+            {/* TAB CONTENT: CHAPA GATEWAY (Instant) */}
+            {selectedMethod === "chapa" && (
               <div
                 className={`p-6 rounded-2xl border ${
                   darkMode
-                    ? "bg-gray-900 border-gray-800"
-                    : "bg-white border-gray-200 shadow-sm"
+                    ? "bg-gray-900 border-gray-800 text-white"
+                    : "bg-white border-gray-200 shadow-sm text-gray-900"
                 }`}
               >
                 {/* Test Mode Notification Banner */}
-                <div className="mb-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs">
+                <div
+                  className={`mb-6 p-4 rounded-xl border text-xs ${
+                    darkMode
+                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                      : "bg-emerald-50 border-emerald-300 text-emerald-800"
+                  }`}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-2.5">
-                      <FaFlask className="text-base text-amber-500 mt-0.5 flex-shrink-0" />
+                      <FaFlask className="text-base text-emerald-500 mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="font-bold">MelaPays Sandbox Test Mode Active</p>
-                        <p className="mt-0.5 text-amber-700/90 dark:text-amber-400/90">
-                          Transactions will be processed in test mode using key:
-                          <code className="ml-1 px-1.5 py-0.5 bg-amber-500/20 rounded font-mono text-[11px]">
-                            {TEST_PUBLIC_KEY}
+                        <p className="font-bold">{t.testModeActiveChapa}</p>
+                        <p
+                          className={`mt-0.5 ${
+                            darkMode ? "text-emerald-400/90" : "text-emerald-700/90"
+                          }`}
+                        >
+                          {t.testModeKeyNotice}
+                          <code
+                            className={`ml-1 px-1.5 py-0.5 rounded font-mono text-[11px] font-semibold ${
+                              darkMode ? "bg-emerald-500/20 text-emerald-200" : "bg-emerald-100 text-emerald-900"
+                            }`}
+                          >
+                            {TEST_CHAPA_PUBLIC_KEY}
                           </code>
                         </p>
-                        <p className="mt-1 text-[11px] text-amber-600/80 dark:text-amber-400/70">
-                          No real money will be charged. Subscriptions are activated immediately for testing.
+                        <p
+                          className={`mt-1 text-[11px] ${
+                            darkMode ? "text-emerald-400/70" : "text-emerald-600/80"
+                          }`}
+                        >
+                          {t.testModeNoRealMoney}
                         </p>
                       </div>
                     </div>
@@ -525,73 +883,169 @@ const PaymentWizard: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleFillTestData}
-                      className="px-2.5 py-1 text-[11px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-700 dark:text-amber-200 rounded-lg transition-colors whitespace-nowrap"
+                      className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                        darkMode
+                          ? "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200"
+                          : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+                      }`}
                     >
-                      Fill Test Data
+                      {t.fillTestData}
                     </button>
                   </div>
                 </div>
 
-                {/* Sub-channel selection (Telebirr, CBE Birr, Card) */}
+                {/* Sub-channel selection (Telebirr, CBE Birr, Awash Birr, Card) */}
                 <div className="mb-6">
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-2">
-                    Select Channel
+                  <label
+                    className={`block text-xs font-bold uppercase tracking-wider mb-2.5 ${
+                      darkMode ? "text-gray-300" : "text-gray-700"
+                    }`}
+                  >
+                    {t.selectChannel}
                   </label>
-                  <div className="grid grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {/* Telebirr Channel */}
                     <button
                       type="button"
                       onClick={() => {
                         setSelectedChannel("telebirr");
                         setErrorMessage("");
                       }}
-                      className={`p-3 rounded-xl border flex flex-col items-center gap-1.5 transition-all text-xs font-semibold ${
+                      className={`p-3.5 rounded-xl border-2 flex flex-col items-center gap-1.5 transition-all text-xs cursor-pointer ${
                         selectedChannel === "telebirr"
-                          ? "border-cyan-500 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-400 shadow-sm"
-                          : "border-gray-200 dark:border-gray-800 hover:border-gray-300 text-gray-700 dark:text-gray-300"
+                          ? darkMode
+                            ? "border-cyan-500 ring-4 ring-cyan-500/25 bg-cyan-950/40 text-cyan-300 font-bold shadow-md shadow-cyan-500/15"
+                            : "border-cyan-500 ring-4 ring-cyan-500/20 bg-cyan-50 text-cyan-800 font-bold shadow-md shadow-cyan-500/15"
+                          : darkMode
+                          ? "border-gray-700/60 hover:border-gray-600 bg-gray-800/60 text-gray-300"
+                          : "border-gray-200 hover:border-gray-300 bg-gray-50 text-gray-700"
                       }`}
                     >
                       <img
                         src="/logos/telebirr.jpg"
                         alt="Telebirr"
-                        className="w-6 h-6 rounded object-contain"
+                        className="w-7 h-7 rounded object-contain bg-white shadow-sm"
                       />
-                      <span>Telebirr</span>
+                      <span
+                        className={
+                          selectedChannel === "telebirr"
+                            ? darkMode
+                              ? "text-cyan-300 font-bold"
+                              : "text-cyan-800 font-bold"
+                            : darkMode
+                            ? "text-gray-300"
+                            : "text-gray-700"
+                        }
+                      >
+                        {t.telebirr}
+                      </span>
                     </button>
 
+                    {/* CBE Birr Channel */}
                     <button
                       type="button"
                       onClick={() => {
                         setSelectedChannel("cbebirr");
                         setErrorMessage("");
                       }}
-                      className={`p-3 rounded-xl border flex flex-col items-center gap-1.5 transition-all text-xs font-semibold ${
+                      className={`p-3.5 rounded-xl border-2 flex flex-col items-center gap-1.5 transition-all text-xs cursor-pointer ${
                         selectedChannel === "cbebirr"
-                          ? "border-cyan-500 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-400 shadow-sm"
-                          : "border-gray-200 dark:border-gray-800 hover:border-gray-300 text-gray-700 dark:text-gray-300"
+                          ? darkMode
+                            ? "border-cyan-500 ring-4 ring-cyan-500/25 bg-cyan-950/40 text-cyan-300 font-bold shadow-md shadow-cyan-500/15"
+                            : "border-cyan-500 ring-4 ring-cyan-500/20 bg-cyan-50 text-cyan-800 font-bold shadow-md shadow-cyan-500/15"
+                          : darkMode
+                          ? "border-gray-700/60 hover:border-gray-600 bg-gray-800/60 text-gray-300"
+                          : "border-gray-200 hover:border-gray-300 bg-gray-50 text-gray-700"
                       }`}
                     >
                       <img
                         src="/logos/cbe.png"
                         alt="CBE Birr"
-                        className="w-6 h-6 rounded object-contain"
+                        className="w-7 h-7 rounded object-contain bg-white shadow-sm"
                       />
-                      <span>CBE Birr</span>
+                      <span
+                        className={
+                          selectedChannel === "cbebirr"
+                            ? darkMode
+                              ? "text-cyan-300 font-bold"
+                              : "text-cyan-800 font-bold"
+                            : darkMode
+                            ? "text-gray-300"
+                            : "text-gray-700"
+                        }
+                      >
+                        {t.cbebirr}
+                      </span>
                     </button>
 
+                    {/* Awash Birr Channel */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedChannel("awash");
+                        setErrorMessage("");
+                      }}
+                      className={`p-3.5 rounded-xl border-2 flex flex-col items-center gap-1.5 transition-all text-xs cursor-pointer ${
+                        selectedChannel === "awash"
+                          ? darkMode
+                            ? "border-cyan-500 ring-4 ring-cyan-500/25 bg-cyan-950/40 text-cyan-300 font-bold shadow-md shadow-cyan-500/15"
+                            : "border-cyan-500 ring-4 ring-cyan-500/20 bg-cyan-50 text-cyan-800 font-bold shadow-md shadow-cyan-500/15"
+                          : darkMode
+                          ? "border-gray-700/60 hover:border-gray-600 bg-gray-800/60 text-gray-300"
+                          : "border-gray-200 hover:border-gray-300 bg-gray-50 text-gray-700"
+                      }`}
+                    >
+                      <img
+                        src="/logos/Awash.png"
+                        alt="Awash Birr"
+                        className="w-7 h-7 rounded object-contain bg-white shadow-sm"
+                      />
+                      <span
+                        className={
+                          selectedChannel === "awash"
+                            ? darkMode
+                              ? "text-cyan-300 font-bold"
+                              : "text-cyan-800 font-bold"
+                            : darkMode
+                            ? "text-gray-300"
+                            : "text-gray-700"
+                        }
+                      >
+                        {t.awashbirr}
+                      </span>
+                    </button>
+
+                    {/* Card Channel */}
                     <button
                       type="button"
                       onClick={() => {
                         setSelectedChannel("card");
                         setErrorMessage("");
                       }}
-                      className={`p-3 rounded-xl border flex flex-col items-center gap-1.5 transition-all text-xs font-semibold ${
+                      className={`p-3.5 rounded-xl border-2 flex flex-col items-center gap-1.5 transition-all text-xs cursor-pointer ${
                         selectedChannel === "card"
-                          ? "border-cyan-500 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-400 shadow-sm"
-                          : "border-gray-200 dark:border-gray-800 hover:border-gray-300 text-gray-700 dark:text-gray-300"
+                          ? darkMode
+                            ? "border-cyan-500 ring-4 ring-cyan-500/25 bg-cyan-950/40 text-cyan-300 font-bold shadow-md shadow-cyan-500/15"
+                            : "border-cyan-500 ring-4 ring-cyan-500/20 bg-cyan-50 text-cyan-800 font-bold shadow-md shadow-cyan-500/15"
+                          : darkMode
+                          ? "border-gray-700/60 hover:border-gray-600 bg-gray-800/60 text-gray-300"
+                          : "border-gray-200 hover:border-gray-300 bg-gray-50 text-gray-700"
                       }`}
                     >
-                      <FaCreditCard className="text-xl text-indigo-500" />
-                      <span>Bank Card</span>
+                      <FaCreditCard className="text-2xl text-cyan-500" />
+                      <span
+                        className={
+                          selectedChannel === "card"
+                            ? darkMode
+                              ? "text-cyan-300 font-bold"
+                              : "text-cyan-800 font-bold"
+                            : darkMode
+                            ? "text-gray-300"
+                            : "text-gray-700"
+                        }
+                      >
+                        {t.bankCard}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -600,13 +1054,19 @@ const PaymentWizard: React.FC = () => {
                 <div className="space-y-4 mb-6">
                   {selectedChannel !== "card" ? (
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
+                      <label
+                        className={`block text-xs font-semibold mb-1.5 ${
+                          darkMode ? "text-gray-200" : "text-gray-800"
+                        }`}
+                      >
                         {selectedChannel === "telebirr"
-                          ? "Telebirr Mobile Number"
-                          : "CBE Birr Account / Phone Number"}
+                          ? t.telebirrMobileNumber
+                          : selectedChannel === "awash"
+                          ? t.awashBirrNumber
+                          : t.cbeBirrNumber}
                       </label>
                       <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
                           <FaMobileAlt />
                         </span>
                         <input
@@ -614,25 +1074,33 @@ const PaymentWizard: React.FC = () => {
                           value={customerPhone}
                           onChange={(e) => setCustomerPhone(e.target.value)}
                           placeholder="0911223344"
-                          className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${
+                          className={`w-full pl-10 pr-4 py-2.5 rounded-xl border-2 text-sm outline-none transition-all ${
                             darkMode
-                              ? "bg-gray-800 border-gray-700 text-white focus:border-cyan-500"
-                              : "bg-white border-gray-300 text-gray-900 focus:border-cyan-500"
+                              ? "bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-cyan-500"
+                              : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-cyan-500"
                           }`}
                         />
                       </div>
-                      <p className="text-[11px] text-gray-500 mt-1">
-                        In test mode, enter any Ethiopian mobile number (e.g. 0911223344).
+                      <p
+                        className={`text-[11px] mt-1 ${
+                          darkMode ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
+                        {t.phoneHelperTestMode}
                       </p>
                     </div>
                   ) : (
                     <div className="space-y-3">
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                          Card Number
+                        <label
+                          className={`block text-xs font-semibold mb-1.5 ${
+                            darkMode ? "text-gray-200" : "text-gray-800"
+                          }`}
+                        >
+                          {t.cardNumber}
                         </label>
                         <div className="relative">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
                             <FaCreditCard />
                           </span>
                           <input
@@ -640,10 +1108,10 @@ const PaymentWizard: React.FC = () => {
                             value={cardNumber}
                             onChange={(e) => setCardNumber(e.target.value)}
                             placeholder="4242 4242 4242 4242"
-                            className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${
+                            className={`w-full pl-10 pr-4 py-2.5 rounded-xl border-2 text-sm outline-none transition-all ${
                               darkMode
-                                ? "bg-gray-800 border-gray-700 text-white focus:border-cyan-500"
-                                : "bg-white border-gray-300 text-gray-900 focus:border-cyan-500"
+                                ? "bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-cyan-500"
+                                : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-cyan-500"
                             }`}
                           />
                         </div>
@@ -651,35 +1119,43 @@ const PaymentWizard: React.FC = () => {
 
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                            Expiration (MM/YY)
+                          <label
+                            className={`block text-xs font-semibold mb-1.5 ${
+                              darkMode ? "text-gray-200" : "text-gray-800"
+                            }`}
+                          >
+                            {t.cardExpiration}
                           </label>
                           <input
                             type="text"
                             value={cardExpiry}
                             onChange={(e) => setCardExpiry(e.target.value)}
                             placeholder="12/28"
-                            className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${
+                            className={`w-full px-4 py-2.5 rounded-xl border-2 text-sm outline-none transition-all ${
                               darkMode
-                                ? "bg-gray-800 border-gray-700 text-white focus:border-cyan-500"
-                                : "bg-white border-gray-300 text-gray-900 focus:border-cyan-500"
+                                ? "bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-cyan-500"
+                                : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-cyan-500"
                             }`}
                           />
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                            CVV
+                          <label
+                            className={`block text-xs font-semibold mb-1.5 ${
+                              darkMode ? "text-gray-200" : "text-gray-800"
+                            }`}
+                          >
+                            {t.cvv}
                           </label>
                           <input
                             type="text"
                             value={cardCvv}
                             onChange={(e) => setCardCvv(e.target.value)}
                             placeholder="123"
-                            className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${
+                            className={`w-full px-4 py-2.5 rounded-xl border-2 text-sm outline-none transition-all ${
                               darkMode
-                                ? "bg-gray-800 border-gray-700 text-white focus:border-cyan-500"
-                                : "bg-white border-gray-300 text-gray-900 focus:border-cyan-500"
+                                ? "bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-cyan-500"
+                                : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-cyan-500"
                             }`}
                           />
                         </div>
@@ -690,40 +1166,399 @@ const PaymentWizard: React.FC = () => {
 
                 {/* Error Banner */}
                 {errorMessage && (
-                  <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-600 dark:text-red-400 text-xs">
+                  <div
+                    className={`mb-4 p-3.5 border rounded-xl text-xs font-medium ${
+                      darkMode
+                        ? "bg-red-500/10 border-red-500/30 text-red-400"
+                        : "bg-red-50 border-red-300 text-red-700"
+                    }`}
+                  >
                     {errorMessage}
                   </div>
                 )}
 
-                {/* CTA Button */}
+                {/* CTA Pay Button */}
                 <button
                   type="button"
-                  onClick={handleStartMelapaysPayment}
-                  disabled={isProcessingMelapay}
-                  className="w-full py-3.5 px-6 rounded-xl font-bold text-white text-sm bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-700 hover:to-indigo-700 shadow-md shadow-cyan-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={handleStartChapaPayment}
+                  disabled={isProcessingChapa}
+                  className="w-full py-4 px-6 rounded-xl font-black text-white text-base bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 shadow-xl shadow-cyan-600/30 transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border border-cyan-400/30"
                 >
-                  {isProcessingMelapay ? (
+                  {isProcessingChapa ? (
                     <>
                       <FaSpinner className="animate-spin text-base" />
-                      Connecting to MelaPays Gateway...
+                      Connecting to Chapa Gateway...
                     </>
                   ) : (
                     <>
-                      <FaLock className="text-xs" />
-                      Pay{" "}
-                      {planDetails
-                        ? `${planDetails.price.toLocaleString()} ${planDetails.currency}`
-                        : "Now"}{" "}
-                      with MelaPays
+                      <FaLock className="text-sm" />
+                      {typeof t.payWithChapa === "function"
+                        ? t.payWithChapa(
+                            planDetails
+                              ? `${planDetails.price.toLocaleString()} ${planDetails.currency}`
+                              : "1,500 ETB"
+                          )
+                        : `Pay ${
+                            planDetails
+                              ? `${planDetails.price.toLocaleString()} ${planDetails.currency}`
+                              : "1,500 ETB"
+                          } with Chapa`}
                     </>
                   )}
                 </button>
 
-                <div className="mt-3 flex items-center justify-center gap-2 text-[11px] text-gray-400 text-center">
+                <div
+                  className={`mt-3 flex items-center justify-center gap-2 text-[11px] text-center ${
+                    darkMode ? "text-gray-400" : "text-gray-500"
+                  }`}
+                >
                   <FaShieldAlt className="text-emerald-500" />
-                  <span>
-                    Secured by MelaPays Payments &bull; Instant activation
-                  </span>
+                  <span>{t.securedByChapa}</span>
+                </div>
+              </div>
+            )}
+
+            {/* TAB CONTENT: MELAPAYS GATEWAY (Instant) */}
+            {selectedMethod === "melapays" && (
+              <div
+                className={`p-6 rounded-2xl border ${
+                  darkMode
+                    ? "bg-gray-900 border-gray-800 text-white"
+                    : "bg-white border-gray-200 shadow-sm text-gray-900"
+                }`}
+              >
+                {/* Test Mode Notification Banner */}
+                <div
+                  className={`mb-6 p-4 rounded-xl border text-xs ${
+                    darkMode
+                      ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                      : "bg-amber-50 border-amber-300 text-amber-800"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <FaFlask className="text-base text-amber-500 mt-0.5 flex-shrink-0" />
+                      <div>
+                        <p className="font-bold">{t.testModeActive}</p>
+                        <p
+                          className={`mt-0.5 ${
+                            darkMode ? "text-amber-400/90" : "text-amber-700/90"
+                          }`}
+                        >
+                          {t.testModeKeyNotice}
+                          <code
+                            className={`ml-1 px-1.5 py-0.5 rounded font-mono text-[11px] font-semibold ${
+                              darkMode ? "bg-amber-500/20 text-amber-200" : "bg-amber-100 text-amber-900"
+                            }`}
+                          >
+                            {TEST_MELAPAYS_PUBLIC_KEY}
+                          </code>
+                        </p>
+                        <p
+                          className={`mt-1 text-[11px] ${
+                            darkMode ? "text-amber-400/70" : "text-amber-600/80"
+                          }`}
+                        >
+                          {t.testModeNoRealMoney}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleFillTestData}
+                      className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                        darkMode
+                          ? "bg-amber-500/20 hover:bg-amber-500/30 text-amber-200"
+                          : "bg-amber-600 hover:bg-amber-700 text-white shadow-sm"
+                      }`}
+                    >
+                      {t.fillTestData}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Sub-channel selection (Telebirr, CBE Birr, Card) */}
+                <div className="mb-6">
+                  <label
+                    className={`block text-xs font-bold uppercase tracking-wider mb-2.5 ${
+                      darkMode ? "text-gray-300" : "text-gray-700"
+                    }`}
+                  >
+                    {t.selectChannel}
+                  </label>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {/* Telebirr Channel */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedChannel("telebirr");
+                        setErrorMessage("");
+                      }}
+                      className={`p-3.5 rounded-xl border-2 flex flex-col items-center gap-1.5 transition-all text-xs cursor-pointer ${
+                        selectedChannel === "telebirr"
+                          ? darkMode
+                            ? "border-cyan-500 ring-4 ring-cyan-500/25 bg-cyan-950/40 text-cyan-300 font-bold shadow-md shadow-cyan-500/15"
+                            : "border-cyan-500 ring-4 ring-cyan-500/20 bg-cyan-50 text-cyan-800 font-bold shadow-md shadow-cyan-500/15"
+                          : darkMode
+                          ? "border-gray-700/60 hover:border-gray-600 bg-gray-800/60 text-gray-300"
+                          : "border-gray-200 hover:border-gray-300 bg-gray-50 text-gray-700"
+                      }`}
+                    >
+                      <img
+                        src="/logos/telebirr.jpg"
+                        alt="Telebirr"
+                        className="w-7 h-7 rounded object-contain bg-white shadow-sm"
+                      />
+                      <span
+                        className={
+                          selectedChannel === "telebirr"
+                            ? darkMode
+                              ? "text-cyan-300 font-bold"
+                              : "text-cyan-800 font-bold"
+                            : darkMode
+                            ? "text-gray-300"
+                            : "text-gray-700"
+                        }
+                      >
+                        {t.telebirr}
+                      </span>
+                    </button>
+
+                    {/* CBE Birr Channel */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedChannel("cbebirr");
+                        setErrorMessage("");
+                      }}
+                      className={`p-3.5 rounded-xl border-2 flex flex-col items-center gap-1.5 transition-all text-xs cursor-pointer ${
+                        selectedChannel === "cbebirr"
+                          ? darkMode
+                            ? "border-cyan-500 ring-4 ring-cyan-500/25 bg-cyan-950/40 text-cyan-300 font-bold shadow-md shadow-cyan-500/15"
+                            : "border-cyan-500 ring-4 ring-cyan-500/20 bg-cyan-50 text-cyan-800 font-bold shadow-md shadow-cyan-500/15"
+                          : darkMode
+                          ? "border-gray-700/60 hover:border-gray-600 bg-gray-800/60 text-gray-300"
+                          : "border-gray-200 hover:border-gray-300 bg-gray-50 text-gray-700"
+                      }`}
+                    >
+                      <img
+                        src="/logos/cbe.png"
+                        alt="CBE Birr"
+                        className="w-7 h-7 rounded object-contain bg-white shadow-sm"
+                      />
+                      <span
+                        className={
+                          selectedChannel === "cbebirr"
+                            ? darkMode
+                              ? "text-cyan-300 font-bold"
+                              : "text-cyan-800 font-bold"
+                            : darkMode
+                            ? "text-gray-300"
+                            : "text-gray-700"
+                        }
+                      >
+                        {t.cbebirr}
+                      </span>
+                    </button>
+
+                    {/* Card Channel */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedChannel("card");
+                        setErrorMessage("");
+                      }}
+                      className={`p-3.5 rounded-xl border-2 flex flex-col items-center gap-1.5 transition-all text-xs cursor-pointer ${
+                        selectedChannel === "card"
+                          ? darkMode
+                            ? "border-cyan-500 ring-4 ring-cyan-500/25 bg-cyan-950/40 text-cyan-300 font-bold shadow-md shadow-cyan-500/15"
+                            : "border-cyan-500 ring-4 ring-cyan-500/20 bg-cyan-50 text-cyan-800 font-bold shadow-md shadow-cyan-500/15"
+                          : darkMode
+                          ? "border-gray-700/60 hover:border-gray-600 bg-gray-800/60 text-gray-300"
+                          : "border-gray-200 hover:border-gray-300 bg-gray-50 text-gray-700"
+                      }`}
+                    >
+                      <FaCreditCard className="text-2xl text-cyan-500" />
+                      <span
+                        className={
+                          selectedChannel === "card"
+                            ? darkMode
+                              ? "text-cyan-300 font-bold"
+                              : "text-cyan-800 font-bold"
+                            : darkMode
+                            ? "text-gray-300"
+                            : "text-gray-700"
+                        }
+                      >
+                        {t.bankCard}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Channel-specific input fields */}
+                <div className="space-y-4 mb-6">
+                  {selectedChannel !== "card" ? (
+                    <div>
+                      <label
+                        className={`block text-xs font-semibold mb-1.5 ${
+                          darkMode ? "text-gray-200" : "text-gray-800"
+                        }`}
+                      >
+                        {selectedChannel === "telebirr"
+                          ? t.telebirrMobileNumber
+                          : t.cbeBirrNumber}
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
+                          <FaMobileAlt />
+                        </span>
+                        <input
+                          type="text"
+                          value={customerPhone}
+                          onChange={(e) => setCustomerPhone(e.target.value)}
+                          placeholder="0911223344"
+                          className={`w-full pl-10 pr-4 py-2.5 rounded-xl border-2 text-sm outline-none transition-all ${
+                            darkMode
+                              ? "bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-cyan-500"
+                              : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-cyan-500"
+                          }`}
+                        />
+                      </div>
+                      <p
+                        className={`text-[11px] mt-1 ${
+                          darkMode ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
+                        {t.phoneHelperTestMode}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div>
+                        <label
+                          className={`block text-xs font-semibold mb-1.5 ${
+                            darkMode ? "text-gray-200" : "text-gray-800"
+                          }`}
+                        >
+                          {t.cardNumber}
+                        </label>
+                        <div className="relative">
+                          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
+                            <FaCreditCard />
+                          </span>
+                          <input
+                            type="text"
+                            value={cardNumber}
+                            onChange={(e) => setCardNumber(e.target.value)}
+                            placeholder="4242 4242 4242 4242"
+                            className={`w-full pl-10 pr-4 py-2.5 rounded-xl border-2 text-sm outline-none transition-all ${
+                              darkMode
+                                ? "bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-cyan-500"
+                                : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-cyan-500"
+                            }`}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label
+                            className={`block text-xs font-semibold mb-1.5 ${
+                              darkMode ? "text-gray-200" : "text-gray-800"
+                            }`}
+                          >
+                            {t.cardExpiration}
+                          </label>
+                          <input
+                            type="text"
+                            value={cardExpiry}
+                            onChange={(e) => setCardExpiry(e.target.value)}
+                            placeholder="12/28"
+                            className={`w-full px-4 py-2.5 rounded-xl border-2 text-sm outline-none transition-all ${
+                              darkMode
+                                ? "bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-cyan-500"
+                                : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-cyan-500"
+                            }`}
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            className={`block text-xs font-semibold mb-1.5 ${
+                              darkMode ? "text-gray-200" : "text-gray-800"
+                            }`}
+                          >
+                            {t.cvv}
+                          </label>
+                          <input
+                            type="text"
+                            value={cardCvv}
+                            onChange={(e) => setCardCvv(e.target.value)}
+                            placeholder="123"
+                            className={`w-full px-4 py-2.5 rounded-xl border-2 text-sm outline-none transition-all ${
+                              darkMode
+                                ? "bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-cyan-500"
+                                : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-cyan-500"
+                            }`}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Error Banner */}
+                {errorMessage && (
+                  <div
+                    className={`mb-4 p-3.5 border rounded-xl text-xs font-medium ${
+                      darkMode
+                        ? "bg-red-500/10 border-red-500/30 text-red-400"
+                        : "bg-red-50 border-red-300 text-red-700"
+                    }`}
+                  >
+                    {errorMessage}
+                  </div>
+                )}
+
+                {/* CTA Pay Button */}
+                <button
+                  type="button"
+                  onClick={handleStartMelapaysPayment}
+                  disabled={isProcessingMelapay}
+                  className="w-full py-4 px-6 rounded-xl font-black text-white text-base bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 shadow-xl shadow-cyan-600/30 transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border border-cyan-400/30"
+                >
+                  {isProcessingMelapay ? (
+                    <>
+                      <FaSpinner className="animate-spin text-base" />
+                      {t.connectingGateway}
+                    </>
+                  ) : (
+                    <>
+                      <FaLock className="text-sm" />
+                      {typeof t.payWithMelapays === "function"
+                        ? t.payWithMelapays(
+                            planDetails
+                              ? `${planDetails.price.toLocaleString()} ${planDetails.currency}`
+                              : "1,500 ETB"
+                          )
+                        : `Pay ${
+                            planDetails
+                              ? `${planDetails.price.toLocaleString()} ${planDetails.currency}`
+                              : "1,500 ETB"
+                          } with MelaPays`}
+                    </>
+                  )}
+                </button>
+
+                <div
+                  className={`mt-3 flex items-center justify-center gap-2 text-[11px] text-center ${
+                    darkMode ? "text-gray-400" : "text-gray-500"
+                  }`}
+                >
+                  <FaShieldAlt className="text-emerald-500" />
+                  <span>{t.securedBy}</span>
                 </div>
               </div>
             )}
@@ -733,27 +1568,126 @@ const PaymentWizard: React.FC = () => {
               <div
                 className={`p-6 rounded-2xl border ${
                   darkMode
-                    ? "bg-gray-900 border-gray-800"
-                    : "bg-white border-gray-200 shadow-sm"
+                    ? "bg-gray-900 border-gray-800 text-white"
+                    : "bg-white border-gray-200 shadow-sm text-gray-900"
                 }`}
               >
+                {/* Official Telebirr Merchant Account Card */}
+                <div
+                  className={`p-4 sm:p-5 rounded-2xl border-2 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm ${
+                    darkMode
+                      ? "bg-gray-800/80 border-cyan-500/40 text-white"
+                      : "bg-cyan-50/70 border-cyan-400 text-gray-900"
+                  }`}
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-12 h-12 rounded-xl bg-white p-1 border border-cyan-500/30 shadow-sm flex items-center justify-center flex-shrink-0">
+                      <img
+                        src="/logos/telebirr.jpg"
+                        alt="Telebirr"
+                        className="w-full h-full object-contain rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <p
+                        className={`text-xs font-bold uppercase tracking-wider ${
+                          darkMode ? "text-cyan-400" : "text-cyan-800"
+                        }`}
+                      >
+                        Official HustleX Merchant Account
+                      </p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="text-xl sm:text-2xl font-mono font-black tracking-wider text-cyan-500">
+                          0942927999
+                        </span>
+                        <span
+                          className={`text-[11px] px-2 py-0.5 rounded-md font-semibold ${
+                            darkMode
+                              ? "bg-cyan-950 text-cyan-300 border border-cyan-800/50"
+                              : "bg-cyan-100 text-cyan-800 border border-cyan-200"
+                          }`}
+                        >
+                          HustleX
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText("0942927999");
+                      setCopiedMerchantPhone(true);
+                      setTimeout(() => setCopiedMerchantPhone(false), 2000);
+                    }}
+                    className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer shadow-md self-start sm:self-auto ${
+                      copiedMerchantPhone
+                        ? "bg-emerald-600 text-white shadow-emerald-600/20"
+                        : "bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-cyan-600/20 active:scale-95"
+                    }`}
+                  >
+                    {copiedMerchantPhone ? (
+                      <>
+                        <FaCheck className="text-sm" />
+                        <span>Copied to Clipboard!</span>
+                      </>
+                    ) : (
+                      <>
+                        <FaCopy className="text-sm" />
+                        <span>Copy Phone Number</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
                 <div className="mb-6">
-                  <h3 className="text-base font-bold text-gray-900 dark:text-white mb-2">
-                    Telebirr Manual Transfer Instructions
+                  <h3
+                    className={`text-base font-bold mb-2 ${
+                      darkMode ? "text-white" : "text-gray-900"
+                    }`}
+                  >
+                    {t.instructionsTitle}
                   </h3>
-                  <ol className="text-xs text-gray-600 dark:text-gray-400 space-y-2 list-decimal list-inside bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl">
-                    <li>Open your <strong>Telebirr</strong> mobile application</li>
-                    <li>
-                      Send{" "}
-                      <strong>
-                        {planDetails
-                          ? `${planDetails.price.toLocaleString()} ${planDetails.currency}`
-                          : "the exact plan amount"}
-                      </strong>{" "}
-                      to the official HustleX merchant account
+                  <ol
+                    className={`text-xs space-y-2.5 list-decimal list-inside p-4 rounded-xl border ${
+                      darkMode
+                        ? "bg-gray-800/60 text-gray-200 border-gray-700"
+                        : "bg-gray-50 text-gray-700 border-gray-200"
+                    }`}
+                  >
+                    <li>{t.instruction1}</li>
+                    <li className="leading-relaxed">
+                      <span>
+                        {t.instruction2(
+                          planDetails
+                            ? `${planDetails.price.toLocaleString()} ${planDetails.currency}`
+                            : "1,500 ETB"
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText("0942927999");
+                          setCopiedMerchantPhone(true);
+                          setTimeout(() => setCopiedMerchantPhone(false), 2000);
+                        }}
+                        className={`inline-flex items-center gap-1 ml-2 px-2 py-0.5 text-[11px] font-bold rounded cursor-pointer transition-colors ${
+                          copiedMerchantPhone
+                            ? "bg-emerald-600/20 text-emerald-400"
+                            : "bg-cyan-600/20 text-cyan-400 hover:bg-cyan-600/30"
+                        }`}
+                        title="Click to copy 0942927999"
+                      >
+                        {copiedMerchantPhone ? (
+                          <FaCheck className="text-[10px]" />
+                        ) : (
+                          <FaCopy className="text-[10px]" />
+                        )}
+                        <span>{copiedMerchantPhone ? "Copied!" : "Copy"}</span>
+                      </button>
                     </li>
-                    <li>Take a screenshot of the completed transfer confirmation</li>
-                    <li>Upload the receipt image below for verification</li>
+                    <li>{t.instruction3}</li>
+                    <li>{t.instruction4}</li>
                   </ol>
                 </div>
 
@@ -778,11 +1712,19 @@ const PaymentWizard: React.FC = () => {
                       }`}
                     >
                       <FaCloudUploadAlt className="text-4xl text-gray-400 mb-2" />
-                      <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                        Click to upload Telebirr receipt
+                      <p
+                        className={`text-sm font-semibold ${
+                          darkMode ? "text-gray-200" : "text-gray-800"
+                        }`}
+                      >
+                        {t.clickToUpload}
                       </p>
-                      <p className="text-xs text-gray-400 mt-1">
-                        JPG, PNG, WebP (max 10MB)
+                      <p
+                        className={`text-xs mt-1 ${
+                          darkMode ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
+                        {t.uploadFormat}
                       </p>
                     </label>
                   ) : (
@@ -790,16 +1732,18 @@ const PaymentWizard: React.FC = () => {
                       <img
                         src={receiptPreview}
                         alt="Receipt preview"
-                        className="w-full h-48 object-contain bg-gray-100 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700"
+                        className={`w-full h-48 object-contain rounded-xl border ${
+                          darkMode ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"
+                        }`}
                       />
                       <button
                         type="button"
                         onClick={handleRemoveFile}
-                        className="absolute top-2 right-2 w-8 h-8 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors shadow-md"
+                        className="absolute top-2 right-2 w-8 h-8 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors shadow-md cursor-pointer"
                       >
                         <FaTimes className="text-xs" />
                       </button>
-                      <div className="mt-2 flex items-center gap-2 text-xs text-emerald-600 font-medium">
+                      <div className="mt-2 flex items-center gap-2 text-xs text-emerald-600 font-semibold">
                         <FaCheck />
                         <span>{receiptFile?.name}</span>
                       </div>
@@ -809,7 +1753,13 @@ const PaymentWizard: React.FC = () => {
 
                 {/* Error Banner */}
                 {errorMessage && (
-                  <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-600 dark:text-red-400 text-xs">
+                  <div
+                    className={`mb-4 p-3.5 border rounded-xl text-xs font-medium ${
+                      darkMode
+                        ? "bg-red-500/10 border-red-500/30 text-red-400"
+                        : "bg-red-50 border-red-300 text-red-700"
+                    }`}
+                  >
                     {errorMessage}
                   </div>
                 )}
@@ -819,19 +1769,29 @@ const PaymentWizard: React.FC = () => {
                   type="button"
                   onClick={handleManualReceiptSubmit}
                   disabled={!receiptFile || isUploading}
-                  className={`w-full py-3.5 px-6 rounded-xl font-bold text-white text-sm transition-all flex items-center justify-center gap-2 ${
+                  className={`w-full py-4 px-6 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2.5 ${
                     receiptFile && !isUploading
-                      ? "bg-blue-600 hover:bg-blue-700 cursor-pointer shadow-md"
-                      : "bg-gray-400 dark:bg-gray-800 text-gray-500 cursor-not-allowed"
+                      ? "bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white cursor-pointer shadow-lg shadow-cyan-600/25"
+                      : darkMode
+                      ? "bg-gray-800 text-gray-400 border border-gray-700 cursor-not-allowed"
+                      : "bg-gray-200 text-gray-500 border border-gray-300 cursor-not-allowed"
                   }`}
                 >
                   {isUploading ? (
                     <>
                       <FaSpinner className="animate-spin text-base" />
-                      Uploading & Submitting Receipt...
+                      {t.uploadingReceipt}
+                    </>
+                  ) : receiptFile ? (
+                    <>
+                      <FaCheck className="text-sm" />
+                      {t.submitReceipt}
                     </>
                   ) : (
-                    "Submit Receipt for Admin Review"
+                    <>
+                      <FaCloudUploadAlt className="text-base" />
+                      Upload Receipt Above to Submit
+                    </>
                   )}
                 </button>
               </div>
@@ -839,68 +1799,257 @@ const PaymentWizard: React.FC = () => {
           </motion.div>
         )}
 
-        {/* STEP 2: CONFIRMATION & ACCESS */}
+        {/* STEP 2: CONFIRMATION & ACCESS (PAYMENT ACCEPTED SCREEN) */}
         {currentStep === 2 && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className={`p-8 rounded-3xl border text-center shadow-lg ${
+            className={`p-8 rounded-3xl border text-center shadow-xl ${
               darkMode
-                ? "bg-gray-900 border-gray-800"
-                : "bg-white border-gray-200"
+                ? "bg-gray-900 border-gray-800 text-white"
+                : "bg-white border-gray-200 text-gray-900"
             }`}
           >
-            {selectedMethod === "melapays" ? (
-              // MelaPays Instant Success Screen
+            {selectedMethod === "chapa" ? (
+              // Chapa Instant Success Screen
               <div>
-                <div className="w-20 h-20 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center mx-auto mb-5 text-4xl shadow-inner">
+                <div className="w-20 h-20 rounded-full bg-emerald-500/15 text-emerald-500 border-2 border-emerald-500/30 flex items-center justify-center mx-auto mb-5 text-4xl shadow-inner">
                   <FaCheckCircle />
                 </div>
 
-                <div className="inline-block px-3 py-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 rounded-full text-xs font-bold mb-3">
-                  ⚡ Instant Activation Complete
+                <div
+                  className={`inline-block px-3.5 py-1 border rounded-full text-xs font-bold mb-3 ${
+                    darkMode
+                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                      : "bg-emerald-50 text-emerald-700 border-emerald-300"
+                  }`}
+                >
+                  {t.instantActivationComplete}
                 </div>
 
-                <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-2">
-                  Payment Confirmed!
+                <h2
+                  className={`text-2xl font-black mb-2 ${
+                    darkMode ? "text-white" : "text-gray-900"
+                  }`}
+                >
+                  {t.paymentConfirmed}
                 </h2>
-                <p className="text-sm text-gray-500 max-w-md mx-auto mb-6">
-                  Your <strong>{planDetails?.name || "Membership"}</strong> has been activated through MelaPays in Test Mode. You now have full access to hiring tools!
+                <p
+                  className={`text-sm max-w-md mx-auto mb-6 ${
+                    darkMode ? "text-gray-300" : "text-gray-600"
+                  }`}
+                >
+                  Your <strong className={darkMode ? "text-white" : "text-gray-900"}>{planDetails?.name || "Membership"}</strong> has been activated through Chapa in Test Mode. You now have full access to hiring tools!
                 </p>
 
                 {/* Transaction Receipt Card */}
                 <div
-                  className={`max-w-md mx-auto p-4 rounded-2xl border text-left text-xs space-y-2.5 mb-6 ${
-                    darkMode ? "bg-gray-800/50 border-gray-700" : "bg-gray-50 border-gray-200"
+                  className={`max-w-md mx-auto p-5 rounded-2xl border text-left text-xs space-y-3 mb-6 ${
+                    darkMode
+                      ? "bg-gray-800/80 border-gray-700 shadow-md"
+                      : "bg-gray-50 border-gray-200 shadow-sm"
                   }`}
                 >
-                  <div className="flex justify-between py-1 border-b border-gray-200 dark:border-gray-700">
-                    <span className="text-gray-500">Plan:</span>
-                    <span className="font-bold text-gray-900 dark:text-white">
-                      {planDetails?.name}
+                  <div
+                    className={`flex justify-between py-1.5 border-b ${
+                      darkMode ? "border-gray-700" : "border-gray-200"
+                    }`}
+                  >
+                    <span className={darkMode ? "text-gray-400" : "text-gray-600"}>{t.plan}</span>
+                    <span
+                      className={`font-bold ${
+                        darkMode ? "text-white" : "text-gray-900"
+                      }`}
+                    >
+                      {planDetails?.name || "HustleX Membership"}
                     </span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-gray-200 dark:border-gray-700">
-                    <span className="text-gray-500">Amount Paid:</span>
-                    <span className="font-bold text-cyan-600 dark:text-cyan-400">
-                      {planDetails?.price.toLocaleString()} {planDetails?.currency}
+                  <div
+                    className={`flex justify-between py-1.5 border-b ${
+                      darkMode ? "border-gray-700" : "border-gray-200"
+                    }`}
+                  >
+                    <span className={darkMode ? "text-gray-400" : "text-gray-600"}>{t.amountPaid}</span>
+                    <span
+                      className={`font-bold text-sm ${
+                        darkMode ? "text-emerald-400" : "text-emerald-600"
+                      }`}
+                    >
+                      {planDetails?.price
+                        ? `${planDetails.price.toLocaleString()} ${planDetails.currency}`
+                        : "1,500 ETB"}
                     </span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-gray-200 dark:border-gray-700">
-                    <span className="text-gray-500">Gateway:</span>
-                    <span className="font-semibold text-gray-800 dark:text-gray-200">
-                      MelaPays (Sandbox Test Mode)
+                  <div
+                    className={`flex justify-between py-1.5 border-b ${
+                      darkMode ? "border-gray-700" : "border-gray-200"
+                    }`}
+                  >
+                    <span className={darkMode ? "text-gray-400" : "text-gray-600"}>{t.gateway}</span>
+                    <span
+                      className={`font-semibold ${
+                        darkMode ? "text-gray-200" : "text-gray-800"
+                      }`}
+                    >
+                      Chapa (Sandbox Test Mode)
                     </span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-gray-200 dark:border-gray-700">
-                    <span className="text-gray-500">Channel:</span>
-                    <span className="font-semibold uppercase text-gray-800 dark:text-gray-200">
+                  <div
+                    className={`flex justify-between py-1.5 border-b ${
+                      darkMode ? "border-gray-700" : "border-gray-200"
+                    }`}
+                  >
+                    <span className={darkMode ? "text-gray-400" : "text-gray-600"}>{t.channel}</span>
+                    <span
+                      className={`font-semibold uppercase ${
+                        darkMode ? "text-gray-200" : "text-gray-800"
+                      }`}
+                    >
                       {selectedChannel}
                     </span>
                   </div>
-                  <div className="flex justify-between py-1">
-                    <span className="text-gray-500">Transaction Ref:</span>
-                    <span className="font-mono text-[11px] text-gray-800 dark:text-gray-300">
+                  <div className="flex justify-between py-1.5 items-center">
+                    <span className={darkMode ? "text-gray-400" : "text-gray-600"}>{t.transactionRef}</span>
+                    <span
+                      className={`font-mono text-[11px] px-2 py-0.5 rounded border ${
+                        darkMode
+                          ? "text-emerald-300 bg-gray-900 border-gray-700"
+                          : "text-emerald-800 bg-emerald-50 border-emerald-300"
+                      }`}
+                    >
+                      {chapaSuccessData?.transactionRef || activeTxRef || "CHAPA_TEST_CONFIRMED"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => navigate("/dashboard/hiring")}
+                    className="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer"
+                  >
+                    {t.goToHiringDashboard}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/post-job")}
+                    className={`w-full sm:w-auto px-6 py-3 border font-semibold text-sm rounded-xl transition-all cursor-pointer ${
+                      darkMode
+                        ? "border-gray-700 text-gray-200 hover:bg-gray-800"
+                        : "border-gray-300 text-gray-800 hover:bg-gray-100"
+                    }`}
+                  >
+                    {t.postJobNow}
+                  </button>
+                </div>
+              </div>
+            ) : selectedMethod === "melapays" ? (
+              // MelaPays Instant Success Screen
+              <div>
+                <div className="w-20 h-20 rounded-full bg-cyan-500/15 text-cyan-500 border-2 border-cyan-500/30 flex items-center justify-center mx-auto mb-5 text-4xl shadow-inner">
+                  <FaCheckCircle />
+                </div>
+
+                <div
+                  className={`inline-block px-3.5 py-1 border rounded-full text-xs font-bold mb-3 ${
+                    darkMode
+                      ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
+                      : "bg-cyan-50 text-cyan-700 border-cyan-300"
+                  }`}
+                >
+                  {t.instantActivationComplete}
+                </div>
+
+                <h2
+                  className={`text-2xl font-black mb-2 ${
+                    darkMode ? "text-white" : "text-gray-900"
+                  }`}
+                >
+                  {t.paymentConfirmed}
+                </h2>
+                <p
+                  className={`text-sm max-w-md mx-auto mb-6 ${
+                    darkMode ? "text-gray-300" : "text-gray-600"
+                  }`}
+                >
+                  Your <strong className={darkMode ? "text-white" : "text-gray-900"}>{planDetails?.name || "Membership"}</strong> has been activated through MelaPays in Test Mode. You now have full access to hiring tools!
+                </p>
+
+                {/* Transaction Receipt Card */}
+                <div
+                  className={`max-w-md mx-auto p-5 rounded-2xl border text-left text-xs space-y-3 mb-6 ${
+                    darkMode
+                      ? "bg-gray-800/80 border-gray-700 shadow-md"
+                      : "bg-gray-50 border-gray-200 shadow-sm"
+                  }`}
+                >
+                  <div
+                    className={`flex justify-between py-1.5 border-b ${
+                      darkMode ? "border-gray-700" : "border-gray-200"
+                    }`}
+                  >
+                    <span className={darkMode ? "text-gray-400" : "text-gray-600"}>{t.plan}</span>
+                    <span
+                      className={`font-bold ${
+                        darkMode ? "text-white" : "text-gray-900"
+                      }`}
+                    >
+                      {planDetails?.name || "HustleX Membership"}
+                    </span>
+                  </div>
+                  <div
+                    className={`flex justify-between py-1.5 border-b ${
+                      darkMode ? "border-gray-700" : "border-gray-200"
+                    }`}
+                  >
+                    <span className={darkMode ? "text-gray-400" : "text-gray-600"}>{t.amountPaid}</span>
+                    <span
+                      className={`font-bold text-sm ${
+                        darkMode ? "text-cyan-400" : "text-cyan-600"
+                      }`}
+                    >
+                      {planDetails?.price
+                        ? `${planDetails.price.toLocaleString()} ${planDetails.currency}`
+                        : "1,500 ETB"}
+                    </span>
+                  </div>
+                  <div
+                    className={`flex justify-between py-1.5 border-b ${
+                      darkMode ? "border-gray-700" : "border-gray-200"
+                    }`}
+                  >
+                    <span className={darkMode ? "text-gray-400" : "text-gray-600"}>{t.gateway}</span>
+                    <span
+                      className={`font-semibold ${
+                        darkMode ? "text-gray-200" : "text-gray-800"
+                      }`}
+                    >
+                      MelaPays (Sandbox Test Mode)
+                    </span>
+                  </div>
+                  <div
+                    className={`flex justify-between py-1.5 border-b ${
+                      darkMode ? "border-gray-700" : "border-gray-200"
+                    }`}
+                  >
+                    <span className={darkMode ? "text-gray-400" : "text-gray-600"}>{t.channel}</span>
+                    <span
+                      className={`font-semibold uppercase ${
+                        darkMode ? "text-gray-200" : "text-gray-800"
+                      }`}
+                    >
+                      {selectedChannel}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1.5 items-center">
+                    <span className={darkMode ? "text-gray-400" : "text-gray-600"}>{t.transactionRef}</span>
+                    <span
+                      className={`font-mono text-[11px] px-2 py-0.5 rounded border ${
+                        darkMode
+                          ? "text-cyan-300 bg-gray-900 border-gray-700"
+                          : "text-cyan-800 bg-cyan-50 border-cyan-300"
+                      }`}
+                    >
                       {melapaySuccessData?.transactionRef || activeTxRef || "MP_TEST_CONFIRMED"}
                     </span>
                   </div>
@@ -908,16 +2057,22 @@ const PaymentWizard: React.FC = () => {
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                   <button
+                    type="button"
                     onClick={() => navigate("/dashboard/hiring")}
                     className="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer"
                   >
-                    Go to Hiring Dashboard
+                    {t.goToHiringDashboard}
                   </button>
                   <button
+                    type="button"
                     onClick={() => navigate("/post-job")}
-                    className="w-full sm:w-auto px-6 py-3 border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-800 dark:text-gray-200 font-semibold text-sm rounded-xl transition-all cursor-pointer"
+                    className={`w-full sm:w-auto px-6 py-3 border font-semibold text-sm rounded-xl transition-all cursor-pointer ${
+                      darkMode
+                        ? "border-gray-700 text-gray-200 hover:bg-gray-800"
+                        : "border-gray-300 text-gray-800 hover:bg-gray-100"
+                    }`}
                   >
-                    Post a Job Now
+                    {t.postJobNow}
                   </button>
                 </div>
               </div>
@@ -928,31 +2083,205 @@ const PaymentWizard: React.FC = () => {
                   !
                 </div>
 
-                <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-2">
-                  Receipt Submitted!
+                <h2
+                  className={`text-2xl font-black mb-2 ${
+                    darkMode ? "text-white" : "text-gray-900"
+                  }`}
+                >
+                  {t.receiptSubmitted}
                 </h2>
-                <p className="text-sm text-gray-500 max-w-md mx-auto mb-6">
-                  Your Telebirr payment receipt has been submitted for review. Your subscription will be activated once verified by our team.
+                <p
+                  className={`text-sm max-w-md mx-auto mb-6 ${
+                    darkMode ? "text-gray-300" : "text-gray-600"
+                  }`}
+                >
+                  {t.receiptSubmittedDesc}
                 </p>
 
-                <div className="max-w-md mx-auto p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-800 dark:text-amber-300 mb-6 text-left">
-                  <p className="font-bold mb-1">What happens next?</p>
-                  <p>
-                    Our administrative team will review and verify your receipt within 24 hours. You will receive an email confirmation once approved.
-                  </p>
+                <div
+                  className={`max-w-md mx-auto p-4 rounded-2xl border text-xs mb-6 text-left ${
+                    darkMode
+                      ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                      : "bg-amber-50 border-amber-200 text-amber-800"
+                  }`}
+                >
+                  <p className="font-bold mb-1">{t.whatHappensNext}</p>
+                  <p>{t.reviewNotice}</p>
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => navigate("/dashboard/hiring")}
                   className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl transition-all shadow-md cursor-pointer"
                 >
-                  Go to Dashboard
+                  {t.goToDashboard}
                 </button>
               </div>
             )}
           </motion.div>
         )}
       </div>
+
+      {/* INTERACTIVE CHAPA MODAL SIMULATION */}
+      <AnimatePresence>
+        {showChapaModal && (
+          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className={`border-2 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden ${
+                darkMode ? "bg-gray-900 border-gray-700 text-white" : "bg-white border-gray-300 text-gray-900"
+              }`}
+            >
+              {/* Modal Header */}
+              <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-green-600 p-5 text-white flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center p-1">
+                    <img src="/logos/chapa.svg" alt="Chapa" className="w-full h-full object-contain" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-base leading-tight text-white">
+                      {t.chapaCheckout}
+                    </h3>
+                    <p className="text-[11px] text-emerald-100 flex items-center gap-1 font-medium">
+                      <FaFlask className="text-[10px]" /> {t.sandboxTestGateway}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowChapaModal(false)}
+                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors text-sm cursor-pointer"
+                >
+                  <FaTimes />
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-6 space-y-5">
+                {/* Merchant & Order Overview */}
+                <div
+                  className={`p-4 rounded-2xl border flex items-center justify-between text-xs ${
+                    darkMode ? "bg-gray-800/80 border-gray-700" : "bg-gray-100 border-gray-200"
+                  }`}
+                >
+                  <div>
+                    <span className={darkMode ? "text-gray-400" : "text-gray-500"}>{t.merchant}</span>
+                    <p className={`font-bold text-sm ${darkMode ? "text-white" : "text-gray-900"}`}>
+                      HustleX Ethiopia
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className={darkMode ? "text-gray-400" : "text-gray-500"}>{t.totalDue}</span>
+                    <p
+                      className={`font-black text-base ${
+                        darkMode ? "text-emerald-400" : "text-emerald-600"
+                      }`}
+                    >
+                      {planDetails?.price
+                        ? `${planDetails.price.toLocaleString()} ${planDetails.currency}`
+                        : "1,500 ETB"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Simulated Channel Flow Prompt */}
+                <div className="text-center py-2 space-y-2">
+                  <div
+                    className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto text-xl ${
+                      darkMode
+                        ? "bg-emerald-950/80 text-emerald-400 border border-emerald-800"
+                        : "bg-emerald-100 text-emerald-700 border border-emerald-200"
+                    }`}
+                  >
+                    {selectedChannel === "card" ? <FaCreditCard /> : <FaMobileAlt />}
+                  </div>
+
+                  <h4 className={`font-bold text-sm ${darkMode ? "text-white" : "text-gray-900"}`}>
+                    {selectedChannel === "telebirr" && "Chapa - Telebirr USSD Authorization"}
+                    {selectedChannel === "cbebirr" && "Chapa - CBE Birr Push Notification"}
+                    {selectedChannel === "awash" && "Chapa - Awash Birr Push Notification"}
+                    {selectedChannel === "card" && "Chapa - 3D Secure Card Verification"}
+                  </h4>
+
+                  <p className={`text-xs max-w-xs mx-auto ${darkMode ? "text-gray-300" : "text-gray-600"}`}>
+                    {selectedChannel !== "card"
+                      ? `Simulating mobile money payment request sent to ${customerPhone} via Chapa. In live mode, customer enters PIN on mobile phone.`
+                      : `Simulating 3D Secure card authorization for card ending in ${cardNumber.slice(-4)} via Chapa.`}
+                  </p>
+                </div>
+
+                {/* If live Chapa checkout link exists */}
+                {chapaCheckoutUrl && (
+                  <div className="text-center pb-1">
+                    <a
+                      href={chapaCheckoutUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                        darkMode ? "text-emerald-400 hover:text-emerald-300" : "text-emerald-700 hover:text-emerald-800"
+                      } hover:underline`}
+                    >
+                      <FaExternalLinkAlt className="text-[10px]" /> Open Hosted Chapa Checkout Page
+                    </a>
+                  </div>
+                )}
+
+                {/* Test Key & Reference info */}
+                <div
+                  className={`text-[11px] p-3 rounded-xl space-y-1 font-mono border ${
+                    darkMode ? "bg-gray-800/90 text-gray-200 border-gray-700" : "bg-gray-100 text-gray-800 border-gray-200"
+                  }`}
+                >
+                  <div className="flex justify-between">
+                    <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Key:</span>
+                    <span className="truncate max-w-[200px] font-semibold">{TEST_CHAPA_PUBLIC_KEY}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Ref:</span>
+                    <span className="truncate max-w-[200px] font-semibold">{activeTxRef || "CHAPA_TEST_SESSION"}</span>
+                  </div>
+                </div>
+
+                {/* Modal Buttons */}
+                <div className="space-y-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleAuthorizeChapaTestPayment}
+                    disabled={isProcessingChapa}
+                    className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {isProcessingChapa ? (
+                      <>
+                        <FaSpinner className="animate-spin text-sm" />
+                        {t.verifyingTransaction}
+                      </>
+                    ) : (
+                      <>
+                        <FaCheck className="text-xs" />
+                        {t.authorizeTestPayment}
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowChapaModal(false)}
+                    disabled={isProcessingChapa}
+                    className={`w-full py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      darkMode ? "text-gray-400 hover:text-white" : "text-gray-600 hover:text-gray-900"
+                    }`}
+                  >
+                    {t.cancelTransaction}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* INTERACTIVE MELAPAYS MODAL SIMULATION */}
       <AnimatePresence>
@@ -962,27 +2291,30 @@ const PaymentWizard: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden"
+              className={`border-2 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden ${
+                darkMode ? "bg-gray-900 border-gray-700 text-white" : "bg-white border-gray-300 text-gray-900"
+              }`}
             >
               {/* Modal Header */}
               <div className="bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 p-5 text-white flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center font-black text-lg">
+                  <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center font-black text-lg text-white">
                     M
                   </div>
                   <div>
-                    <h3 className="font-bold text-base leading-tight">
-                      MelaPays Checkout
+                    <h3 className="font-bold text-base leading-tight text-white">
+                      {t.melapaysCheckout}
                     </h3>
-                    <p className="text-[11px] text-cyan-100 flex items-center gap-1">
-                      <FaFlask className="text-[10px]" /> Sandbox Test Gateway
+                    <p className="text-[11px] text-cyan-100 flex items-center gap-1 font-medium">
+                      <FaFlask className="text-[10px]" /> {t.sandboxTestGateway}
                     </p>
                   </div>
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => setShowMelapayModal(false)}
-                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors text-sm"
+                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors text-sm cursor-pointer"
                 >
                   <FaTimes />
                 </button>
@@ -991,34 +2323,50 @@ const PaymentWizard: React.FC = () => {
               {/* Modal Body */}
               <div className="p-6 space-y-5">
                 {/* Merchant & Order Overview */}
-                <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 flex items-center justify-between text-xs">
+                <div
+                  className={`p-4 rounded-2xl border flex items-center justify-between text-xs ${
+                    darkMode ? "bg-gray-800/80 border-gray-700" : "bg-gray-100 border-gray-200"
+                  }`}
+                >
                   <div>
-                    <span className="text-gray-400">Merchant:</span>
-                    <p className="font-bold text-sm text-gray-800 dark:text-gray-200">
+                    <span className={darkMode ? "text-gray-400" : "text-gray-500"}>{t.merchant}</span>
+                    <p className={`font-bold text-sm ${darkMode ? "text-white" : "text-gray-900"}`}>
                       HustleX Ethiopia
                     </p>
                   </div>
                   <div className="text-right">
-                    <span className="text-gray-400">Total Due:</span>
-                    <p className="font-black text-base text-cyan-600 dark:text-cyan-400">
-                      {planDetails?.price.toLocaleString()} {planDetails?.currency}
+                    <span className={darkMode ? "text-gray-400" : "text-gray-500"}>{t.totalDue}</span>
+                    <p
+                      className={`font-black text-base ${
+                        darkMode ? "text-cyan-400" : "text-cyan-600"
+                      }`}
+                    >
+                      {planDetails?.price
+                        ? `${planDetails.price.toLocaleString()} ${planDetails.currency}`
+                        : "1,500 ETB"}
                     </p>
                   </div>
                 </div>
 
                 {/* Simulated Channel Flow Prompt */}
                 <div className="text-center py-2 space-y-2">
-                  <div className="w-12 h-12 rounded-2xl bg-cyan-100 dark:bg-cyan-950 flex items-center justify-center mx-auto text-cyan-600 text-xl">
+                  <div
+                    className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto text-xl ${
+                      darkMode
+                        ? "bg-cyan-950/80 text-cyan-400 border border-cyan-800"
+                        : "bg-cyan-100 text-cyan-700 border border-cyan-200"
+                    }`}
+                  >
                     {selectedChannel === "card" ? <FaCreditCard /> : <FaMobileAlt />}
                   </div>
 
-                  <h4 className="font-bold text-gray-900 dark:text-white text-sm">
+                  <h4 className={`font-bold text-sm ${darkMode ? "text-white" : "text-gray-900"}`}>
                     {selectedChannel === "telebirr" && "Telebirr USSD Authorization"}
                     {selectedChannel === "cbebirr" && "CBE Birr Push Notification"}
                     {selectedChannel === "card" && "3D Secure Card Verification"}
                   </h4>
 
-                  <p className="text-xs text-gray-500 max-w-xs mx-auto">
+                  <p className={`text-xs max-w-xs mx-auto ${darkMode ? "text-gray-300" : "text-gray-600"}`}>
                     {selectedChannel !== "card"
                       ? `Simulating mobile money request sent to ${customerPhone}. In live mode, the customer receives a PIN prompt on their phone.`
                       : `Simulating 3D Secure verification for card ending in ${cardNumber.slice(-4)}.`}
@@ -1026,43 +2374,51 @@ const PaymentWizard: React.FC = () => {
                 </div>
 
                 {/* Test Key & Reference info */}
-                <div className="text-[11px] p-3 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 space-y-1 font-mono">
+                <div
+                  className={`text-[11px] p-3 rounded-xl space-y-1 font-mono border ${
+                    darkMode ? "bg-gray-800/90 text-gray-200 border-gray-700" : "bg-gray-100 text-gray-800 border-gray-200"
+                  }`}
+                >
                   <div className="flex justify-between">
-                    <span>Key:</span>
-                    <span className="truncate max-w-[200px]">{TEST_PUBLIC_KEY}</span>
+                    <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Key:</span>
+                    <span className="truncate max-w-[200px] font-semibold">{TEST_MELAPAYS_PUBLIC_KEY}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Ref:</span>
-                    <span className="truncate max-w-[200px]">{activeTxRef}</span>
+                    <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Ref:</span>
+                    <span className="truncate max-w-[200px] font-semibold">{activeTxRef || "MP_TEST_SESSION"}</span>
                   </div>
                 </div>
 
                 {/* Modal Buttons */}
                 <div className="space-y-2 pt-2">
                   <button
+                    type="button"
                     onClick={handleAuthorizeTestPayment}
                     disabled={isProcessingMelapay}
-                    className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     {isProcessingMelapay ? (
                       <>
                         <FaSpinner className="animate-spin text-sm" />
-                        Verifying Transaction...
+                        {t.verifyingTransaction}
                       </>
                     ) : (
                       <>
                         <FaCheck className="text-xs" />
-                        Authorize Test Payment (Success)
+                        {t.authorizeTestPayment}
                       </>
                     )}
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => setShowMelapayModal(false)}
                     disabled={isProcessingMelapay}
-                    className="w-full py-2.5 text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 font-medium transition-colors"
+                    className={`w-full py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      darkMode ? "text-gray-400 hover:text-white" : "text-gray-600 hover:text-gray-900"
+                    }`}
                   >
-                    Cancel Transaction
+                    {t.cancelTransaction}
                   </button>
                 </div>
               </div>

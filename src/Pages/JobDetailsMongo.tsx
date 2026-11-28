@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import Footer from "../components/Footer";
+import { JobTranslations } from "../types";
+import { getLocalizedJobText } from "../utils/jobLocalization";
 import {
   ArrowLeft,
   MapPin,
@@ -120,6 +122,7 @@ interface JobPost {
   city?: string;
   jobLink?: string;
   visibility?: string;
+  translations?: JobTranslations;
   similarJobs?: {
     _id: string;
     title: string;
@@ -168,6 +171,7 @@ const JobDetailsMongo: React.FC = () => {
   console.log('[JobDetailsMongo] render - jobId:', jobId, 'pathname:', location.pathname);
 
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const language = useAppSelector((s) => s.language.language);
   const { onNewApplication, offNewApplication } = useWebSocket();
   const cachedJob = getCachedJob(jobId);
   const [job, setJob] = useState<JobPost | null>(cachedJob);
@@ -813,7 +817,7 @@ const JobDetailsMongo: React.FC = () => {
                         className={`text-2xl sm:text-3xl md:text-4xl font-bold drop-shadow-lg font-inter ${darkMode ? "text-cyan-400" : "text-cyan-600"
                           }`}
                       >
-                        {job.title}
+                        {getLocalizedJobText(job, language).title}
                       </h1>
                       {job.visibility && (
                         <div
@@ -1214,7 +1218,7 @@ const JobDetailsMongo: React.FC = () => {
                       }`}
                   >
                     <Linkify
-                      text={job.description || ""}
+                      text={getLocalizedJobText(job, language).description}
                       linkClassName={`font-medium underline decoration-cyan-400/50 underline-offset-2 break-all hover:decoration-cyan-400 ${darkMode ? "text-cyan-400 hover:text-cyan-300" : "text-cyan-600 hover:text-cyan-700"}
                         `}
                     />
@@ -1360,7 +1364,7 @@ const JobDetailsMongo: React.FC = () => {
                     Requirements
                   </h2>
                   <ul className="space-y-3">
-                    {job.requirements.map((req, index) => (
+                    {getLocalizedJobText(job, language).requirements.map((req, index) => (
                       <li
                         key={index}
                         className={`flex items-start gap-3 font-inter ${darkMode ? "text-gray-300" : "text-gray-700"
@@ -1428,7 +1432,7 @@ const JobDetailsMongo: React.FC = () => {
                     Benefits & Perks
                   </h2>
                   <ul className="space-y-3">
-                    {job.benefits.map((benefit, index) => (
+                    {getLocalizedJobText(job, language).benefits.map((benefit, index) => (
                       <li
                         key={index}
                         className={`flex items-start gap-3 font-inter ${darkMode ? "text-gray-300" : "text-gray-700"

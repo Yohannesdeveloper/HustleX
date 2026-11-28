@@ -69,10 +69,6 @@ const FreelancerProfileView: React.FC<FreelancerProfileViewProps> = ({
           -webkit-text-fill-color: transparent;
           background-clip: text;
         }
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(6, 242, 242, 0.3); border-radius: 3px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(6, 242, 242, 0.5); }
       `}</style>
       <motion.div
         className={`w-full max-w-4xl max-h-[90vh] overflow-hidden rounded-2xl glass-card shadow-[0_0_60px_rgba(6,242,242,0.12)] ${

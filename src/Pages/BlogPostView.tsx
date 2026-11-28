@@ -240,18 +240,25 @@ const BlogPostView: React.FC = () => {
 
           {/* Featured Image */}
           {blog.imageUrl && !imageFailed ? (
-            <div className="mb-8 rounded-2xl overflow-hidden shadow-xl border border-white/10">
+            <div className={`mb-8 rounded-2xl overflow-hidden shadow-xl border ${darkMode ? "border-white/10 bg-zinc-900" : "border-black/10 bg-gray-100"}`}>
               <img
                 src={apiService.getFileUrl(blog.imageUrl)}
                 alt={blog.title}
-                className="w-full h-64 md:h-96 object-cover"
+                className="w-full h-auto max-h-[650px] object-contain mx-auto block"
                 onError={(e) => {
                   const target = e.currentTarget as HTMLImageElement;
                   if (target.src.includes('/uploads/') && !target.dataset.triedFallback) {
                     target.dataset.triedFallback = 'true';
                     const uploadIndex = target.src.indexOf('/uploads/');
-                    target.src = target.src.substring(uploadIndex);
-                    return;
+                    const uploadPath = target.src.substring(uploadIndex);
+                    const backendOrigin = apiService.getBackendOrigin();
+                    const fallbackUrl = backendOrigin && !target.src.startsWith(backendOrigin)
+                      ? `${backendOrigin}${uploadPath}`
+                      : uploadPath;
+                    if (fallbackUrl !== target.src) {
+                      target.src = fallbackUrl;
+                      return;
+                    }
                   }
                   setImageFailed(true);
                 }}

@@ -62,7 +62,7 @@ const Footer: React.FC = () => {
                 { text: t.footer.helpCenter, href: "/help-center" },
                 { text: t.footer.blog, href: "/blog" },
                 { text: "Site map", href: "/sitemap.html" },
-                { text: t.footer.community, href: "https://t.me/HustleXet" },
+                { text: t.footer.community, href: "https://t.me/HustleXeth" },
                 { text: t.footer.api, href: "/api", isInternal: true },
               ],
             },
@@ -164,7 +164,7 @@ const Footer: React.FC = () => {
                   icon: <FaTelegramPlane />,
                   color: "hover:text-sky-400",
                   label: "Telegram",
-                  href: "https://t.me/HustleXet",
+                  href: "https://t.me/HustleXeth",
                 },
               ].map((social, idx) => (
                 <motion.a

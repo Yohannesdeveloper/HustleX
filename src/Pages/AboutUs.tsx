@@ -425,7 +425,7 @@ const AboutUs: React.FC = () => {
                           }`}
                         whileHover={{ scale: 1.05, y: -2 }}
                         whileTap={{ scale: 0.95 }}
-                        onClick={() => window.open('https://t.me/HustleXet', '_blank', 'noopener,noreferrer')}
+                        onClick={() => window.open('https://t.me/HustleXeth', '_blank', 'noopener,noreferrer')}
                       >
                         {t.aboutUs.community}
                       </motion.button>

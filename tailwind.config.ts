@@ -1,6 +1,7 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}", // This tells Tailwind to scan all your components and pages
@@ -17,11 +18,9 @@ const config: Config = {
     },
     extend: {
       animation: {
-        marquee: "marquee 20s linear infinite",
+        marquee: "marquee 75s linear infinite",
+        "marquee-fast": "marquee 60s linear infinite",
         "spin-slow": "spin 3s linear infinite",
-        // #region agent log
-        // Debug: Custom spin animation added
-        // #endregion
       },
       colors: {
         primary: "#0F172A",
@@ -33,7 +32,7 @@ const config: Config = {
       },
       keyframes: {
         marquee: {
-          "0%": { transform: "translateX(0%)" },
+          "0%": { transform: "translateX(0)" },
           "100%": { transform: "translateX(-50%)" },
         },
         spin: {

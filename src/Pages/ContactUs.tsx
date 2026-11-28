@@ -108,7 +108,7 @@ const ContactUs: React.FC = () => {
     { icon: <FaLinkedin />, name: "LinkedIn", color: "hover:text-blue-600", href: "#" },
     { icon: <FaInstagram />, name: "Instagram", color: "hover:text-pink-500", href: "#" },
     { icon: <FaYoutube />, name: "YouTube", color: "hover:text-red-600", href: "https://youtube.com/@HustleXet" },
-    { icon: <FaTelegramPlane />, name: "Telegram", color: "hover:text-sky-500", href: "https://t.me/HustleXet" }
+    { icon: <FaTelegramPlane />, name: "Telegram", color: "hover:text-sky-500", href: "https://t.me/HustleXeth" }
   ];
 
   return (

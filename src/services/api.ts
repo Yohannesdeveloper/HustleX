@@ -167,7 +167,7 @@ class ApiService {
     });
   }
 
-async telegramLoginStatus(requestId: string): Promise<{ status: string; token?: string; user?: any; message?: string }> {
+  async telegramLoginStatus(requestId: string): Promise<{ status: string; token?: string; user?: any; message?: string }> {
     return this.withPortRetry(async (base) => {
       const response = await axios.get(`${base}/auth/telegram-login-status/${requestId}`);
       const data = response.data as { status: string; token?: string; user?: any; message?: string };
@@ -707,6 +707,14 @@ async telegramLoginStatus(requestId: string): Promise<{ status: string; token?: 
     return response.data as { fileUrl: string };
   }
 
+  getBackendOrigin(): string {
+    const cleaned = this.baseUrl.replace(/\/api\/?$/, "");
+    if (/^https?:\/\//i.test(cleaned)) {
+      return cleaned;
+    }
+    return typeof window !== "undefined" ? window.location.origin : "";
+  }
+
   getFileUrl(filePath: string): string {
     if (!filePath) return "";
 
@@ -1103,6 +1111,18 @@ async telegramLoginStatus(requestId: string): Promise<{ status: string; token?: 
     }
   }
 
+  // Get all conversations for current user from backend
+  async getConversations(): Promise<any[]> {
+    try {
+      const response = await axios.get(`${this.baseUrl}/messages/conversations`);
+      const data = response.data as { conversations?: any[] };
+      return data?.conversations || [];
+    } catch (error: any) {
+      console.warn("Error fetching conversations:", error);
+      return [];
+    }
+  }
+
   // Get conversation messages (paginated; fetches all pages up to maxPages)
   async getConversationMessages(
     conversationId: string,
@@ -1231,6 +1251,67 @@ async telegramLoginStatus(requestId: string): Promise<{ status: string; token?: 
     return response.data as { fileUrl: string };
   }
 
+  // Get Chapa public configuration
+  async getChapaConfig(): Promise<{
+    publicKey: string;
+    mode: string;
+    gateway: string;
+    supportedChannels: string[];
+  }> {
+    const response = await this.withPortRetry(async (base) =>
+      axios.get(`${base}/pricing/chapa/config`)
+    );
+    return response.data as {
+      publicKey: string;
+      mode: string;
+      gateway: string;
+      supportedChannels: string[];
+    };
+  }
+
+  // Initialize Chapa payment session
+  async initializeChapaPayment(
+    planId: string,
+    channel: string = "telebirr",
+    customerPhone?: string,
+    customerEmail?: string
+  ): Promise<any> {
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    const response = await this.withPortRetry(async (base) =>
+      axios.post(
+        `${base}/pricing/chapa/initialize`,
+        { planId, channel, customerPhone, customerEmail },
+        { headers }
+      )
+    );
+    return response.data;
+  }
+
+  // Verify Chapa payment and activate subscription
+  async verifyChapaPayment(
+    transactionRef: string,
+    planId: string,
+    paymentChannel?: string
+  ): Promise<any> {
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    const response = await this.withPortRetry(async (base) =>
+      axios.post(
+        `${base}/pricing/chapa/verify`,
+        { transactionRef, planId, paymentChannel },
+        { headers }
+      )
+    );
+    return response.data;
+  }
+
   // Get MelaPays public configuration
   async getMelapaysConfig(): Promise<{
     publicKey: string;
@@ -1241,24 +1322,31 @@ async telegramLoginStatus(requestId: string): Promise<{ status: string; token?: 
     const response = await this.withPortRetry(async (base) =>
       axios.get(`${base}/pricing/melapays/config`)
     );
-    return response.data;
+    return response.data as {
+      publicKey: string;
+      mode: string;
+      gateway: string;
+      supportedChannels: string[];
+    };
   }
 
   // Initialize MelaPays payment session
   async initializeMelapaysPayment(
     planId: string,
     channel: string = "telebirr",
-    customerPhone?: string
+    customerPhone?: string,
+    customerEmail?: string
   ): Promise<any> {
     const token = localStorage.getItem("token") || this.token;
-    if (!token) {
-      throw new Error("Authentication required");
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
     }
     const response = await this.withPortRetry(async (base) =>
       axios.post(
         `${base}/pricing/melapays/initialize`,
-        { planId, channel, customerPhone },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { planId, channel, customerPhone, customerEmail },
+        { headers }
       )
     );
     return response.data;
@@ -1271,14 +1359,15 @@ async telegramLoginStatus(requestId: string): Promise<{ status: string; token?: 
     paymentChannel?: string
   ): Promise<any> {
     const token = localStorage.getItem("token") || this.token;
-    if (!token) {
-      throw new Error("Authentication required");
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
     }
     const response = await this.withPortRetry(async (base) =>
       axios.post(
         `${base}/pricing/melapays/verify`,
         { transactionRef, planId, paymentChannel },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers }
       )
     );
     return response.data;

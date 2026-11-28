@@ -136,6 +136,29 @@ const jobSchema = new mongoose.Schema(
       structuredData: mongoose.Schema.Types.Mixed,
       ogImage: String,
     },
+    translations: {
+      am: {
+        title: String,
+        description: String,
+        category: String,
+        requirements: [String],
+        benefits: [String],
+      },
+      om: {
+        title: String,
+        description: String,
+        category: String,
+        requirements: [String],
+        benefits: [String],
+      },
+      ti: {
+        title: String,
+        description: String,
+        category: String,
+        requirements: [String],
+        benefits: [String],
+      },
+    },
   },
   {
     timestamps: true,

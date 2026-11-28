@@ -42,6 +42,8 @@ const RoleRouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) =
     currentPath === "/faq" ||
     currentPath === "/help-center" ||
     currentPath === "/pricing" ||
+    currentPath === "/payment-wizard" ||
+    currentPath.startsWith("/payment-wizard") ||
     currentPath === "/how-it-works" ||
     currentPath === "/HowItWorks" ||
     currentPath === "/blog" ||

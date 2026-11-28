@@ -2,8 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const Blog = require('../models/Blog');
-const { auth, adminAuth } = require('../middleware/auth');
-const { requireRole } = require('../middleware/rbac');
+const { adminAuth } = require('../middleware/auth');
 const { cacheMiddleware, invalidatePattern } = require('../middleware/cache');
 
 // Get all blogs with pagination and filtering
@@ -67,8 +66,7 @@ router.get('/:id', async (req, res) => {
 
 // Create new blog post (admin only)
 router.post('/', 
-  auth, 
-  requireRole('admin'),
+  adminAuth,
   [
     body('title').trim().isLength({ min: 5, max: 200 }).withMessage('Title must be between 5 and 200 characters'),
     body('content').trim().isLength({ min: 50, max: 50000 }).withMessage('Content must be between 50 and 50000 characters'),

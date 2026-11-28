@@ -179,3 +179,9 @@ export function getBackendApiUrlSync(): string {
   
   return `${getBackendUrlSync()}/api`;
 }
+
+// Automatically detect and cache the port on client load
+if (typeof window !== 'undefined') {
+  detectBackendPort().catch(() => {});
+}
+

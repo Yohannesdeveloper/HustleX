@@ -222,27 +222,33 @@ const Blog: React.FC = () => {
                     " rounded-2xl overflow-hidden border shadow cursor-pointer transition-colors"
                   }
                 >
-                  <div className="relative bg-gray-100 dark:bg-zinc-900 h-64 overflow-hidden">
+                  <div className={`relative h-64 overflow-hidden flex items-center justify-center ${darkMode ? "bg-zinc-900" : "bg-gray-100"}`}>
                     {b.imageUrl && !failedImages[b._id] ? (
                       <img
                         src={apiService.getFileUrl(b.imageUrl)}
                         alt={b.title}
                         loading="lazy"
-                        className="w-full h-64 object-cover block transition-transform duration-300 hover:scale-105"
+                        className="w-full h-full object-contain block transition-transform duration-300 hover:scale-105"
                         onError={(e) => {
                           const target = e.currentTarget as HTMLImageElement;
-                          // If absolute URL with /uploads/ failed, attempt relative /uploads/ path as fallback
                           if (target.src.includes('/uploads/') && !target.dataset.triedFallback) {
                             target.dataset.triedFallback = 'true';
                             const uploadIndex = target.src.indexOf('/uploads/');
-                            target.src = target.src.substring(uploadIndex);
-                            return;
+                            const uploadPath = target.src.substring(uploadIndex);
+                            const backendOrigin = apiService.getBackendOrigin();
+                            const fallbackUrl = backendOrigin && !target.src.startsWith(backendOrigin)
+                              ? `${backendOrigin}${uploadPath}`
+                              : uploadPath;
+                            if (fallbackUrl !== target.src) {
+                              target.src = fallbackUrl;
+                              return;
+                            }
                           }
                           setFailedImages((prev) => ({ ...prev, [b._id]: true }));
                         }}
                       />
                     ) : (
-                      <div className={`w-full h-64 flex flex-col items-center justify-center p-6 ${
+                      <div className={`w-full h-full flex flex-col items-center justify-center p-6 ${
                         darkMode
                           ? "bg-gradient-to-br from-cyan-950 via-blue-950 to-purple-950 text-cyan-400"
                           : "bg-gradient-to-br from-cyan-100 via-blue-50 to-purple-100 text-cyan-700"
@@ -255,15 +261,12 @@ const Blog: React.FC = () => {
                         <span className="text-xs uppercase tracking-wider font-semibold opacity-75">{b.category}</span>
                       </div>
                     )}
-                    {/* Caption overlay at the bottom of the image */}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent text-white p-4">
-                      <h2 className="text-lg font-semibold line-clamp-1">{b.title}</h2>
-                      <p className="text-sm opacity-90 line-clamp-2">
-                        {b.content.length > 150 ? b.content.slice(0, 150) + "…" : b.content}
-                      </p>
-                    </div>
                   </div>
                   <div className="p-5">
+                    <h2 className="text-lg font-semibold line-clamp-1 mb-1">{b.title}</h2>
+                    <p className={`text-sm line-clamp-2 mb-3 ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
+                      {b.content.length > 150 ? b.content.slice(0, 150) + "…" : b.content}
+                    </p>
                     <div className="text-xs uppercase tracking-wide text-gray-500">
                       {b.category} • {b.readTime}
                     </div>

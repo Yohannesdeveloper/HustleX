@@ -194,7 +194,7 @@ const SubscriptionAdmin: React.FC = () => {
                                 : 'text-gray-600 hover:text-gray-900'
                         }`}
                     >
-                        MelaPays Online ({melapayTransactions.length})
+                        Online Gateways (Chapa & MelaPays) ({melapayTransactions.length})
                     </button>
                 </div>
             </div>
@@ -361,8 +361,12 @@ const SubscriptionAdmin: React.FC = () => {
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap">
                                                 <div className="flex items-center gap-1.5">
-                                                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-100 text-cyan-800">
-                                                        MelaPays ({tx.mode || 'test'})
+                                                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                                                        tx.gateway === 'chapa'
+                                                            ? 'bg-emerald-100 text-emerald-800'
+                                                            : 'bg-cyan-100 text-cyan-800'
+                                                    }`}>
+                                                        {tx.gateway === 'chapa' ? 'Chapa' : 'MelaPays'} ({tx.mode || 'test'})
                                                     </span>
                                                     <span className="text-xs text-gray-500 uppercase">
                                                         {tx.paymentChannel || 'telebirr'}

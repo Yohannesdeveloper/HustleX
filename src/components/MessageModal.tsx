@@ -44,8 +44,8 @@ const MessageModal: React.FC<MessageModalProps> = ({
       // Since there's no direct messaging API, we'll show a success message
       // and store the message locally for future implementation
       
-      // Store message in localStorage for conversation history
-      const conversationKey = `conversation_${user?._id}_${freelancer._id}`;
+      // Store message in localStorage for conversation history using normalized sorted key
+      const conversationKey = `conversation_${[user?._id, freelancer._id].sort().join("_")}`;
       const existingMessages = JSON.parse(
         localStorage.getItem(conversationKey) || "[]"
       );
@@ -55,6 +55,7 @@ const MessageModal: React.FC<MessageModalProps> = ({
         receiverId: freelancer._id,
         message: message.trim(),
         timestamp: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
         senderName: `${user?.profile?.firstName || ""} ${user?.profile?.lastName || ""}`.trim() || user?.email,
         receiverName: fullName,
         receiverEmail: freelancer.email,

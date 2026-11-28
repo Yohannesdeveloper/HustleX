@@ -24,7 +24,7 @@ start "HustleX Frontend" cmd /k "npm run dev"
 
 echo.
 echo  All services starting in separate windows.
-echo  Frontend: http://localhost:5173
+echo  Frontend: http://localhost:3000
 echo  API:      auto-detected via port.json (usually :5000)
 echo  Health:   http://localhost:5000/api/health/detailed
 echo.

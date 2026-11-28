@@ -6,7 +6,7 @@ import { useAuth } from "../store/hooks";
 import { useAppSelector } from "../store/hooks";
 import { useTranslation } from "../hooks/useTranslation";
 import apiService from "../services/api";
-import { getBackendApiUrlSync } from "../utils/portDetector";
+import { getBackendApiUrl } from "../utils/portDetector";
 import { isAdminAccount } from "../utils/admin";
 import { RegisterSEO, LoginSEO } from "../components/SEO";
 
@@ -48,7 +48,7 @@ const Signup: React.FC = () => {
     setError(null);
     try {
       // Check if user exists by attempting to get user data
-      const apiUrl = getBackendApiUrlSync();
+      const apiUrl = await getBackendApiUrl();
       const checkUrl = `${apiUrl}/auth/check-user?email=${encodeURIComponent(emailToCheck)}`;
 
       const response = await fetch(checkUrl, {

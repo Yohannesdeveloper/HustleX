@@ -23,16 +23,19 @@ export const siteConfig = {
 // ============================================
 export const homepageSEO = {
   // Title: Under 60 characters, brand-first, click-magnet, premium positioning
-  title: "HustleX — Freelance Marketplace",
+  title: "HustleX — Ethiopia's #1 Freelance Marketplace | Hire Top Talent",
   
   // Meta Description: Under 155 characters, high-trust, conversion focused
-  description: "HustleX is Ethiopia's #1 freelance marketplace. Hire top 1% talent in web development, MERN stack, UI/UX design & AI services. Get started in minutes.",
+  description: "HustleX (Hustle X) is Ethiopia's #1 freelance marketplace. Hire top talent in web development, MERN stack, UI/UX design & AI services in Ethiopia.",
   
   // Keywords: High-ranking brand & category keywords
   keywords: [
     "hustlex",
     "HustleX",
     "hustle x",
+    "Hustle X",
+    "husttle",
+    "hustle-x",
     "hustlex ethiopia",
     "freelance marketplace ethiopia",
     "hire freelancers ethiopia",
@@ -76,12 +79,12 @@ export const homepageSEO = {
 // ============================================
 export const openGraph = {
   homepage: {
-    title: "HustleX — Freelance Marketplace",
-    description: "Ethiopia's leading freelance marketplace. Hire skilled developers, UI/UX designers, and AI specialists. Connect with top talent on HustleX.",
+    title: "HustleX — Ethiopia's #1 Freelance Marketplace | Hire Top Talent",
+    description: "Ethiopia's leading freelance marketplace. Hire skilled developers, UI/UX designers, and AI specialists in Ethiopia. Connect with top talent on HustleX (Hustle X).",
     image: "https://hustlexet.com/Logo.png",
     url: "https://hustlexet.com/",
     type: "website",
-    siteName: "HustleX",
+    siteName: "HustleX (Hustle X)",
     locale: "en_US",
   },
   hire: {
@@ -115,8 +118,8 @@ export const twitterCard = {
   site: "@HustleX",
   creator: "@HustleX",
   homepage: {
-    title: "HustleX — Freelance Marketplace",
-    description: "Connect with top freelancers in web development, MERN stack, UI/UX design & AI services on HustleX.",
+    title: "HustleX — Ethiopia's #1 Freelance Marketplace | Hire Top Talent",
+    description: "Connect with top freelancers in web development, MERN stack, UI/UX design & AI services in Ethiopia on HustleX (Hustle X).",
     image: "https://hustlexet.com/Logo.png",
   },
   hire: {
@@ -142,12 +145,16 @@ export const structuredData = {
     name: "HustleX",
     legalName: "HustleX",
     alternateName: [
-      "Hustle X"
+      "Hustle X",
+      "HustleX Ethiopia",
+      "Hustle-X",
+      "Hustle X Marketplace"
     ],
     url: "https://hustlexet.com/",
     logo: "https://hustlexet.com/favicon-512x512.png",
     sameAs: [
-      "https://github.com/Yohannesdeveloper/HustleX"
+      "https://github.com/Yohannesdeveloper/HustleX",
+      "https://maps.app.goo.gl/KRBwmbeUmN4fJeZe7"
     ],
     contactPoint: {
       "@type": "ContactPoint",
@@ -174,7 +181,9 @@ export const structuredData = {
     alternateName: [
       "Hustle X",
       "HustleX Ethiopia",
-      "HustleX Marketplace"
+      "Hustle X Marketplace",
+      "Hustle-X",
+      "HustleX Freelance Marketplace"
     ],
     url: "https://hustlexet.com/",
     publisher: {
@@ -214,6 +223,7 @@ export const structuredData = {
   professionalService: {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
+    "@id": "https://hustlexet.com/#localbusiness",
     name: "HustleX",
     alternateName: [
       "HustleX Freelance Services",
@@ -221,6 +231,11 @@ export const structuredData = {
     ],
     image: "https://hustlexet.com/Logo.png",
     url: "https://hustlexet.com/",
+    hasMap: "https://maps.app.goo.gl/KRBwmbeUmN4fJeZe7",
+    sameAs: [
+      "https://github.com/Yohannesdeveloper/HustleX",
+      "https://maps.app.goo.gl/KRBwmbeUmN4fJeZe7"
+    ],
     priceRange: "$$",
     address: {
       "@type": "PostalAddress",

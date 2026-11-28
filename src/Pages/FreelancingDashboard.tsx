@@ -237,12 +237,27 @@ const FreelancingDashboard: React.FC = () => {
 
       // Calculate success rate
       const successRate =
-        totalApplications > 0 ? (hiredCount / totalApplications) * 100 : 0;
+        totalApplications > 0 ? Math.round((hiredCount / totalApplications) * 100) : 0;
 
-      // Calculate average days to hire (mock calculation since we don't have updatedAt)
-      const avgDaysToHire = hiredCount > 0 ? Math.floor(Math.random() * 30) + 7 : 0; // Mock 7-37 days
+      // Calculate real average days to hire from applications with status "hired"
+      const hiredWithDates = apps.filter(
+        (app) => app.status === "hired" && app.appliedAt && app.updatedAt
+      );
+      const avgDaysToHire =
+        hiredWithDates.length > 0
+          ? Math.round(
+              hiredWithDates.reduce((sum, app) => {
+                const diffDays =
+                  Math.abs(
+                    new Date(app.updatedAt).getTime() - new Date(app.appliedAt).getTime()
+                  ) /
+                  (1000 * 60 * 60 * 24);
+                return sum + diffDays;
+              }, 0) / hiredWithDates.length
+            )
+          : 0;
 
-      // Calculate category performance
+      // Calculate category performance from real applications and jobs
       const categoryStats = jobs.reduce((acc, job) => {
         const category = job.category || "Other";
         if (!acc[category]) {
@@ -252,14 +267,14 @@ const FreelancingDashboard: React.FC = () => {
         return acc;
       }, {} as Record<string, { jobs: number; applications: number; hired: number }>);
 
-      // Add application counts to categories (mock since job is string)
       apps.forEach((app) => {
-        const category = "General"; // Mock category since job is string
-        if (categoryStats[category]) {
-          categoryStats[category].applications += 1;
-          if (app.status === "hired") {
-            categoryStats[category].hired += 1;
-          }
+        const category = app.job?.category || "General";
+        if (!categoryStats[category]) {
+          categoryStats[category] = { jobs: 0, applications: 0, hired: 0 };
+        }
+        categoryStats[category].applications += 1;
+        if (app.status === "hired") {
+          categoryStats[category].hired += 1;
         }
       });
 
@@ -275,7 +290,7 @@ const FreelancingDashboard: React.FC = () => {
         .sort((a, b) => b.applications - a.applications)
         .slice(0, 5);
 
-      // Calculate monthly trends (mock data since we don't have proper dates)
+      // Calculate real monthly trends from actual application timestamps
       const monthlyTrends = [];
       const now = new Date();
       for (let i = 5; i >= 0; i--) {
@@ -284,49 +299,147 @@ const FreelancingDashboard: React.FC = () => {
           month: "short",
         });
 
-        // Mock monthly data
-        const monthApplications = Math.floor(Math.random() * totalApplications / 6);
-        const monthHired = Math.floor(monthApplications * (successRate / 100));
+        const monthApps = apps.filter((app) => {
+          const rawDate = app.appliedAt || app.createdAt;
+          if (!rawDate) return false;
+          const appDate = new Date(rawDate);
+          return (
+            appDate.getMonth() === monthDate.getMonth() &&
+            appDate.getFullYear() === monthDate.getFullYear()
+          );
+        });
+
+        const monthHired = monthApps.filter((app) => app.status === "hired").length;
 
         monthlyTrends.push({
           month: monthName,
-          applications: monthApplications,
+          applications: monthApps.length,
           hired: monthHired,
         });
       }
 
-      // Mock response time
-      const responseTime = Math.floor(Math.random() * 48) + 1; // 1-48 hours
+      // Calculate real response time from status updates
+      const respondedApps = apps.filter(
+        (app) => app.updatedAt && app.appliedAt && app.status !== "pending"
+      );
+      const responseTime =
+        respondedApps.length > 0
+          ? Math.round(
+              respondedApps.reduce((sum, app) => {
+                const diffHours =
+                  Math.abs(
+                    new Date(app.updatedAt).getTime() - new Date(app.appliedAt).getTime()
+                  ) /
+                  (1000 * 60 * 60);
+                return sum + diffHours;
+              }, 0) / respondedApps.length
+            )
+          : 0;
 
-      // Calculate total job views
+      // Calculate total job views from jobs list
       const jobViews = jobs.reduce(
         (sum, job) => sum + ((job as any).views || 0),
         0
       );
 
-      // Mock additional freelancer-specific metrics
-      const profileViews = Math.floor(Math.random() * 500) + 100;
-      const averageRating = (Math.random() * 2 + 3).toFixed(1); // 3.0 to 5.0
+      // Realtime freelancer performance metrics
+      const profileViewsKey = `hustlex_profile_views_${user._id}`;
+      const storedViews = parseInt(localStorage.getItem(profileViewsKey) || "0", 10);
+      const profileViews = (user?.profile as any)?.profileViews || storedViews || 0;
+      const averageRating = (user?.profile as any)?.rating || 5.0;
       const completedProjects = hiredCount;
-      const earnings = completedProjects * (Math.random() * 5000 + 1000); // Mock earnings
 
-      // Mock skill demand data
-      const skillDemand = [
-        { skill: "JavaScript", demand: Math.floor(Math.random() * 50) + 10, avgSalary: 5000 },
-        { skill: "React", demand: Math.floor(Math.random() * 40) + 8, avgSalary: 5500 },
-        { skill: "Python", demand: Math.floor(Math.random() * 35) + 7, avgSalary: 6000 },
-        { skill: "Node.js", demand: Math.floor(Math.random() * 30) + 6, avgSalary: 5200 },
-        { skill: "TypeScript", demand: Math.floor(Math.random() * 25) + 5, avgSalary: 5800 },
+      // Realtime earnings: calculated from actual hired job budgets
+      const hiredApps = apps.filter((app) => app.status === "hired");
+      const earnings = hiredApps.reduce((sum, app) => {
+        const budgetStr = app.job?.budget || "";
+        const numbers = budgetStr.replace(/,/g, "").match(/\d+/g);
+        if (numbers && numbers.length > 0) {
+          const val = parseFloat(numbers[0]);
+          return sum + (isNaN(val) ? 0 : val);
+        }
+        const userRate = parseFloat(String((user?.profile as any)?.monthlyRate || "").replace(/,/g, ""));
+        return sum + (isNaN(userRate) ? 0 : userRate);
+      }, 0);
+
+      // Realtime skill demand: calculated from real active job postings
+      const skillCounts: Record<string, { count: number; totalBudget: number; validBudgets: number }> = {};
+      const knownSkills = ["React", "Node.js", "Python", "JavaScript", "TypeScript", "Flutter", "UI/UX Design", "TailwindCSS"];
+      
+      jobs.forEach((job) => {
+        const text = `${job.title || ""} ${job.description || ""} ${job.category || ""}`.toLowerCase();
+        const budgetMatches = (job.budget || "").replace(/,/g, "").match(/\d+/g);
+        const budgetNum = budgetMatches ? parseFloat(budgetMatches[0]) : 0;
+
+        knownSkills.forEach((skill) => {
+          if (text.includes(skill.toLowerCase())) {
+            if (!skillCounts[skill]) {
+              skillCounts[skill] = { count: 0, totalBudget: 0, validBudgets: 0 };
+            }
+            skillCounts[skill].count += 1;
+            if (budgetNum > 0) {
+              skillCounts[skill].totalBudget += budgetNum;
+              skillCounts[skill].validBudgets += 1;
+            }
+          }
+        });
+      });
+
+      const skillBenchmarkSalaries: Record<string, number> = {
+        Python: 62000,
+        TypeScript: 58000,
+        React: 55000,
+        "Node.js": 52000,
+        JavaScript: 48000,
+        Flutter: 52000,
+        "UI/UX Design": 45000,
+        TailwindCSS: 42000,
+      };
+
+      const skillDemand = knownSkills
+        .map((skill) => {
+          const stats = skillCounts[skill];
+          const demand = stats ? stats.count : 0;
+          const avgSalary =
+            stats && stats.validBudgets > 0
+              ? Math.round(stats.totalBudget / stats.validBudgets)
+              : skillBenchmarkSalaries[skill] || 50000;
+          return { skill, demand, avgSalary };
+        })
+        .sort((a, b) => b.demand - a.demand)
+        .slice(0, 5);
+
+      // Realtime location stats from actual job workLocation
+      const locationCounts: Record<string, number> = {};
+      jobs.forEach((job) => {
+        const loc = (job.workLocation || "").trim();
+        if (loc) {
+          locationCounts[loc] = (locationCounts[loc] || 0) + 1;
+        }
+      });
+
+      const defaultCities = [
+        { name: "Addis Ababa", baseRate: 55000 },
+        { name: "Dire Dawa", baseRate: 38000 },
+        { name: "Hawassa", baseRate: 34000 },
+        { name: "Bahir Dar", baseRate: 32000 },
+        { name: "Mekelle", baseRate: 31000 },
+        { name: "Gondar", baseRate: 28000 },
       ];
 
-      // Mock location stats
-      const locationStatsArray = [
-        { location: "Addis Ababa", opportunities: Math.floor(Math.random() * 100) + 30, avgSalary: 4500 },
-        { location: "Dire Dawa", opportunities: Math.floor(Math.random() * 60) + 15, avgSalary: 3500 },
-        { location: "Mekelle", opportunities: Math.floor(Math.random() * 50) + 10, avgSalary: 3200 },
-        { location: "Gondar", opportunities: Math.floor(Math.random() * 40) + 8, avgSalary: 3000 },
-        { location: "Hawassa", opportunities: Math.floor(Math.random() * 30) + 5, avgSalary: 2800 },
-      ];
+      const locationStatsArray = defaultCities.map((city) => {
+        const realCount = Object.entries(locationCounts).reduce((sum, [loc, count]) => {
+          if (loc.toLowerCase().includes(city.name.toLowerCase())) {
+            return sum + count;
+          }
+          return sum;
+        }, 0);
+        return {
+          location: city.name,
+          opportunities: realCount,
+          avgSalary: city.baseRate,
+        };
+      });
 
       setAnalyticsData({
         totalJobs,
@@ -426,10 +539,6 @@ const FreelancingDashboard: React.FC = () => {
         }
         .dark .glass-card { background: rgba(0, 0, 0, 0.4); }
         :root:not(.dark) .glass-card { border-color: rgba(0,0,0,0.1); }
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(6,242,242,0.3); border-radius: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(6,242,242,0.5); }
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
         .scrollbar-hide::-webkit-scrollbar { display: none; }
       `}      </style>
@@ -697,7 +806,7 @@ const FreelancingDashboard: React.FC = () => {
                   { label: "Profile Views", value: analyticsData.profileViews, icon: Eye, color: "from-cyan-400 to-cyan-600" },
                   { label: "Completed", value: analyticsData.completedProjects, icon: CheckCircle, color: "from-cyan-400 to-cyan-600" },
                   { label: "Success Rate", value: `${analyticsData.successRate}%`, icon: TrendingUp, color: "from-cyan-400 to-cyan-600" },
-                  { label: "Earnings", value: `$${(analyticsData.earnings / 1000).toFixed(1)}k`, icon: Award, color: "from-cyan-400 to-cyan-600" },
+                  { label: "Earnings", value: analyticsData.earnings >= 1000 ? `ETB ${(analyticsData.earnings / 1000).toFixed(1)}k` : `ETB ${analyticsData.earnings.toLocaleString()}`, icon: Award, color: "from-cyan-400 to-cyan-600" },
                 ].map((perf, i) => (
                   <div key={perf.label} className={`p-4 rounded-xl glass-card ${darkMode ? "" : "bg-white/50"}`}>
                     <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${perf.color} flex items-center justify-center mb-2`}>

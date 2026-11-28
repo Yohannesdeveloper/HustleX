@@ -14,6 +14,7 @@ const { Server } = require('socket.io');
 const mongoose = require("mongoose");
 const { detect: detectPort } = require("detect-port");
 const morgan = require("morgan");
+dotenv.config({ path: path.join(__dirname, ".env") });
 dotenv.config();
 
 const { logScaleStatus } = require("./config/scale");

@@ -411,7 +411,7 @@ const BlogAdmin: React.FC = () => {
             <label className={darkMode ? "text-white/80 text-sm" : "text-black/70 text-sm"}>Featured Image</label>
             <input type="file" accept="image/*" onChange={onImageChange} className="block" />
             {imagePreview && (
-              <img src={imagePreview} alt="preview" className="w-full h-48 object-cover rounded-xl mt-3" />
+              <img src={imagePreview} alt="preview" className={`w-full max-h-72 object-contain rounded-xl mt-3 ${darkMode ? "bg-zinc-900" : "bg-gray-100"}`} />
             )}
           </div>
 

@@ -87,30 +87,19 @@ const Pricing: React.FC = () => {
   ];
 
   const handleSelectPlan = (planId: string) => {
-    console.log("Plan selected:", planId, "Auth status:", isAuthenticated, "Loading:", loading);
+    console.log("Plan selected:", planId, "Auth status:", isAuthenticated);
 
-    if (loading) {
-      console.log("Auth is still loading, ignoring click");
-      return;
-    }
-
-    if (!isAuthenticated) {
-      const redirectPath = planId === "free"
-        ? "/signup"
-        : `/payment-wizard?plan=${planId}&method=melapays`;
-
-      console.log("Not authenticated, redirecting to signup with path:", redirectPath);
-      navigate(`/signup?redirect=${encodeURIComponent(redirectPath)}`);
-      return;
-    }
-
-    // If already authenticated
-    console.log("Authenticated, proceeding to destination");
     if (planId === "free") {
-      navigate("/dashboard/freelancer");
-    } else {
-      navigate(`/payment-wizard?plan=${planId}&method=melapays`);
+      if (isAuthenticated) {
+        navigate("/dashboard/freelancer");
+      } else {
+        navigate("/signup");
+      }
+      return;
     }
+
+    // Always navigate directly to Payment Wizard for paid plans
+    navigate(`/payment-wizard?plan=${planId}&method=telebirr`);
   };
 
   return (

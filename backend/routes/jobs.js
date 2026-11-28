@@ -11,6 +11,10 @@ const {
   generateEmbedding,
   buildJobEmbeddingInput,
 } = require("../services/embeddings");
+const {
+  translateJobFields,
+  hasCompleteTranslations,
+} = require("../services/translation");
 
 const router = express.Router();
 
@@ -97,6 +101,22 @@ router.get("/:id", async (req, res) => {
         "email profile"
       );
     if (!job) return res.status(404).json({ message: "Job not found" });
+
+    // Ensure job has formal Amharic, Afaan Oromo, and Tigrigna translations
+    if (!hasCompleteTranslations(job)) {
+      const translations = await translateJobFields({
+        title: job.title,
+        description: job.description,
+        category: job.category,
+        requirements: job.requirements,
+        benefits: job.benefits,
+      });
+      if (translations) {
+        job.translations = translations;
+        await Job.updateOne({ _id: job._id }, { $set: { translations } });
+        await invalidatePattern("cache:/api/jobs*");
+      }
+    }
 
     // Fetch similar jobs for internal linking
     const similarJobs = await Job.find({
@@ -188,6 +208,11 @@ router.post(
         isActive: true,
         applicationCount: 0,
       };
+
+      const translations = await translateJobFields(jobData);
+      if (translations) {
+        jobData.translations = translations;
+      }
 
       const job = new Job(jobData);
       await job.save();
@@ -360,7 +385,29 @@ router.put("/:id", auth, async (req, res) => {
     if (job.postedBy.toString() !== req.user._id.toString())
       return res.status(403).json({ message: "Access denied" });
 
-    const updatedJob = await Job.findByIdAndUpdate(req.params.id, req.body, {
+    const updatePayload = { ...req.body };
+    const translatableChanged =
+      req.body.title !== undefined ||
+      req.body.description !== undefined ||
+      req.body.category !== undefined ||
+      req.body.requirements !== undefined ||
+      req.body.benefits !== undefined ||
+      !hasCompleteTranslations(job);
+
+    if (translatableChanged) {
+      const translations = await translateJobFields({
+        title: req.body.title ?? job.title,
+        description: req.body.description ?? job.description,
+        category: req.body.category ?? job.category,
+        requirements: req.body.requirements ?? job.requirements,
+        benefits: req.body.benefits ?? job.benefits,
+      });
+      if (translations) {
+        updatePayload.translations = translations;
+      }
+    }
+
+    const updatedJob = await Job.findByIdAndUpdate(req.params.id, updatePayload, {
       new: true,
       runValidators: true,
     });
