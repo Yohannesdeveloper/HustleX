@@ -98,13 +98,13 @@ const ForgotPasswordOtp: React.FC = () => {
         </h2>
 
         {step === "email" && (
-          <>
+          <div className="space-y-5">
             <input
               type="email"
               placeholder="Enter your email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className={`w-full p-4 rounded-xl border transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 ${
+              className={`w-full px-5 py-4 rounded-xl border transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 ${
                 darkMode
                   ? "bg-gray-900/50 text-white border-gray-700/50 placeholder:text-gray-400"
                   : "bg-white/50 text-gray-900 border-gray-300/50 placeholder:text-gray-500"
@@ -112,7 +112,7 @@ const ForgotPasswordOtp: React.FC = () => {
             />
             <button
               onClick={handleSendOtp}
-              className={`w-full font-bold py-3 px-4 rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105 ${
+              className={`w-full font-bold py-3.5 px-4 mt-1 rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105 ${
                 darkMode
                   ? "bg-gradient-to-r from-cyan-500 to-blue-500 text-white hover:from-cyan-400 hover:to-blue-400"
                   : "bg-gradient-to-r from-cyan-500 to-blue-500 text-white hover:from-cyan-400 hover:to-blue-400"
@@ -120,19 +120,19 @@ const ForgotPasswordOtp: React.FC = () => {
             >
               Send OTP
             </button>
-          </>
+          </div>
         )}
 
         {step === "otp" && (
-          <>
+          <div className="space-y-5">
             <p
-              className={`mb-4 text-center ${
+              className={`text-center ${
                 darkMode ? "text-gray-300" : "text-gray-600"
               }`}
             >
               Enter 6-digit OTP
             </p>
-            <div className="flex justify-between mb-4 gap-2">
+            <div className="flex justify-between gap-2">
               {otp.map((value, i) => (
                 <input
                   key={i}
@@ -158,7 +158,7 @@ const ForgotPasswordOtp: React.FC = () => {
               placeholder="New Password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className={`w-full p-4 rounded-xl border transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 ${
+              className={`w-full px-5 py-4 rounded-xl border transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 ${
                 darkMode
                   ? "bg-gray-900/50 text-white border-gray-700/50 placeholder:text-gray-400"
                   : "bg-white/50 text-gray-900 border-gray-300/50 placeholder:text-gray-500"
@@ -166,7 +166,7 @@ const ForgotPasswordOtp: React.FC = () => {
             />
             <button
               onClick={handleVerifyOtpAndReset}
-              className={`w-full font-bold py-3 px-4 rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105 ${
+              className={`w-full font-bold py-3.5 px-4 mt-1 rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105 ${
                 darkMode
                   ? "bg-gradient-to-r from-cyan-500 to-blue-500 text-white hover:from-cyan-400 hover:to-blue-400"
                   : "bg-gradient-to-r from-cyan-500 to-blue-500 text-white hover:from-cyan-400 hover:to-blue-400"
@@ -174,7 +174,7 @@ const ForgotPasswordOtp: React.FC = () => {
             >
               Reset Password
             </button>
-          </>
+          </div>
         )}
 
         {message && (

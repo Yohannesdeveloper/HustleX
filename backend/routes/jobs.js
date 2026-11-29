@@ -5,7 +5,7 @@ const { auth, adminAuth } = require("../middleware/auth");
 const { checkSubscriptionForJobPosting, getUserJobPostingStatus } = require("../middleware/subscription");
 const { cacheMiddleware, invalidatePattern, setCache, getCache } = require("../middleware/cache");
 const User = require("../models/User");
-const { sendMail, sendMailAsync } = require("../services/mail");
+const { sendMail, sendMailAsync, buildFormalEmail } = require("../services/mail");
 const postJobToTelegram = require("../postToTelegram");
 const {
   generateEmbedding,
@@ -239,24 +239,54 @@ router.post(
       console.log("🗑️  Invalidated job listing cache after new job creation");
 
       const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER;
+      const adminJobPayload = buildFormalEmail({
+        subtitle: "Admin Moderation Alert",
+        title: "New Job Posting Pending Review",
+        greeting: "Hello HustleX Admin Team,",
+        paragraphs: [
+          "A new job posting has been submitted on HustleX and requires moderation approval before it becomes visible to freelancers.",
+        ],
+        details: [
+          { label: "Job Title", value: job.title },
+          { label: "Category", value: job.category },
+          { label: "Budget", value: job.budget },
+          { label: "Posted By", value: req.user.email },
+        ],
+        notice: {
+          title: "Action Required",
+          body: "Please visit the HustleX Admin Panel to review, approve, or decline this job posting.",
+        },
+        signature: "HustleX Automated Moderation System",
+        recipientEmail: adminEmail,
+      });
       sendMailAsync({
         to: adminEmail,
-        subject: `New job posted: ${job.title}`,
-        html: `<p>A new job was posted and awaits approval.</p>
-               <p><strong>Title:</strong> ${job.title}</p>
-               <p><strong>Category:</strong> ${job.category}</p>
-               <p><strong>Budget:</strong> ${job.budget}</p>
-               <p><strong>Posted By:</strong> ${req.user.email}</p>
-               <p>Visit the admin panel to approve or decline.</p>`,
+        subject: `HustleX Admin — New Job Pending Approval: ${job.title}`,
+        ...adminJobPayload,
       });
       if (req.user?.email) {
+        const posterName = [req.user.profile?.firstName, req.user.profile?.lastName].filter(Boolean).join(" ").trim();
+        const posterPayload = buildFormalEmail({
+          subtitle: "Job Posting Confirmation",
+          title: "Your Job Posting Is Pending Approval",
+          greeting: `Dear ${posterName || "Valued Client"},`,
+          paragraphs: [
+            `Thank you for posting a new opportunity on HustleX. Your job listing "${job.title}" has been received and is currently pending moderation review.`,
+            "Our team reviews new postings promptly to ensure quality and compliance. You will receive a follow-up email as soon as your listing is approved and published to freelancers.",
+          ],
+          details: [
+            { label: "Job Title", value: job.title },
+            { label: "Category", value: job.category },
+            { label: "Budget", value: job.budget },
+            { label: "Status", value: "Pending Approval" },
+          ],
+          signature: "The HustleX Moderation Team",
+          recipientEmail: req.user.email,
+        });
         sendMailAsync({
           to: req.user.email,
-          subject: `Your job is pending approval: ${job.title}`,
-          html: `<p>Hi,</p>
-                 <p>Thanks for posting on HustleX. Your job "<strong>${job.title}</strong>" is <strong>pending approval</strong> and will be reviewed shortly.</p>
-                 <p>We'll email you once it's approved and visible to freelancers.</p>
-                 <p>— HustleX Team</p>`,
+          subject: `HustleX — Job Posting Pending Approval: ${job.title}`,
+          ...posterPayload,
         });
       }
 
@@ -305,14 +335,28 @@ router.put("/:id/approve", adminAuth, async (req, res) => {
 
     console.log("✅ Job updated and approved:", job._id);
 
-    const owner = await User.findById(job.postedBy).select("email");
+    const owner = await User.findById(job.postedBy).select("email profile");
     if (owner?.email) {
+      const ownerName = [owner.profile?.firstName, owner.profile?.lastName].filter(Boolean).join(" ").trim();
+      const approvePayload = buildFormalEmail({
+        subtitle: "Job Posting Update",
+        title: "Your Job Posting Has Been Approved",
+        greeting: `Dear ${ownerName || "Valued Client"},`,
+        paragraphs: [
+          `We are pleased to inform you that your job posting "${job.title}" has been reviewed and approved.`,
+          "Your listing is now live on HustleX and visible to qualified freelancers. You will be notified as candidates submit their applications.",
+        ],
+        details: [
+          { label: "Job Title", value: job.title },
+          { label: "Status", value: "Approved & Live" },
+        ],
+        signature: "The HustleX Moderation Team",
+        recipientEmail: owner.email,
+      });
       sendMailAsync({
         to: owner.email,
-        subject: `Your job was approved: ${job.title}`,
-        html: `<p>Hello,</p>
-               <p>Your job "<strong>${job.title}</strong>" has been approved and is now visible to freelancers.</p>
-               <p>Thank you for using HustleX.</p>`,
+        subject: `HustleX — Job Approved: ${job.title}`,
+        ...approvePayload,
       });
     }
 
@@ -355,14 +399,29 @@ router.put("/:id/decline", adminAuth, async (req, res) => {
     );
     if (!job) return res.status(404).json({ message: "Job not found" });
 
-    const ownerDecline = await User.findById(job.postedBy).select("email");
+    const ownerDecline = await User.findById(job.postedBy).select("email profile");
     if (ownerDecline?.email) {
+      const ownerDeclineName = [ownerDecline.profile?.firstName, ownerDecline.profile?.lastName].filter(Boolean).join(" ").trim();
+      const declinePayload = buildFormalEmail({
+        subtitle: "Job Posting Update",
+        title: "Update Regarding Your Job Posting",
+        greeting: `Dear ${ownerDeclineName || "Valued Client"},`,
+        paragraphs: [
+          `Thank you for submitting your job posting "${job.title}" on HustleX. After careful review, we are unable to approve the listing at this time.`,
+          "Please review the details below, update your posting to meet our platform guidelines, and resubmit when ready.",
+        ],
+        details: [
+          { label: "Job Title", value: job.title },
+          { label: "Status", value: "Declined" },
+          ...(reason ? [{ label: "Reason", value: reason }] : []),
+        ],
+        signature: "The HustleX Moderation Team",
+        recipientEmail: ownerDecline.email,
+      });
       sendMailAsync({
         to: ownerDecline.email,
-        subject: `Your job was declined: ${job.title}`,
-        html: `<p>Hello,</p>
-               <p>Your job "<strong>${job.title}</strong>" was declined${reason ? ` for the following reason: <em>${reason}</em>` : "."}</p>
-               <p>Please review and resubmit if appropriate. Thank you.</p>`,
+        subject: `HustleX — Job Posting Declined: ${job.title}`,
+        ...declinePayload,
       });
     }
     res.json({ message: "Job declined", job });

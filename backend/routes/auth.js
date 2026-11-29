@@ -5,7 +5,7 @@ const axios = require("axios");
 const mongoose = require("mongoose");
 const { body, validationResult } = require("express-validator");
 const User = require("../models/User");
-const { sendMail } = require("../services/mail");
+const { sendMail, getFromAddress } = require("../services/mail");
 const Company = require("../models/Company");
 const { auth } = require("../middleware/auth");
 const { ensureAdminRole, toAuthUserPayload } = require("../config/admin");
@@ -390,13 +390,99 @@ router.post(
       user.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
       await user.save();
 
-      await sendMail({
+      const senderEmail = getFromAddress() || "no-reply@hustlex.com";
+      const fullName = [user.profile?.firstName, user.profile?.lastName]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+      const recipientName = fullName || "HustleX User";
+      const escapeHtml = (str) =>
+        String(str).replace(/[&<>"']/g, (ch) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        }[ch]));
+      const safeRecipientName = escapeHtml(recipientName);
+      const safeEmail = escapeHtml(email);
+      const safeSenderEmail = escapeHtml(senderEmail);
+      const currentYear = new Date().getFullYear();
+
+      const mailResult = await sendMail({
         to: email,
-        subject: "Your password reset OTP",
-        text: `Your OTP is ${otp}. It expires in 10 minutes.`,
-        html: `<p>Your OTP is <b>${otp}</b>. It expires in 10 minutes.</p>`,
+        subject: "HustleX — Password Reset Verification Code",
+        text: [
+          `Dear ${recipientName},`,
+          "",
+          `We received a request to reset the password for your HustleX account (${email}).`,
+          "",
+          `Your One-Time Verification Code: ${otp}`,
+          "",
+          "This code will expire in 10 minutes. For your security, please do not share this code with anyone, including HustleX support.",
+          "",
+          "If you did not request a password reset, someone else may have entered your email address by mistake. You can safely ignore this message—your password has not been changed.",
+          "",
+          "Sincerely,",
+          "The HustleX Account Security Team",
+          `Sender Email: ${senderEmail}`,
+          `© ${currentYear} HustleX. All rights reserved.`,
+        ].join("\n"),
+        html: `
+          <div style="margin:0;padding:24px 16px;background-color:#f4f6f8;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#202124;">
+            <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:560px;margin:0 auto;background-color:#ffffff;border:1px solid #dadce0;border-radius:8px;overflow:hidden;">
+              <tr>
+                <td style="padding:28px 32px 20px;border-bottom:1px solid #e8eaed;text-align:left;">
+                  <span style="font-size:22px;font-weight:700;color:#0891b2;letter-spacing:-0.3px;">HustleX</span>
+                  <div style="font-size:13px;color:#5f6368;margin-top:4px;">Account Security Notification</div>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:28px 32px;">
+                  <h1 style="margin:0 0 16px;font-size:20px;font-weight:600;color:#202124;">Password Reset Verification Code</h1>
+                  <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#3c4043;">
+                    Dear ${safeRecipientName},
+                  </p>
+                  <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#3c4043;">
+                    We received a request to reset the password for your HustleX account associated with <strong>${safeEmail}</strong>. Please use the verification code below to complete your password reset:
+                  </p>
+                  <div style="margin:24px 0;padding:18px 20px;background-color:#f8f9fa;border:1px solid #dadce0;border-radius:6px;text-align:center;">
+                    <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#5f6368;margin-bottom:8px;">Verification Code</div>
+                    <div style="font-size:32px;font-weight:700;letter-spacing:6px;color:#202124;font-family:'Courier New',Courier,monospace;">${otp}</div>
+                    <div style="font-size:12px;color:#5f6368;margin-top:8px;">Expires in <strong>10 minutes</strong></div>
+                  </div>
+                  <p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:#5f6368;">
+                    <strong>Did not request this change?</strong><br />
+                    If you did not initiate this password reset, someone else may have entered your email address by mistake. You may safely ignore this email—your account remains secure and no changes have been made.
+                  </p>
+                  <p style="margin:0 0 20px;font-size:13px;line-height:1.6;color:#5f6368;">
+                    For your protection, never share this verification code with anyone, including HustleX representatives.
+                  </p>
+                  <p style="margin:0;font-size:14px;line-height:1.6;color:#3c4043;">
+                    Sincerely,<br />
+                    <strong>The HustleX Account Security Team</strong>
+                  </p>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:18px 32px;background-color:#f8f9fa;border-top:1px solid #e8eaed;font-size:12px;line-height:1.5;color:#5f6368;">
+                  <div>This security notification was sent to <strong>${safeEmail}</strong> from <a href="mailto:${safeSenderEmail}" style="color:#0891b2;text-decoration:none;">${safeSenderEmail}</a>.</div>
+                  <div style="margin-top:6px;">Please do not reply directly unless contacting support at <a href="mailto:${safeSenderEmail}" style="color:#0891b2;text-decoration:none;">${safeSenderEmail}</a>.</div>
+                  <div style="margin-top:6px;">&copy; ${currentYear} HustleX. All rights reserved.</div>
+                </td>
+              </tr>
+            </table>
+          </div>
+        `,
         priority: "high",
       });
+
+      if (mailResult?.skipped) {
+        console.warn("⚠️  Forgot-password OTP skipped: email service is not configured.");
+        return res.status(503).json({
+          message: "Email service is not configured on the server. Please configure EMAIL_USER and EMAIL_PASS.",
+        });
+      }
 
       return res.json({ message: "OTP sent to email" });
     } catch (error) {

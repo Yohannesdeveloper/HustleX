@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
-const { sendMail, sendMailAsync } = require('../services/mail');
+const { sendMail, sendMailAsync, buildFormalEmail } = require('../services/mail');
 
 const contactValidation = [
   body('name').trim().isLength({ min: 2, max: 100 }).withMessage('Name must be between 2 and 100 characters'),
@@ -24,29 +24,53 @@ router.post('/', contactValidation, async (req, res) => {
     const { name, email, subject, message } = req.body;
     const adminTo = process.env.ADMIN_EMAIL || process.env.EMAIL_USER;
 
+    const adminEmailPayload = buildFormalEmail({
+      subtitle: 'Contact Us Notification',
+      title: 'New Contact Form Inquiry',
+      greeting: 'Hello HustleX Support Team,',
+      paragraphs: [
+        'A new inquiry has been submitted through the HustleX Contact Us form. Please review the details below and respond accordingly.',
+      ],
+      details: [
+        { label: 'Sender Name', value: name },
+        { label: 'Sender Email', value: email },
+        { label: 'Subject', value: subject },
+        { label: 'Message', value: message },
+      ],
+      signature: 'HustleX Automated Notification System',
+      recipientEmail: adminTo,
+    });
+
     await sendMail({
       to: adminTo,
-      subject: `HustleX Contact Form: ${subject}`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #0891b2;">New Contact Form Message</h2>
-          <p><strong>Name:</strong> ${name}</p>
-          <p><strong>Email:</strong> ${email}</p>
-          <p><strong>Subject:</strong> ${subject}</p>
-          <p style="line-height: 1.6;">${message.replace(/\n/g, '<br>')}</p>
-        </div>
-      `,
+      subject: `HustleX Contact Inquiry: ${subject}`,
+      ...adminEmailPayload,
+    });
+
+    const userReplyPayload = buildFormalEmail({
+      subtitle: 'Customer Support Confirmation',
+      title: 'We Have Received Your Message',
+      greeting: `Dear ${name},`,
+      paragraphs: [
+        'Thank you for contacting HustleX. This is an automated confirmation that we have received your inquiry.',
+        'A member of our support team is reviewing your message and will respond within 24 business hours.',
+      ],
+      details: [
+        { label: 'Reference Subject', value: subject },
+        { label: 'Submitted Email', value: email },
+      ],
+      notice: {
+        title: 'Need to add more details?',
+        body: 'You may reply directly to this email with any additional information regarding your inquiry.',
+      },
+      signature: 'The HustleX Support Team',
+      recipientEmail: email,
     });
 
     sendMailAsync({
       to: email,
-      subject: 'Thank you for contacting HustleX',
-      html: `
-        <p>Dear ${name},</p>
-        <p>Thank you for reaching out. We have received your message and will get back to you within 24 hours.</p>
-        <p><strong>Subject:</strong> ${subject}</p>
-        <p>Best regards,<br>The HustleX Team</p>
-      `,
+      subject: `HustleX — Confirmation of Your Inquiry: ${subject}`,
+      ...userReplyPayload,
     });
 
     res.status(200).json({

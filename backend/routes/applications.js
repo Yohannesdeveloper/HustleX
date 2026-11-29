@@ -5,6 +5,7 @@ const Job = require("../models/Job");
 const User = require("../models/User");
 const { auth, optionalAuth } = require("../middleware/auth");
 const axios = require("axios");
+const { sendMailAsync, buildFormalEmail } = require("../services/mail");
 
 const router = express.Router();
 
@@ -113,17 +114,73 @@ router.post(
       // Update job application count
       await Job.findByIdAndUpdate(jobId, { $inc: { applicationCount: 1 } });
 
+      // Notify HustleX admin and job poster via email
+      const populatedJob = await Job.findById(jobId).populate("postedBy", "email profile");
+      const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER || "hustlexet@gmail.com";
+      const applicantDisplay = application.applicantEmail || "Anonymous applicant";
+
+      const adminAppPayload = buildFormalEmail({
+        subtitle: "Hiring Activity Notification",
+        title: "New Job Application Received",
+        greeting: "Hello HustleX Admin Team,",
+        paragraphs: [
+          "A new job application has been submitted on HustleX. Please see the summary details below.",
+        ],
+        details: [
+          { label: "Job Title", value: job.title },
+          { label: "Applicant Email", value: applicantDisplay },
+          ...(cvUrl ? [{ label: "CV", value: cvUrl, isLink: true }] : []),
+          ...(portfolioUrl ? [{ label: "Portfolio", value: portfolioUrl, isLink: true }] : []),
+          ...(coverLetter ? [{ label: "Cover Letter", value: String(coverLetter).slice(0, 400) }] : []),
+        ],
+        signature: "HustleX Automated Notification System",
+        recipientEmail: adminEmail,
+      });
+
+      sendMailAsync({
+        to: adminEmail,
+        subject: `HustleX Admin — New Application Received: ${job.title}`,
+        ...adminAppPayload,
+      });
+
+      if (populatedJob?.postedBy?.email && populatedJob.postedBy.email !== adminEmail) {
+        const posterName = [populatedJob.postedBy.profile?.firstName, populatedJob.postedBy.profile?.lastName]
+          .filter(Boolean)
+          .join(" ")
+          .trim();
+        const posterAppPayload = buildFormalEmail({
+          subtitle: "Hiring Process Notification",
+          title: "New Applicant for Your Job Posting",
+          greeting: `Dear ${posterName || "Hiring Manager"},`,
+          paragraphs: [
+            `You have received a new application for your job posting "${job.title}" on HustleX.`,
+            "Please log in to your HustleX Hiring Dashboard to review the candidate's profile, cover letter, and attachments.",
+          ],
+          details: [
+            { label: "Job Title", value: job.title },
+            { label: "Applicant Email", value: applicantDisplay },
+          ],
+          signature: "The HustleX Hiring Team",
+          recipientEmail: populatedJob.postedBy.email,
+        });
+
+        sendMailAsync({
+          to: populatedJob.postedBy.email,
+          subject: `HustleX — New Applicant for "${job.title}"`,
+          ...posterAppPayload,
+        });
+      }
+
       // Emit real-time event for application submission (only for authenticated users)
       const io = req.app.get('io');
       if (io && req.user) {
         // Emit to the job poster (company/client)
-        const job = await Job.findById(jobId).populate('postedBy', 'email');
-        if (job && job.postedBy) {
-          io.to(`user_${job.postedBy._id}`).emit('new_application', {
+        if (populatedJob && populatedJob.postedBy) {
+          io.to(`user_${populatedJob.postedBy._id}`).emit('new_application', {
             application: {
               _id: application._id,
               jobId: jobId,
-              jobTitle: job.title,
+              jobTitle: populatedJob.title,
               applicant: req.user._id,
               applicantEmail: req.user.email,
               appliedAt: application.appliedAt,
@@ -230,26 +287,69 @@ router.put(
       if (notes) application.notes = notes;
       await application.save();
 
-      // Send email notification
-      const statusMessages = {
-        pending: "Your application is pending.",
-        in_review: "You are in review.",
-        hired: "You are hired.",
-        rejected: "You are rejected.",
+      // Send formal hiring process email notification
+      const jobTitle = application.jobTitle || application.job?.title || "the position";
+      const statusEmailConfig = {
+        pending: {
+          subject: `HustleX — Application Received for ${jobTitle}`,
+          title: "Application Status: Pending Review",
+          statusLabel: "Pending Review",
+          paragraphs: [
+            `Thank you for applying for "${jobTitle}" on HustleX.`,
+            "Your application is currently in our queue and awaiting review by the hiring team. We appreciate your patience and will notify you as soon as there is an update.",
+          ],
+        },
+        in_review: {
+          subject: `HustleX — Your Application for ${jobTitle} Is Under Review`,
+          title: "Application Status: Under Review",
+          statusLabel: "In Review",
+          paragraphs: [
+            `We are pleased to inform you that your application for "${jobTitle}" is currently under active review by the hiring team.`,
+            "We will keep you informed as the selection process progresses. Thank you for your interest and patience.",
+          ],
+        },
+        hired: {
+          subject: `HustleX — Congratulations! Application Accepted for ${jobTitle}`,
+          title: "Congratulations — You Have Been Selected",
+          statusLabel: "Hired",
+          paragraphs: [
+            `We are delighted to inform you that you have been selected for "${jobTitle}" on HustleX.`,
+            "The hiring client will reach out with next steps, onboarding details, and project expectations. Congratulations on your new opportunity!",
+          ],
+        },
+        rejected: {
+          subject: `HustleX — Application Update for ${jobTitle}`,
+          title: "Update on Your Job Application",
+          statusLabel: "Not Selected",
+          paragraphs: [
+            `Thank you for taking the time to apply for "${jobTitle}" on HustleX.`,
+            "After careful consideration of all applications, the hiring team has decided to move forward with other candidates for this role.",
+            "We truly appreciate your interest and encourage you to continue exploring other opportunities on HustleX that match your skills.",
+          ],
+        },
       };
 
-      try {
-        const notificationBaseUrl =
-          process.env.NOTIFICATION_BASE_URL ||
-          `http://localhost:${process.env.PORT || 5001}`;
-        await axios.post(`${notificationBaseUrl}/api/notifications/email`, {
-          to: application.applicantEmail,
-          subject: `Application Status Update for ${application.jobTitle}`,
-          body: statusMessages[status],
+      const cfg = statusEmailConfig[status];
+      if (cfg && application.applicantEmail) {
+        const statusPayload = buildFormalEmail({
+          subtitle: "Hiring Process Notification",
+          title: cfg.title,
+          greeting: "Dear Applicant,",
+          paragraphs: cfg.paragraphs,
+          details: [
+            { label: "Position", value: jobTitle },
+            { label: "Application Status", value: cfg.statusLabel },
+            ...(notes ? [{ label: "Reviewer Notes", value: notes }] : []),
+          ],
+          signature: "The HustleX Hiring Team",
+          recipientEmail: application.applicantEmail,
         });
-      } catch (emailError) {
-        console.error("Failed to send email notification:", emailError);
-        // Continue with response even if email fails
+
+        sendMailAsync({
+          to: application.applicantEmail,
+          subject: cfg.subject,
+          ...statusPayload,
+        });
       }
 
       res.json({

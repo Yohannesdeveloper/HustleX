@@ -80,48 +80,14 @@ const ChatInterface: React.FC = () => {
         .dark .glass-card { background: rgba(0, 0, 0, 0.4); }
       `}</style>
 
-      {freelancersLoading ? (
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-center">
-            <motion.div
-              className={`w-20 h-20 rounded-2xl mx-auto mb-6 ${darkMode
-                ? "bg-gradient-to-br from-cyan-500/20 to-blue-500/20 border border-cyan-500/30"
-                : "bg-gradient-to-br from-cyan-100 to-blue-100 border border-cyan-200"
-                } flex items-center justify-center`}
-              animate={{ rotate: [0, 360], scale: [1, 1.05, 1] }}
-              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-            >
-              <MessageCircle className={`w-10 h-10 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-            </motion.div>
-            <motion.p
-              className={`text-lg font-display font-semibold ${darkMode ? "text-gray-300" : "text-gray-700"}`}
-              animate={{ opacity: [0.5, 1, 0.5] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            >
-              Loading conversations...
-            </motion.p>
-            <div className="flex items-center justify-center gap-1.5 mt-4">
-              {[0, 1, 2].map((i) => (
-                <motion.div
-                  key={i}
-                  className="w-2.5 h-2.5 rounded-full bg-cyan-500"
-                  animate={{ y: [-4, 4, -4], opacity: [0.4, 1, 0.4] }}
-                  transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="flex-1 min-h-0">
-          <MessagesTab
-            availableFreelancers={sharedFreelancers}
-            freelancersLoading={freelancersLoading}
-            isClient={isClient}
-            onFreelancersLoaded={setSharedFreelancers}
-          />
-        </div>
-      )}
+      <div className="flex-1 min-h-0">
+        <MessagesTab
+          availableFreelancers={sharedFreelancers}
+          freelancersLoading={freelancersLoading}
+          isClient={isClient}
+          onFreelancersLoaded={setSharedFreelancers}
+        />
+      </div>
     </div>
   );
 };

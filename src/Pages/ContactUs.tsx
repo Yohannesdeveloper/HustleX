@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useAppSelector } from "../store/hooks";
 import { motion, AnimatePresence } from "framer-motion";
 import { FaPhone, FaEnvelope, FaMapMarkerAlt, FaClock, FaPaperPlane, FaFacebook, FaLinkedin, FaInstagram, FaYoutube, FaTelegramPlane } from "react-icons/fa";
-import { FaXTwitter } from "react-icons/fa6";
+import { FaXTwitter, FaTiktok } from "react-icons/fa6";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "../hooks/useTranslation";
 import { getBackendApiUrlSync } from "../utils/portDetector";
@@ -108,7 +108,8 @@ const ContactUs: React.FC = () => {
     { icon: <FaLinkedin />, name: "LinkedIn", color: "hover:text-blue-600", href: "#" },
     { icon: <FaInstagram />, name: "Instagram", color: "hover:text-pink-500", href: "#" },
     { icon: <FaYoutube />, name: "YouTube", color: "hover:text-red-600", href: "https://youtube.com/@HustleXet" },
-    { icon: <FaTelegramPlane />, name: "Telegram", color: "hover:text-sky-500", href: "https://t.me/HustleXeth" }
+    { icon: <FaTelegramPlane />, name: "Telegram", color: "hover:text-sky-500", href: "https://t.me/HustleXeth" },
+    { icon: <FaTiktok />, name: "TikTok", color: "hover:text-pink-500", href: "https://www.tiktok.com/@hustlex90" }
   ];
 
   return (
@@ -373,13 +374,14 @@ const ContactUs: React.FC = () => {
                       {/* Social Media */}
                       <div>
                         <h4 className="text-xl font-semibold mb-4">{t.contactUs.followUs}</h4>
-                        <div className="flex space-x-4">
-                          {socialLinks.map((social, index) => (
+                        <div className="flex flex-wrap gap-4">
+                          {socialLinks.map((social) => (
                             <motion.a
                               key={social.name}
                               href={social.href}
                               target="_blank"
                               rel="noopener noreferrer"
+                              aria-label={social.name}
                               className={`p-3 rounded-full transition-all duration-300 ${darkMode
                                   ? "bg-white/10 hover:bg-white/20"
                                   : "bg-black/10 hover:bg-black/20"

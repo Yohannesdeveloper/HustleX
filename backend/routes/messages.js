@@ -58,8 +58,9 @@ router.get("/conversations", auth, async (req, res) => {
     const conversations = result?.data || [];
     const total = result?.total?.[0]?.count || 0;
 
-    for (const conv of conversations) {
-      await Message.populate(conv.lastMessage, [
+    const lastMessages = conversations.map((conv) => conv.lastMessage).filter(Boolean);
+    if (lastMessages.length > 0) {
+      await Message.populate(lastMessages, [
         { path: "senderId", select: "email profile" },
         { path: "receiverId", select: "email profile" },
       ]);
@@ -102,7 +103,7 @@ router.get("/conversation/:conversationId", auth, async (req, res) => {
       Message.countDocuments(filter),
     ]);
 
-    await Message.updateMany(
+    Message.updateMany(
       {
         conversationId,
         receiverId: userId,
@@ -112,7 +113,7 @@ router.get("/conversation/:conversationId", auth, async (req, res) => {
         read: true,
         readAt: new Date(),
       }
-    );
+    ).catch((err) => console.error("Mark read background error:", err));
 
     res.json({
       messages: messages.reverse(),

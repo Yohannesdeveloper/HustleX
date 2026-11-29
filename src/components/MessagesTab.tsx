@@ -1210,9 +1210,24 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
 
           const normalizedKey = getNormalizedConversationKey(user._id, otherId);
           const otherUser = senderIdStr === String(user._id) ? lm.receiverId : lm.senderId;
-          let freelancer =
-            directory.find((f: FreelancerWithStatus) => f._id === otherId) ||
-            (await resolveFreelancerById(otherId, directory));
+          let freelancer = directory.find((f: FreelancerWithStatus) => f._id === otherId);
+
+          if (!freelancer && otherUser && typeof otherUser === "object" && otherUser._id) {
+            freelancer = {
+              _id: String(otherUser._id),
+              email: otherUser.email || "",
+              profile: otherUser.profile || {},
+              roles: [],
+              currentRole: "freelancer",
+              createdAt: "",
+              status: "offline",
+              lastActive: undefined,
+            } as unknown as FreelancerWithStatus;
+          }
+
+          if (!freelancer) {
+            freelancer = await resolveFreelancerById(otherId, directory);
+          }
 
           if (freelancer && !directory.some((f) => f._id === otherId)) {
             directory.push(freelancer);

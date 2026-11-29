@@ -1050,31 +1050,42 @@ class ApiService {
     };
   }
 
-  /** Paginated freelancer directory (loads up to maxPages for client UI). */
+  /** Paginated freelancer directory (fetches first page of 100, then remaining pages in parallel). */
   async getFreelancersWithStatus(options?: {
     search?: string;
     maxPages?: number;
   }): Promise<FreelancerWithStatus[]> {
-    const maxPages = options?.maxPages ?? 10;
+    const maxPages = options?.maxPages ?? 5;
     const search = options?.search?.trim();
-    const all: FreelancerWithStatus[] = [];
-    let page = 1;
-    let hasNext = true;
 
     try {
-      while (hasNext && page <= maxPages) {
-        const response = await axios.get(`${this.baseUrl}/users/freelancers`, {
-          params: { page, limit: 50, ...(search ? { search } : {}) },
-        });
-        const data = response.data as {
-          freelancers?: FreelancerWithStatus[];
-          pagination?: { hasNext?: boolean };
-        };
-        const batch = data.freelancers || [];
-        all.push(...batch);
-        hasNext = Boolean(data.pagination?.hasNext);
-        page += 1;
-        if (batch.length === 0) break;
+      const firstResp = await axios.get(`${this.baseUrl}/users/freelancers`, {
+        params: { page: 1, limit: 100, ...(search ? { search } : {}) },
+      });
+      const firstData = firstResp.data as {
+        freelancers?: FreelancerWithStatus[];
+        pagination?: { hasNext?: boolean; totalPages?: number; pages?: number };
+      };
+      const all: FreelancerWithStatus[] = [...(firstData.freelancers || [])];
+      const totalPages = Math.min(
+        maxPages,
+        firstData.pagination?.totalPages ?? firstData.pagination?.pages ?? (firstData.pagination?.hasNext ? 2 : 1)
+      );
+
+      if (totalPages > 1) {
+        const restResponses = await Promise.all(
+          Array.from({ length: totalPages - 1 }, (_, i) =>
+            axios.get(`${this.baseUrl}/users/freelancers`, {
+              params: { page: i + 2, limit: 100, ...(search ? { search } : {}) },
+            })
+          )
+        );
+        for (const resp of restResponses) {
+          const data = resp.data as { freelancers?: FreelancerWithStatus[] };
+          if (data.freelancers?.length) {
+            all.push(...data.freelancers);
+          }
+        }
       }
 
       return all.map((freelancer) => ({
@@ -1123,10 +1134,10 @@ class ApiService {
     }
   }
 
-  // Get conversation messages (paginated; fetches all pages up to maxPages)
+  // Get conversation messages (paginated; fetches latest page by default for fast load)
   async getConversationMessages(
     conversationId: string,
-    maxPages = 5
+    maxPages = 1
   ): Promise<any[]> {
     try {
       const messages: any[] = [];

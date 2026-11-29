@@ -1,9 +1,9 @@
 const express = require("express");
 const router = express.Router();
-const { sendMail, isEmailConfigured } = require("../services/mail");
+const { sendMail, isEmailConfigured, buildFormalEmail } = require("../services/mail");
 
 router.post("/email", async (req, res) => {
-  const { to, subject, body } = req.body;
+  const { to, subject, body, html } = req.body;
 
   if (!to || !subject || !body) {
     return res
@@ -19,11 +19,21 @@ router.post("/email", async (req, res) => {
   }
 
   try {
+    const emailPayload = html
+      ? { text: body, html }
+      : buildFormalEmail({
+          subtitle: "Platform Notification",
+          title: subject,
+          greeting: "Dear HustleX User,",
+          paragraphs: [body],
+          signature: "The HustleX Team",
+          recipientEmail: to,
+        });
+
     const result = await sendMail({
       to,
       subject,
-      text: body,
-      html: `<p>${body}</p>`,
+      ...emailPayload,
     });
     res.status(200).json({
       message: result.queued ? "Email queued successfully" : "Email sent successfully",
