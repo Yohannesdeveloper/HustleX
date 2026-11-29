@@ -154,7 +154,13 @@ export const structuredData = {
     logo: "https://hustlexet.com/favicon-512x512.png",
     sameAs: [
       "https://github.com/Yohannesdeveloper/HustleX",
-      "https://maps.app.goo.gl/KRBwmbeUmN4fJeZe7"
+      "https://maps.app.goo.gl/KRBwmbeUmN4fJeZe7",
+      "https://www.tiktok.com/@hustlex90",
+      "https://www.facebook.com/share/14YUagDZDNE/",
+      "https://x.com/HustleX123",
+      "https://www.instagram.com/hustlex123",
+      "https://youtube.com/@HustleXet",
+      "https://t.me/HustleXeth"
     ],
     contactPoint: {
       "@type": "ContactPoint",
@@ -234,7 +240,13 @@ export const structuredData = {
     hasMap: "https://maps.app.goo.gl/KRBwmbeUmN4fJeZe7",
     sameAs: [
       "https://github.com/Yohannesdeveloper/HustleX",
-      "https://maps.app.goo.gl/KRBwmbeUmN4fJeZe7"
+      "https://maps.app.goo.gl/KRBwmbeUmN4fJeZe7",
+      "https://www.tiktok.com/@hustlex90",
+      "https://www.facebook.com/share/14YUagDZDNE/",
+      "https://x.com/HustleX123",
+      "https://www.instagram.com/hustlex123",
+      "https://youtube.com/@HustleXet",
+      "https://t.me/HustleXeth"
     ],
     priceRange: "$$",
     address: {

@@ -240,11 +240,6 @@ export const HomeSEO: React.FC = () => {
       twitterTitle={twitterCard.homepage.title}
       twitterDescription={twitterCard.homepage.description}
       twitterImage={twitterCard.homepage.image}
-      structuredData={[
-        structuredData.website,
-        structuredData.organization,
-        structuredData.professionalService,
-      ]}
     />
   );
 };

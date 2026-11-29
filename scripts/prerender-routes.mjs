@@ -87,6 +87,10 @@ for (const route of routes) {
     .replace(
       /property="og:description" content="[^"]*"/,
       `property="og:description" content="${route.description}"`
+    )
+    .replace(
+      /<!-- Structured Data: WebSite[\s\S]*?<\/script>\s*/i,
+      ""
     );
 
   const outFile = join(root, "dist", route.path, "index.html");

@@ -56,7 +56,7 @@ import {
   FaGraduationCap,
   FaCamera,
 } from "react-icons/fa";
-import { FaXTwitter } from "react-icons/fa6";
+import { FaXTwitter, FaTiktok } from "react-icons/fa6";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -1570,7 +1570,7 @@ const Home = () => {
 
               {/* Footer */}
               <motion.footer
-                className={`pt-16 sm:pt-20 pb-6 sm:pb-8 ${darkMode
+                className={`pt-16 sm:pt-20 pb-20 lg:pb-10 ${darkMode
                   ? "bg-gradient-to-br from-black/95 to-gray-900/95"
                   : "bg-gradient-to-br from-gray-800 to-gray-900"
                   } text-white relative overflow-hidden`}
@@ -1675,7 +1675,7 @@ const Home = () => {
                       </p>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 order-1 lg:order-2">
+                    <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 order-1 lg:order-2 lg:pr-20">
                       <span className="text-gray-400 font-normal text-sm sm:text-base">
                         {t.footer.followUs}:
                       </span>
@@ -1715,6 +1715,12 @@ const Home = () => {
                             color: "hover:text-sky-400",
                             label: "Telegram",
                             href: "https://t.me/HustleXeth",
+                          },
+                          {
+                            icon: <FaTiktok />,
+                            color: "hover:text-pink-500",
+                            label: "TikTok",
+                            href: "https://www.tiktok.com/@hustlex90",
                           },
                         ].map((social, idx) => (
                           <motion.a
