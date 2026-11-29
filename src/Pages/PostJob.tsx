@@ -743,12 +743,8 @@ const PostJob: React.FC = () => {
           .glass-card {
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-          }
-          :root:not(.dark) .glass-card {
-            background: rgba(255, 255, 255, 0.8) !important;
-            border: 1px solid rgba(0, 0, 0, 0.1) !important;
+            background: ${darkMode ? "rgba(255, 255, 255, 0.04)" : "rgba(255, 255, 255, 0.9)"};
+            border: 1px solid ${darkMode ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.1)"};
           }
 
           .scrollbar-hide {
