@@ -623,22 +623,22 @@ const Home = () => {
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 md:gap-8">
                     {[
                       {
-                        number: "10K+",
+                        number: "500+",
                         label: t.categories.eliteFreelancers,
                         color: "from-cyan-400 to-cyan-600",
                       },
                       {
-                        number: "5K+",
+                        number: "150+",
                         label: t.stats.happyClients,
                         color: "from-cyan-400 to-cyan-600",
                       },
                       {
-                        number: "20M+",
+                        number: "350+",
                         label: t.stats.successProjects,
                         color: "from-cyan-400 to-cyan-600",
                       },
                       {
-                        number: "98%",
+                        number: "94%",
                         label: t.stats.successRate,
                         color: "from-cyan-400 to-cyan-600",
                       },

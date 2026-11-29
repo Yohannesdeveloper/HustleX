@@ -37,25 +37,25 @@ const AboutUs: React.FC = () => {
 
   const stats = [
     {
-      number: "10K+",
+      number: "500+",
       label: t.aboutUs.activeFreelancers,
       icon: <FaUsers className="text-3xl" />,
       color: "from-cyan-400 to-cyan-600"
     },
     {
-      number: "5K+",
+      number: "150+",
       label: t.stats.happyClients,
       icon: <FaHandshake className="text-3xl" />,
       color: "from-cyan-400 to-cyan-600"
     },
     {
-      number: "20M+",
+      number: "350+",
       label: t.stats.successProjects,
       icon: <FaRocket className="text-3xl" />,
       color: "from-cyan-400 to-cyan-600"
     },
     {
-      number: "98%",
+      number: "94%",
       label: t.stats.successRate,
       icon: <FaStar className="text-3xl" />,
       color: "from-cyan-400 to-cyan-600"
