@@ -6,9 +6,9 @@ import { FaUsers, FaGlobeAfrica, FaRocket, FaHeart, FaStar, FaAward, FaHandshake
 import { useTranslation } from "../hooks/useTranslation";
 import Footer from "../components/Footer";
 import { AboutSEO } from "../components/SEO";
-import yohannesImg from "../Images/Teams/Yohannes.png";
+import yohannesImg from "../Images/Teams/Yohannes-founder.jpg";
 import messieImg from "../Images/Teams/messie.png";
-import DagiImg from "../Images/Teams/Dagi.png";
+import DagiImg from "../Images/Teams/Dagi.jpg";
 const AboutUs: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
   const t = useTranslation();

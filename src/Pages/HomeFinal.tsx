@@ -18,7 +18,7 @@ import { HomeSEO } from "../components/SEO";
 import heroBackground from "../Images/Herobg.png";
 import avatar2 from "../Images/Freelancers/Samuel.png";
 import avatar3 from "../Images/Freelancers/messie.png";
-import avatar4 from "../Images/Freelancers/Dagi.png";
+import avatar4 from "../Images/Teams/Dagi.jpg";
 import beuLogo from "../assets/logos/beu.png";
 // Functional icons
 import {

@@ -1428,7 +1428,7 @@ const translations: Record<Language, Translations> = {
       founderCEO: "መሥራች እና ዋና ሥራ አስፈጻሚ",
       frontendDeveloper: "የፊት-መስመር ሶፍትዌር አልሚ (Front-end Developer)",
       fullstackDeveloper: "ሙሉ-ስብስብ ሶፍትዌር አልሚ (Full-stack Developer)",
-      visionaryLeaderBio: "በቴክኖሎጂ ሥራ ፈጠራ ዘርፍ ከ5 ዓመታት በላይ ልምድ ያላቸው፣ የኢትዮጵያ ሙያተኞችን ለማብቃት የሚጉ ባለራዕይ መሪ።",
+      visionaryLeaderBio: "በቴክኖሎጂ ሥራ ፈጠራ ዘርፍ ከ5 ዓመታት በላይ ልምድ ያላቸው፣ የኢትዮጵያ ሙያተኞችን ለማብቃት የሚተጉ ባለራዕይ መሪ።",
       frontendDeveloperBio: "በ React፣ JavaScript፣ HTML እና CSS ክህሎት ያላት፣ ለአጠቃቀም ምቹ እና ዘመናዊ የሆኑ የዌብ መተግበሪያዎችን የምትገነባ የፊት-መስመር አልሚ።",
       fullstackDeveloperBio: "ለእድገት ላይ ላለው ማኅበረሰባችን አስተማማኝና ሊያድጉ የሚችሉ የሶፍትዌር መፍትሔዎችን የሚገነባ ሙሉ-ስብስብ አልሚ።",
     },
