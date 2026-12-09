@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import apiService from "../services/api";
+import { computeCityLocationStats } from "../utils/cityMarketRates";
 import {
   Briefcase,
   Users,
@@ -409,37 +410,8 @@ const FreelancingDashboard: React.FC = () => {
         .sort((a, b) => b.demand - a.demand)
         .slice(0, 5);
 
-      // Realtime location stats from actual job workLocation
-      const locationCounts: Record<string, number> = {};
-      jobs.forEach((job) => {
-        const loc = (job.workLocation || "").trim();
-        if (loc) {
-          locationCounts[loc] = (locationCounts[loc] || 0) + 1;
-        }
-      });
-
-      const defaultCities = [
-        { name: "Addis Ababa", baseRate: 55000 },
-        { name: "Dire Dawa", baseRate: 38000 },
-        { name: "Hawassa", baseRate: 34000 },
-        { name: "Bahir Dar", baseRate: 32000 },
-        { name: "Mekelle", baseRate: 31000 },
-        { name: "Gondar", baseRate: 28000 },
-      ];
-
-      const locationStatsArray = defaultCities.map((city) => {
-        const realCount = Object.entries(locationCounts).reduce((sum, [loc, count]) => {
-          if (loc.toLowerCase().includes(city.name.toLowerCase())) {
-            return sum + count;
-          }
-          return sum;
-        }, 0);
-        return {
-          location: city.name,
-          opportunities: realCount,
-          avgSalary: city.baseRate,
-        };
-      });
+      // Realtime location stats & city-based ETB market rates from actual job listings
+      const locationStatsArray = computeCityLocationStats(jobs);
 
       setAnalyticsData({
         totalJobs,

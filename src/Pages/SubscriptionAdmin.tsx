@@ -1,408 +1,555 @@
-import React, { useEffect, useState } from 'react';
-import axios from 'axios';
-import { useAuth } from '../store/hooks';
-import { getBackendUrlSync } from '../utils/portDetector';
+import React, { useEffect, useState } from "react";
+import axios from "axios";
+import {
+  Crown,
+  KeyRound,
+  Eye,
+  CheckCircle2,
+  XCircle,
+  Receipt,
+  CreditCard,
+  X,
+} from "lucide-react";
+import { useAppSelector } from "../store/hooks";
+import { getBackendUrlSync } from "../utils/portDetector";
+import AdminLayout from "../components/AdminLayout";
 
 const SubscriptionAdmin: React.FC = () => {
-    const { user } = useAuth();
-    const token = localStorage.getItem("token");
-    const [subscriptions, setSubscriptions] = useState<any[]>([]);
-    const [melapayTransactions, setMelapayTransactions] = useState<any[]>([]);
-    const [activeTab, setActiveTab] = useState<'pending' | 'melapays'>('pending');
-    const [loading, setLoading] = useState(true);
-    const [viewingReceipt, setViewingReceipt] = useState<string | null>(null);
+  const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const token = localStorage.getItem("token");
+  const [subscriptions, setSubscriptions] = useState<any[]>([]);
+  const [melapayTransactions, setMelapayTransactions] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState<"pending" | "melapays">("pending");
+  const [loading, setLoading] = useState(true);
+  const [viewingReceipt, setViewingReceipt] = useState<string | null>(null);
 
-    // Password protection state
-    const [isPasswordVerified, setIsPasswordVerified] = useState(false);
-    const [passwordInput, setPasswordInput] = useState("");
-    const [passwordError, setPasswordError] = useState("");
+  // Password protection state
+  const [isPasswordVerified, setIsPasswordVerified] = useState(false);
+  const [passwordInput, setPasswordInput] = useState("");
+  const [passwordError, setPasswordError] = useState("");
 
-    useEffect(() => {
-        if (isPasswordVerified) {
-            fetchSubscriptions();
-            fetchMelapayTransactions();
-        }
-    }, [token, isPasswordVerified]);
-
-    const getBaseUrl = () => {
-        return window.location.hostname.includes("devtunnels")
-            ? `https://${window.location.hostname}`
-            : process.env.NODE_ENV === "production"
-                ? "https://your-domain.com"
-                : getBackendUrlSync();
-    };
-
-    const fetchSubscriptions = async () => {
-        if (!token) {
-            console.log("No token found, stopping load.");
-            setLoading(false);
-            return;
-        }
-        try {
-            const baseUrl = getBaseUrl();
-            const response = await axios.get(`${baseUrl}/api/pricing/admin/pending-subscriptions`, {
-                headers: { Authorization: `Bearer ${token}`, "x-admin-code": "JobModeration" }
-            });
-            const data = response.data as any;
-            setSubscriptions(data.subscriptions || []);
-        } catch (error: any) {
-            console.error("Error fetching subscriptions", error);
-            if (error.response?.status === 401 || error.response?.status === 403) {
-                alert("Session expired or unauthorized. Please login again.");
-            }
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const fetchMelapayTransactions = async () => {
-        if (!token) return;
-        try {
-            const baseUrl = getBaseUrl();
-            const response = await axios.get(`${baseUrl}/api/pricing/admin/transactions`, {
-                headers: { Authorization: `Bearer ${token}`, "x-admin-code": "JobModeration" }
-            });
-            const data = response.data as any;
-            setMelapayTransactions(data.transactions || []);
-        } catch (error) {
-            console.error("Error fetching MelaPays transactions:", error);
-        }
-    };
-
-    const handleApprove = async (userId: string) => {
-        try {
-            const baseUrl = getBaseUrl();
-            await axios.post(`${baseUrl}/api/pricing/admin/approve/${userId}`, {}, {
-                headers: { Authorization: `Bearer ${token}`, "x-admin-code": "JobModeration" }
-            });
-            alert("Approved!");
-            fetchSubscriptions();
-        } catch (error) {
-            console.error(error);
-            alert("Failed to approve");
-        }
+  useEffect(() => {
+    if (isPasswordVerified) {
+      fetchSubscriptions();
+      fetchMelapayTransactions();
     }
+  }, [token, isPasswordVerified]);
 
-    const handleReject = async (userId: string) => {
-        try {
-            const baseUrl = getBaseUrl();
-            await axios.post(`${baseUrl}/api/pricing/admin/reject/${userId}`, {}, {
-                headers: { Authorization: `Bearer ${token}`, "x-admin-code": "JobModeration" }
-            });
-            alert("Rejected!");
-            fetchSubscriptions();
-        } catch (error) {
-            console.error(error);
-            alert("Failed to reject");
-        }
+  const getBaseUrl = () => {
+    return window.location.hostname.includes("devtunnels")
+      ? `https://${window.location.hostname}`
+      : process.env.NODE_ENV === "production"
+      ? "https://your-domain.com"
+      : getBackendUrlSync();
+  };
+
+  const fetchSubscriptions = async () => {
+    if (!token) {
+      setLoading(false);
+      return;
     }
-
-    const handlePasswordSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (passwordInput === "0991313700Yf@") {
-            setIsPasswordVerified(true);
-            setPasswordError("");
-        } else {
-            setPasswordError("Incorrect password. Access denied.");
-        }
-    };
-
-    // Resolve receipt URL to absolute URL
-    // Always extract just the path and resolve against current base URL
-    // to avoid broken localhost URLs when accessed from different hostnames
-    const getReceiptUrl = (receiptUrl: string) => {
-        if (!receiptUrl) return "";
-        // If it's already a full URL, extract just the path portion
-        let urlPath = receiptUrl;
-        try {
-            const parsed = new URL(receiptUrl);
-            urlPath = parsed.pathname;
-        } catch {
-            // Not a full URL, use as-is
-        }
-        const baseUrl = getBaseUrl();
-        return urlPath.startsWith("/")
-            ? `${baseUrl}${urlPath}`
-            : `${baseUrl}/${urlPath}`;
-    };
-
-    if (!isPasswordVerified) {
-        return (
-            <div className="min-h-screen bg-gray-100 flex flex-col items-center justify-center p-4">
-                <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-                    <h1 className="text-2xl font-bold mb-6 text-center text-gray-800">Admin Verification</h1>
-                    <p className="text-gray-600 mb-6 text-center">Please enter the admin password to view subscription requests.</p>
-
-                    <form onSubmit={handlePasswordSubmit}>
-                        <div className="mb-4">
-                            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="password">
-                                Password
-                            </label>
-                            <input
-                                id="password"
-                                type="password"
-                                value={passwordInput}
-                                onChange={(e) => setPasswordInput(e.target.value)}
-                                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-blue-500"
-                                placeholder="Enter password"
-                                autoFocus
-                            />
-                        </div>
-
-                        {passwordError && (
-                            <div className="mb-4 text-red-500 text-sm font-semibold text-center">
-                                {passwordError}
-                            </div>
-                        )}
-
-                        <button
-                            type="submit"
-                            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline transition-colors"
-                        >
-                            Verify & Access
-                        </button>
-                    </form>
-                </div>
-            </div>
-        );
+    try {
+      const baseUrl = getBaseUrl();
+      const response = await axios.get(`${baseUrl}/api/pricing/admin/pending-subscriptions`, {
+        headers: { Authorization: `Bearer ${token}`, "x-admin-code": "BillingPost123" },
+      });
+      const data = response.data as any;
+      setSubscriptions(data.subscriptions || []);
+    } catch (error: any) {
+      console.error("Error fetching subscriptions", error);
+      if (error.response?.status === 401 || error.response?.status === 403) {
+        alert("Session expired or unauthorized. Please login again.");
+      }
+    } finally {
+      setLoading(false);
     }
+  };
 
-    return (
-        <div className="p-8 max-w-7xl mx-auto">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                <div>
-                    <h1 className="text-3xl font-bold">Subscription & Payment Management</h1>
-                    <p className="text-sm text-gray-500">Monitor manual Telebirr receipts and MelaPays transactions</p>
-                </div>
+  const fetchMelapayTransactions = async () => {
+    if (!token) return;
+    try {
+      const baseUrl = getBaseUrl();
+      const response = await axios.get(`${baseUrl}/api/pricing/admin/transactions`, {
+        headers: { Authorization: `Bearer ${token}`, "x-admin-code": "BillingPost123" },
+      });
+      const data = response.data as any;
+      setMelapayTransactions(data.transactions || []);
+    } catch (error) {
+      console.error("Error fetching MelaPays transactions:", error);
+    }
+  };
 
-                <div className="flex items-center gap-2 bg-gray-200 p-1 rounded-lg">
-                    <button
-                        onClick={() => setActiveTab('pending')}
-                        className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
-                            activeTab === 'pending'
-                                ? 'bg-white text-blue-600 shadow'
-                                : 'text-gray-600 hover:text-gray-900'
-                        }`}
-                    >
-                        Pending Receipts ({subscriptions.length})
-                    </button>
-                    <button
-                        onClick={() => setActiveTab('melapays')}
-                        className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
-                            activeTab === 'melapays'
-                                ? 'bg-white text-blue-600 shadow'
-                                : 'text-gray-600 hover:text-gray-900'
-                        }`}
-                    >
-                        Online Gateways (Chapa & MelaPays) ({melapayTransactions.length})
-                    </button>
-                </div>
+  const handleApprove = async (userId: string) => {
+    try {
+      const baseUrl = getBaseUrl();
+      await axios.post(
+        `${baseUrl}/api/pricing/admin/approve/${userId}`,
+        {},
+        { headers: { Authorization: `Bearer ${token}`, "x-admin-code": "BillingPost123" } }
+      );
+      alert("Approved!");
+      fetchSubscriptions();
+    } catch (error) {
+      console.error(error);
+      alert("Failed to approve");
+    }
+  };
+
+  const handleReject = async (userId: string) => {
+    try {
+      const baseUrl = getBaseUrl();
+      await axios.post(
+        `${baseUrl}/api/pricing/admin/reject/${userId}`,
+        {},
+        { headers: { Authorization: `Bearer ${token}`, "x-admin-code": "BillingPost123" } }
+      );
+      alert("Rejected!");
+      fetchSubscriptions();
+    } catch (error) {
+      console.error(error);
+      alert("Failed to reject");
+    }
+  };
+
+  const handlePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordInput === "BillingPost123") {
+      setIsPasswordVerified(true);
+      setPasswordError("");
+    } else {
+      setPasswordError("Incorrect password. Access denied.");
+    }
+  };
+
+  const getReceiptUrl = (receiptUrl: string) => {
+    if (!receiptUrl) return "";
+    let urlPath = receiptUrl;
+    try {
+      const parsed = new URL(receiptUrl);
+      urlPath = parsed.pathname;
+    } catch {
+      // Relative path
+    }
+    if (!urlPath.startsWith("/")) {
+      urlPath = "/" + urlPath;
+    }
+    return `${getBaseUrl()}${urlPath}`;
+  };
+
+  return (
+    <AdminLayout
+      title="Subscription & Billing"
+      subtitle="Monitor manual Telebirr receipts and online gateway transactions"
+      icon={<Crown className="w-6 h-6" />}
+    >
+      {!isPasswordVerified ? (
+        <div className="max-w-md mx-auto pt-8">
+          <div
+            className={`rounded-2xl border p-6 sm:p-8 backdrop-blur-xl ${
+              darkMode
+                ? "bg-white/[0.03] border-cyan-500/25 shadow-[0_0_40px_rgba(6,182,212,0.08)]"
+                : "bg-white border-slate-200 shadow-sm"
+            }`}
+          >
+            <div className="flex items-center gap-3 mb-5">
+              <div
+                className={`p-2.5 rounded-xl border ${
+                  darkMode
+                    ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-400"
+                    : "bg-cyan-50 border-cyan-200 text-cyan-600"
+                }`}
+              >
+                <KeyRound className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className={`text-lg font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
+                  Billing Verification
+                </h2>
+                <p className={`text-xs ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
+                  Enter your billing admin password to continue
+                </p>
+              </div>
             </div>
 
-            {/* Receipt Preview Modal */}
-            {viewingReceipt && (
-                <div
-                    className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4"
-                    onClick={() => setViewingReceipt(null)}
+            <form onSubmit={handlePasswordSubmit} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="password"
+                  className={`block text-xs font-bold uppercase tracking-wider mb-2 ${
+                    darkMode ? "text-cyan-300" : "text-slate-700"
+                  }`}
                 >
-                    <div className="bg-white rounded-lg shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-auto p-4 relative" onClick={(e) => e.stopPropagation()}>
-                        <button
-                            onClick={() => setViewingReceipt(null)}
-                            className="absolute top-3 right-3 text-gray-500 hover:text-gray-800 text-2xl font-bold"
-                        >
-                            ×
-                        </button>
-                        <h3 className="text-lg font-bold mb-4">Payment Receipt</h3>
-                        <img
-                            src={viewingReceipt}
-                            alt="Payment Receipt"
-                            className="w-full h-auto rounded-lg border"
-                            onError={(e) => {
-                                const img = e.target as HTMLImageElement;
-                                img.style.display = 'none';
-                                const errorMsg = document.createElement('div');
-                                errorMsg.className = 'p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-center';
-                                errorMsg.innerHTML = '<strong>Failed to load image</strong><br><small>' + viewingReceipt + '</small>';
-                                img.parentNode?.insertBefore(errorMsg, img.nextSibling);
-                            }}
-                        />
-                    </div>
-                </div>
-            )}
+                  Password
+                </label>
+                <input
+                  id="password"
+                  type="password"
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500/30 ${
+                    darkMode
+                      ? "bg-black/60 text-white border-cyan-500/30 placeholder-gray-500 focus:border-cyan-400"
+                      : "bg-slate-50 text-slate-900 border-slate-200 placeholder-slate-400 focus:border-cyan-500 focus:bg-white"
+                  }`}
+                  placeholder="Enter password"
+                  autoFocus
+                />
+              </div>
 
-            <div className="bg-white rounded-lg shadow overflow-hidden">
-                {loading ? (
-                    <div className="p-8 text-center bg-white">
-                        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-500 border-t-transparent"></div>
-                        <p className="mt-2 text-gray-500">Loading subscriptions...</p>
-                    </div>
-                ) : activeTab === 'pending' ? (
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="bg-gray-50">
-                                <tr>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plan</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Requested At</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Receipt</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="bg-white divide-y divide-gray-200">
-                                {subscriptions.length > 0 ? (
-                                    subscriptions.map(sub => {
-                                        const receiptUrl = sub.subscription?.paymentReceipt || sub.receiptUrl;
-                                        const fullReceiptUrl = receiptUrl ? getReceiptUrl(receiptUrl) : null;
-                                        return (
-                                            <tr key={sub._id}>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="text-sm font-medium text-gray-900">{sub.profile?.firstName} {sub.profile?.lastName || 'N/A'}</div>
-                                                    <div className="text-sm text-gray-500">{sub.email}</div>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                                                        {sub.subscription.planName}
-                                                    </span>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                    {sub.subscription.price} {sub.subscription.currency}
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                    {new Date(sub.subscription.subscribedAt).toLocaleDateString()}
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm">
-                                                    {fullReceiptUrl ? (
-                                                        <div className="flex items-center gap-2">
-                                                            <img
-                                                                src={fullReceiptUrl}
-                                                                alt="Receipt thumbnail"
-                                                                className="w-12 h-12 object-cover rounded border cursor-pointer hover:opacity-80"
-                                                                onClick={() => setViewingReceipt(fullReceiptUrl)}
-                                                                onError={(e) => {
-                                                                    console.error("Failed to load receipt image:", fullReceiptUrl);
-                                                                    (e.target as HTMLImageElement).style.display = 'none';
-                                                                }}
-                                                            />
-                                                            <button
-                                                                onClick={() => setViewingReceipt(fullReceiptUrl)}
-                                                                className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-medium text-xs"
-                                                            >
-                                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                                                </svg>
-                                                                View
-                                                            </button>
-                                                        </div>
-                                                    ) : (
-                                                        <span className="text-gray-400 italic text-xs">No receipt</span>
-                                                    )}
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                                    <button
-                                                        onClick={() => handleApprove(sub._id)}
-                                                        className="text-white bg-green-600 hover:bg-green-700 px-3 py-1 rounded mr-3 transition-colors"
-                                                    >
-                                                        Approve
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleReject(sub._id)}
-                                                        className="text-white bg-red-600 hover:bg-red-700 px-3 py-1 rounded transition-colors"
-                                                    >
-                                                        Reject
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })
-                                ) : (
-                                    <tr>
-                                        <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
-                                            No pending subscriptions found.
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                ) : (
-                    /* MelaPays Transactions Table */
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="bg-gray-50">
-                                <tr>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Transaction Ref</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plan & Amount</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gateway / Channel</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                                </tr>
-                            </thead>
-                            <tbody className="bg-white divide-y divide-gray-200">
-                                {melapayTransactions.length > 0 ? (
-                                    melapayTransactions.map((tx) => (
-                                        <tr key={tx._id}>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="text-sm font-medium text-gray-900">
-                                                    {tx.customerInfo?.name || tx.userId?.profile?.name || tx.userId?.email || 'N/A'}
-                                                </div>
-                                                <div className="text-xs text-gray-500">{tx.customerInfo?.email || tx.userId?.email}</div>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className="font-mono text-xs bg-gray-100 text-gray-800 px-2 py-1 rounded">
-                                                    {tx.transactionRef}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="text-sm font-bold text-gray-900">{tx.planName || tx.planId}</div>
-                                                <div className="text-xs text-cyan-600 font-semibold">{tx.amount} {tx.currency || 'ETB'}</div>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center gap-1.5">
-                                                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                                                        tx.gateway === 'chapa'
-                                                            ? 'bg-emerald-100 text-emerald-800'
-                                                            : 'bg-cyan-100 text-cyan-800'
-                                                    }`}>
-                                                        {tx.gateway === 'chapa' ? 'Chapa' : 'MelaPays'} ({tx.mode || 'test'})
-                                                    </span>
-                                                    <span className="text-xs text-gray-500 uppercase">
-                                                        {tx.paymentChannel || 'telebirr'}
-                                                    </span>
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                                                    tx.status === 'completed'
-                                                        ? 'bg-green-100 text-green-800'
-                                                        : tx.status === 'pending'
-                                                        ? 'bg-yellow-100 text-yellow-800'
-                                                        : 'bg-red-100 text-red-800'
-                                                }`}>
-                                                    {tx.status}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">
-                                                {new Date(tx.createdAt || tx.paidAt).toLocaleString()}
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
-                                            No MelaPays transactions recorded yet.
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
+              {passwordError && (
+                <div className="text-xs font-semibold text-red-500 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-xl text-center">
+                  {passwordError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-black font-bold text-sm transition-all shadow-lg shadow-cyan-500/20"
+              >
+                Verify & Access
+              </button>
+            </form>
+          </div>
         </div>
-    );
+      ) : (
+        <>
+          {/* Tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div
+              className={`inline-flex items-center gap-1.5 p-1.5 rounded-2xl border ${
+                darkMode
+                  ? "bg-white/[0.03] border-cyan-500/20"
+                  : "bg-white border-slate-200 shadow-sm"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setActiveTab("pending")}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                  activeTab === "pending"
+                    ? "bg-gradient-to-r from-cyan-500 to-sky-500 text-black shadow-md shadow-cyan-500/20"
+                    : darkMode
+                    ? "text-gray-400 hover:text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Receipt className="w-4 h-4" />
+                <span>Pending Receipts ({subscriptions.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("melapays")}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                  activeTab === "melapays"
+                    ? "bg-gradient-to-r from-cyan-500 to-sky-500 text-black shadow-md shadow-cyan-500/20"
+                    : darkMode
+                    ? "text-gray-400 hover:text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <CreditCard className="w-4 h-4" />
+                <span>Online Gateways ({melapayTransactions.length})</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Receipt Preview Modal */}
+          {viewingReceipt && (
+            <div
+              className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+              onClick={() => setViewingReceipt(null)}
+            >
+              <div
+                className={`rounded-2xl border shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-auto p-5 relative ${
+                  darkMode
+                    ? "bg-[#0a0f16] border-cyan-500/30 text-white"
+                    : "bg-white border-slate-200 text-slate-900"
+                }`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-bold">Payment Receipt</h3>
+                  <button
+                    type="button"
+                    onClick={() => setViewingReceipt(null)}
+                    className={`p-1.5 rounded-lg transition-colors ${
+                      darkMode ? "hover:bg-white/10 text-gray-400" : "hover:bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                <img
+                  src={viewingReceipt}
+                  alt="Payment Receipt"
+                  className={`w-full h-auto rounded-xl border ${
+                    darkMode ? "border-cyan-500/20" : "border-slate-200"
+                  }`}
+                  onError={(e) => {
+                    const img = e.target as HTMLImageElement;
+                    img.style.display = "none";
+                    const errorMsg = document.createElement("div");
+                    errorMsg.className =
+                      "p-4 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-center text-sm";
+                    errorMsg.innerHTML =
+                      "<strong>Failed to load image</strong><br><small>" + viewingReceipt + "</small>";
+                    img.parentNode?.insertBefore(errorMsg, img.nextSibling);
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Table Card */}
+          <div
+            className={`rounded-2xl border overflow-hidden backdrop-blur-xl ${
+              darkMode
+                ? "bg-white/[0.03] border-cyan-500/20"
+                : "bg-white border-slate-200 shadow-sm"
+            }`}
+          >
+            {loading ? (
+              <div className="p-12 text-center">
+                <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-cyan-500 border-t-transparent" />
+                <p className={`mt-3 text-sm ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
+                  Loading subscriptions...
+                </p>
+              </div>
+            ) : activeTab === "pending" ? (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-cyan-500/15">
+                  <thead className={darkMode ? "bg-black/40" : "bg-slate-50"}>
+                    <tr>
+                      {["User", "Plan", "Price", "Requested At", "Receipt", "Actions"].map((h) => (
+                        <th
+                          key={h}
+                          className={`px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider ${
+                            darkMode ? "text-cyan-300" : "text-slate-600"
+                          }`}
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className={`divide-y ${darkMode ? "divide-white/5" : "divide-slate-100"}`}>
+                    {subscriptions.length > 0 ? (
+                      subscriptions.map((sub) => {
+                        const receiptUrl = sub.subscription?.paymentReceipt || sub.receiptUrl;
+                        const fullReceiptUrl = receiptUrl ? getReceiptUrl(receiptUrl) : null;
+                        return (
+                          <tr
+                            key={sub._id}
+                            className={darkMode ? "hover:bg-white/[0.02]" : "hover:bg-slate-50/80"}
+                          >
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className={`text-sm font-semibold ${darkMode ? "text-white" : "text-slate-900"}`}>
+                                {sub.profile?.firstName} {sub.profile?.lastName || "N/A"}
+                              </div>
+                              <div className={`text-xs ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
+                                {sub.email}
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span
+                                className={`px-2.5 py-1 inline-flex text-xs font-semibold rounded-full border ${
+                                  darkMode
+                                    ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-300"
+                                    : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                                }`}
+                              >
+                                {sub.subscription.planName}
+                              </span>
+                            </td>
+                            <td className={`px-6 py-4 whitespace-nowrap text-sm ${darkMode ? "text-gray-300" : "text-slate-700"}`}>
+                              {sub.subscription.price} {sub.subscription.currency}
+                            </td>
+                            <td className={`px-6 py-4 whitespace-nowrap text-sm ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
+                              {new Date(sub.subscription.subscribedAt).toLocaleDateString()}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm">
+                              {fullReceiptUrl ? (
+                                <div className="flex items-center gap-2">
+                                  <img
+                                    src={fullReceiptUrl}
+                                    alt="Receipt thumbnail"
+                                    className={`w-11 h-11 object-cover rounded-lg border cursor-pointer hover:opacity-80 ${
+                                      darkMode ? "border-cyan-500/30" : "border-slate-200"
+                                    }`}
+                                    onClick={() => setViewingReceipt(fullReceiptUrl)}
+                                    onError={(e) => {
+                                      (e.target as HTMLImageElement).style.display = "none";
+                                    }}
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewingReceipt(fullReceiptUrl)}
+                                    className={`inline-flex items-center gap-1 font-semibold text-xs ${
+                                      darkMode ? "text-cyan-400 hover:text-cyan-300" : "text-cyan-600 hover:text-cyan-800"
+                                    }`}
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    View
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className={`italic text-xs ${darkMode ? "text-gray-500" : "text-slate-400"}`}>
+                                  No receipt
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-xs font-semibold">
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleApprove(sub._id)}
+                                  className="inline-flex items-center gap-1 bg-emerald-500/90 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg transition-colors"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleReject(sub._id)}
+                                  className="inline-flex items-center gap-1 bg-red-500/90 hover:bg-red-500 text-white px-3 py-1.5 rounded-lg transition-colors"
+                                >
+                                  <XCircle className="w-3.5 h-3.5" />
+                                  Reject
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      <tr>
+                        <td
+                          colSpan={6}
+                          className={`px-6 py-10 text-center text-sm ${
+                            darkMode ? "text-gray-400" : "text-slate-500"
+                          }`}
+                        >
+                          No pending subscriptions found.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-cyan-500/15">
+                  <thead className={darkMode ? "bg-black/40" : "bg-slate-50"}>
+                    <tr>
+                      {["User", "Transaction Ref", "Plan & Amount", "Gateway / Channel", "Status", "Date"].map((h) => (
+                        <th
+                          key={h}
+                          className={`px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider ${
+                            darkMode ? "text-cyan-300" : "text-slate-600"
+                          }`}
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className={`divide-y ${darkMode ? "divide-white/5" : "divide-slate-100"}`}>
+                    {melapayTransactions.length > 0 ? (
+                      melapayTransactions.map((tx) => (
+                        <tr
+                          key={tx._id}
+                          className={darkMode ? "hover:bg-white/[0.02]" : "hover:bg-slate-50/80"}
+                        >
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className={`text-sm font-semibold ${darkMode ? "text-white" : "text-slate-900"}`}>
+                              {tx.customerInfo?.name || tx.userId?.profile?.name || tx.userId?.email || "N/A"}
+                            </div>
+                            <div className={`text-xs ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
+                              {tx.customerInfo?.email || tx.userId?.email}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span
+                              className={`font-mono text-xs px-2.5 py-1 rounded-lg ${
+                                darkMode ? "bg-white/10 text-cyan-300" : "bg-slate-100 text-slate-800"
+                              }`}
+                            >
+                              {tx.transactionRef}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className={`text-sm font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
+                              {tx.planName || tx.planId}
+                            </div>
+                            <div className={`text-xs font-semibold ${darkMode ? "text-cyan-400" : "text-cyan-600"}`}>
+                              {tx.amount} {tx.currency || "ETB"}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                                  tx.gateway === "chapa"
+                                    ? darkMode
+                                      ? "bg-emerald-500/15 text-emerald-300"
+                                      : "bg-emerald-100 text-emerald-800"
+                                    : darkMode
+                                    ? "bg-cyan-500/15 text-cyan-300"
+                                    : "bg-cyan-100 text-cyan-800"
+                                }`}
+                              >
+                                {tx.gateway === "chapa" ? "Chapa" : "MelaPays"} ({tx.mode || "test"})
+                              </span>
+                              <span className={`text-xs uppercase ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
+                                {tx.paymentChannel || "telebirr"}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span
+                              className={`px-2.5 py-0.5 inline-flex text-xs font-semibold rounded-full ${
+                                tx.status === "completed"
+                                  ? darkMode
+                                    ? "bg-emerald-500/15 text-emerald-300"
+                                    : "bg-green-100 text-green-800"
+                                  : tx.status === "pending"
+                                  ? darkMode
+                                    ? "bg-amber-500/15 text-amber-300"
+                                    : "bg-yellow-100 text-yellow-800"
+                                  : darkMode
+                                  ? "bg-red-500/15 text-red-300"
+                                  : "bg-red-100 text-red-800"
+                              }`}
+                            >
+                              {tx.status}
+                            </span>
+                          </td>
+                          <td className={`px-6 py-4 whitespace-nowrap text-xs ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
+                            {new Date(tx.createdAt || tx.paidAt).toLocaleString()}
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td
+                          colSpan={6}
+                          className={`px-6 py-10 text-center text-sm ${
+                            darkMode ? "text-gray-400" : "text-slate-500"
+                          }`}
+                        >
+                          No MelaPays transactions recorded yet.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </AdminLayout>
+  );
 };
 
 export default SubscriptionAdmin;

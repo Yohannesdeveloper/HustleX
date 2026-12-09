@@ -1,32 +1,56 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAppSelector } from "../store/hooks";
-import { useAuth } from "../store/hooks";
-import apiService from "../services/api";
+import { motion } from "framer-motion";
+import {
+  ShieldCheck,
+  Users,
+  UserCheck,
+  Briefcase,
+  FileText,
+  Crown,
+  SearchCheck,
+  BookOpen,
+  Home,
+  Info,
+  Sun,
+  Moon,
+  LogOut,
+  ArrowRight,
+  Activity,
+} from "lucide-react";
+import { useAppDispatch, useAppSelector, useAuth } from "../store/hooks";
+import { toggleTheme } from "../store/themeSlice";
+import { getBackendApiUrlSync } from "../utils/portDetector";
 
 interface StatCard {
   label: string;
   value: string | number;
-  icon: string;
-  color: string;
-  bg: string;
+  icon: React.ReactNode;
+  sublabel: string;
 }
 
 interface AdminSection {
   title: string;
   description: string;
-  icon: string;
+  icon: React.ReactNode;
   path: string;
-  gradient: string;
-  badge?: string;
+  badge: string;
 }
 
 const AdminDashboard: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const [stats, setStats] = useState({
-    users: "—",
+  const [stats, setStats] = useState<{
+    clients: string | number;
+    freelancers: string | number;
+    jobs: string | number;
+    blogs: string | number;
+    subscriptions: string | number;
+  }>({
+    clients: "—",
+    freelancers: "—",
     jobs: "—",
     blogs: "—",
     subscriptions: "—",
@@ -37,44 +61,67 @@ const AdminDashboard: React.FC = () => {
     const fetchStats = async () => {
       setLoadingStats(true);
       try {
-        const apiUrl = (apiService as any).baseURL || "/api";
+        const apiUrl = getBackendApiUrlSync();
         const headers: Record<string, string> = { "Content-Type": "application/json" };
         const token = localStorage.getItem("token");
         if (token) headers["Authorization"] = `Bearer ${token}`;
 
-        // Fetch stats in parallel (best-effort; ignore failures)
-        const [usersRes, jobsRes, blogsRes] = await Promise.allSettled([
-          fetch(`${apiUrl}/users?limit=1`, { headers }),
+        const [statsRes, clientsRes, freelancersRes, jobsRes, blogsRes] = await Promise.allSettled([
+          fetch(`${apiUrl}/statistics`, { headers }),
+          fetch(`${apiUrl}/users/clients?limit=1`, { headers }),
+          fetch(`${apiUrl}/users/freelancers?limit=1`, { headers }),
           fetch(`${apiUrl}/jobs?limit=1`, { headers }),
-          fetch(`${apiUrl}/blog?limit=1`, { headers }),
+          fetch(`${apiUrl}/blogs?limit=1`, { headers }),
         ]);
 
-        const parseCount = async (res: PromiseSettledResult<Response>) => {
+        const parseJson = async (res: PromiseSettledResult<Response>) => {
           if (res.status === "fulfilled" && res.value.ok) {
             try {
-              const data = await res.value.json();
-              return data?.total ?? data?.count ?? (Array.isArray(data) ? data.length : "—");
+              return await res.value.json();
             } catch {
-              return "—";
+              return null;
             }
           }
+          return null;
+        };
+
+        const [platformStats, clientsData, freelancersData, jobsData, blogsData] = await Promise.all([
+          parseJson(statsRes),
+          parseJson(clientsRes),
+          parseJson(freelancersRes),
+          parseJson(jobsRes),
+          parseJson(blogsRes),
+        ]);
+
+        const extractCount = (data: any, fallbackKey?: string) => {
+          if (!data) return "—";
+          if (typeof data.total === "number") return data.total;
+          if (typeof data.count === "number") return data.count;
+          if (typeof data.pagination?.total === "number") return data.pagination.total;
+          if (fallbackKey && Array.isArray(data[fallbackKey])) return data[fallbackKey].length;
+          if (Array.isArray(data)) return data.length;
           return "—";
         };
 
-        const [userCount, jobCount, blogCount] = await Promise.all([
-          parseCount(usersRes),
-          parseCount(jobsRes),
-          parseCount(blogsRes),
-        ]);
-
         setStats({
-          users: userCount,
-          jobs: jobCount,
-          blogs: blogCount,
-          subscriptions: "—",
+          clients:
+            platformStats?.totalClients ??
+            extractCount(clientsData, "clients"),
+          freelancers:
+            platformStats?.totalFreelancers ??
+            extractCount(freelancersData, "freelancers"),
+          jobs:
+            platformStats?.activeJobs ??
+            platformStats?.totalJobs ??
+            extractCount(jobsData, "jobs"),
+          blogs: extractCount(blogsData, "blogs"),
+          subscriptions:
+            platformStats?.activeSubscriptions ??
+            platformStats?.subscriptions ??
+            "—",
         });
       } catch {
-        // silently fail — stats are decorative
+        // decorative stats
       } finally {
         setLoadingStats(false);
       }
@@ -85,82 +132,78 @@ const AdminDashboard: React.FC = () => {
 
   const statCards: StatCard[] = [
     {
-      label: "Total Users",
-      value: loadingStats ? "…" : stats.users,
-      icon: "👥",
-      color: "text-cyan-400",
-      bg: "from-cyan-500/20 to-blue-500/20 border-cyan-500/30",
+      label: "Clients",
+      value: loadingStats ? "…" : stats.clients,
+      icon: <UserCheck className="w-5 h-5" />,
+      sublabel: "Hiring Accounts",
+    },
+    {
+      label: "Freelancers",
+      value: loadingStats ? "…" : stats.freelancers,
+      icon: <Users className="w-5 h-5" />,
+      sublabel: "Talent Accounts",
     },
     {
       label: "Active Jobs",
       value: loadingStats ? "…" : stats.jobs,
-      icon: "💼",
-      color: "text-emerald-400",
-      bg: "from-emerald-500/20 to-green-500/20 border-emerald-500/30",
+      icon: <Briefcase className="w-5 h-5" />,
+      sublabel: "Marketplace Listings",
     },
     {
       label: "Blog Posts",
       value: loadingStats ? "…" : stats.blogs,
-      icon: "📝",
-      color: "text-purple-400",
-      bg: "from-purple-500/20 to-violet-500/20 border-purple-500/30",
+      icon: <FileText className="w-5 h-5" />,
+      sublabel: "Published Articles",
     },
     {
       label: "Subscriptions",
       value: loadingStats ? "…" : stats.subscriptions,
-      icon: "⭐",
-      color: "text-amber-400",
-      bg: "from-amber-500/20 to-orange-500/20 border-amber-500/30",
+      icon: <Crown className="w-5 h-5" />,
+      sublabel: "Active Plans",
     },
   ];
 
   const adminSections: AdminSection[] = [
     {
       title: "Blog Management",
-      description: "Create, edit, and publish blog posts. Manage content and categories.",
-      icon: "📝",
+      description: "Create, edit, and publish blog posts. Manage editorial content and categories.",
+      icon: <FileText className="w-5 h-5" />,
       path: "/admin/blog",
-      gradient: "from-purple-600 to-violet-600",
       badge: "Content",
     },
     {
       title: "Job Moderation",
-      description: "Review, approve, or reject job postings. Manage job listings quality.",
-      icon: "🔍",
+      description: "Review, approve, or reject job postings to keep marketplace quality high.",
+      icon: <SearchCheck className="w-5 h-5" />,
       path: "/admin/job",
-      gradient: "from-emerald-600 to-green-600",
       badge: "Moderation",
     },
     {
       title: "Subscription Admin",
-      description: "Manage user subscriptions, plans, and payment statuses.",
-      icon: "⭐",
+      description: "Manage user subscriptions, plan tiers, renewals, and payment statuses.",
+      icon: <Crown className="w-5 h-5" />,
       path: "/admin/subscriptions",
-      gradient: "from-amber-600 to-orange-600",
       badge: "Billing",
     },
     {
       title: "View All Blogs",
-      description: "Browse and manage all existing blog posts on the platform.",
-      icon: "📖",
+      description: "Browse and inspect all live blog posts as visitors see them.",
+      icon: <BookOpen className="w-5 h-5" />,
       path: "/blog",
-      gradient: "from-blue-600 to-cyan-600",
-      badge: "Content",
+      badge: "Public",
     },
     {
       title: "Job Listings",
-      description: "Browse all job listings and oversee platform job activity.",
-      icon: "💼",
+      description: "Browse all active job listings and monitor platform hiring activity.",
+      icon: <Briefcase className="w-5 h-5" />,
       path: "/job-listings",
-      gradient: "from-cyan-600 to-teal-600",
-      badge: "Jobs",
+      badge: "Marketplace",
     },
     {
       title: "Platform Home",
-      description: "Return to the main HustleX homepage and view it as users see it.",
-      icon: "🏠",
+      description: "Return to the main HustleX homepage and preview the live experience.",
+      icon: <Home className="w-5 h-5" />,
       path: "/",
-      gradient: "from-gray-600 to-slate-600",
       badge: "General",
     },
   ];
@@ -170,173 +213,242 @@ const AdminDashboard: React.FC = () => {
     navigate("/", { replace: true });
   };
 
-  const bg = darkMode
-    ? "min-h-screen bg-gradient-to-br from-[#0a0a0f] via-[#0f0f1a] to-[#0a0a0f] text-white"
-    : "min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 text-gray-900";
-
   return (
-    <div className={bg}>
-      {/* Animated background orbs */}
+    <div
+      className={`min-h-screen transition-colors duration-300 relative overflow-hidden ${
+        darkMode ? "bg-[#05070a] text-white" : "bg-slate-50 text-slate-900"
+      }`}
+    >
+      {/* Subtle cyan ambient glow */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
         <div
-          className={`absolute w-[600px] h-[600px] rounded-full blur-3xl top-[-100px] left-[-100px] ${
-            darkMode ? "bg-purple-900/20" : "bg-purple-200/40"
+          className={`absolute w-[560px] h-[560px] rounded-full blur-[120px] -top-40 -left-32 ${
+            darkMode ? "bg-cyan-500/12" : "bg-cyan-300/25"
           }`}
         />
         <div
-          className={`absolute w-[400px] h-[400px] rounded-full blur-3xl bottom-[-50px] right-[-50px] ${
-            darkMode ? "bg-cyan-900/20" : "bg-cyan-200/40"
+          className={`absolute w-[440px] h-[440px] rounded-full blur-[120px] -bottom-32 -right-24 ${
+            darkMode ? "bg-cyan-400/10" : "bg-cyan-200/30"
           }`}
         />
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-10 gap-4">
-          <div>
-            <div className="flex items-center gap-3 mb-1">
-              <span className="text-3xl">🔐</span>
-              <h1 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-purple-400 via-cyan-400 to-blue-400 bg-clip-text text-transparent">
-                Admin Dashboard
-              </h1>
-            </div>
-            <p className={`text-sm mt-1 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-              Welcome back,{" "}
-              <span className={`font-semibold ${darkMode ? "text-purple-400" : "text-purple-600"}`}>
-                {user?.profile?.firstName || user?.email || "Admin"}
-              </span>{" "}
-              · HustleX Control Panel
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
+        {/* Top Bar / Header */}
+        <motion.div
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className={`rounded-2xl border p-5 sm:p-6 mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 backdrop-blur-xl ${
+            darkMode
+              ? "bg-black/70 border-cyan-500/25 shadow-[0_0_40px_rgba(6,182,212,0.08)]"
+              : "bg-white/90 border-cyan-200/80 shadow-sm"
+          }`}
+        >
+          <div className="flex items-center gap-4">
             <div
-              className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border ${
+              className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${
                 darkMode
-                  ? "bg-purple-500/10 border-purple-500/30 text-purple-300"
-                  : "bg-purple-50 border-purple-200 text-purple-700"
+                  ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.2)]"
+                  : "bg-cyan-50 border-cyan-200 text-cyan-600"
               }`}
             >
-              <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse inline-block" />
-              Administrator
+              <ShieldCheck className="w-6 h-6" />
             </div>
+            <div>
+              <div className="flex items-center gap-2.5">
+                <h1
+                  className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
+                    darkMode
+                      ? "bg-gradient-to-r from-white via-cyan-200 to-cyan-400 bg-clip-text text-transparent"
+                      : "text-slate-900"
+                  }`}
+                >
+                  Admin Control Center
+                </h1>
+                <span
+                  className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                    darkMode
+                      ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-300"
+                      : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                  Live
+                </span>
+              </div>
+              <p className={`text-xs sm:text-sm mt-1 ${darkMode ? "text-gray-400" : "text-slate-600"}`}>
+                Signed in as{" "}
+                <span className={`font-semibold ${darkMode ? "text-cyan-400" : "text-cyan-700"}`}>
+                  {user?.profile?.firstName || user?.email || "Admin"}
+                </span>{" "}
+                · HustleX Platform Management
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 self-end sm:self-auto">
+            {/* Dark / Light Mode Toggle */}
             <button
+              type="button"
+              onClick={() => dispatch(toggleTheme())}
+              aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all hover:scale-[1.03] active:scale-[0.98] ${
+                darkMode
+                  ? "bg-white/[0.04] border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/15 hover:border-cyan-400"
+                  : "bg-slate-100 border-slate-200 text-slate-800 hover:bg-cyan-50 hover:border-cyan-300 hover:text-cyan-800"
+              }`}
+            >
+              {darkMode ? <Sun className="w-4 h-4 text-cyan-400" /> : <Moon className="w-4 h-4 text-cyan-600" />}
+              <span>{darkMode ? "Light Mode" : "Dark Mode"}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleLogout}
-              className={`px-4 py-2 rounded-full text-xs font-semibold border transition-all hover:scale-105 ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all hover:scale-[1.03] active:scale-[0.98] ${
                 darkMode
                   ? "bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20"
                   : "bg-red-50 border-red-200 text-red-600 hover:bg-red-100"
               }`}
             >
-              Sign Out
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
             </button>
           </div>
-        </div>
+        </motion.div>
 
-        {/* Stats Row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-          {statCards.map((stat) => (
-            <div
+        {/* Stats Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-9">
+          {statCards.map((stat, idx) => (
+            <motion.div
               key={stat.label}
-              className={`relative rounded-2xl border bg-gradient-to-br p-5 ${stat.bg} ${
-                darkMode ? "border-white/5 backdrop-blur-sm" : "shadow-sm"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.05 }}
+              className={`rounded-2xl border p-5 transition-all ${
+                darkMode
+                  ? "bg-white/[0.03] border-cyan-500/20 hover:border-cyan-400/50 backdrop-blur-md"
+                  : "bg-white border-slate-200 hover:border-cyan-300 shadow-sm"
               }`}
             >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-2xl">{stat.icon}</span>
+              <div className="flex items-center justify-between mb-3">
+                <div
+                  className={`p-2.5 rounded-xl border ${
+                    darkMode
+                      ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-400"
+                      : "bg-cyan-50 border-cyan-200/80 text-cyan-600"
+                  }`}
+                >
+                  {stat.icon}
+                </div>
                 <span
-                  className={`text-2xl font-extrabold tabular-nums ${stat.color}`}
+                  className={`text-2xl sm:text-3xl font-extrabold tabular-nums ${
+                    darkMode ? "text-cyan-400" : "text-slate-900"
+                  }`}
                 >
                   {stat.value}
                 </span>
               </div>
-              <p className={`text-xs font-medium ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+              <p className={`text-sm font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
                 {stat.label}
               </p>
-            </div>
+              <p className={`text-xs mt-0.5 ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
+                {stat.sublabel}
+              </p>
+            </motion.div>
           ))}
         </div>
 
-        {/* Divider */}
-        <div className="flex items-center gap-4 mb-6">
-          <div className={`flex-1 h-px ${darkMode ? "bg-white/10" : "bg-gray-200"}`} />
-          <span className={`text-sm font-semibold ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-            Admin Sections
+        {/* Section Divider */}
+        <div className="flex items-center gap-3 mb-6">
+          <Activity className={`w-4 h-4 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
+          <span
+            className={`text-xs font-bold uppercase tracking-widest ${
+              darkMode ? "text-cyan-300" : "text-cyan-700"
+            }`}
+          >
+            Management Modules
           </span>
-          <div className={`flex-1 h-px ${darkMode ? "bg-white/10" : "bg-gray-200"}`} />
+          <div className={`flex-1 h-px ${darkMode ? "bg-cyan-500/20" : "bg-slate-200"}`} />
         </div>
 
         {/* Admin Section Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-10">
-          {adminSections.map((section) => (
-            <button
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
+          {adminSections.map((section, idx) => (
+            <motion.button
               key={section.path}
+              type="button"
               onClick={() => navigate(section.path)}
-              className={`group relative text-left rounded-2xl border overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl ${
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 + idx * 0.04 }}
+              whileHover={{ y: -3 }}
+              className={`group relative text-left rounded-2xl border overflow-hidden transition-all duration-200 ${
                 darkMode
-                  ? "bg-white/3 border-white/8 hover:border-white/20 backdrop-blur-sm"
-                  : "bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md"
+                  ? "bg-white/[0.03] border-cyan-500/20 hover:border-cyan-400/60 hover:bg-white/[0.05] hover:shadow-[0_12px_36px_rgba(6,182,212,0.12)]"
+                  : "bg-white border-slate-200 hover:border-cyan-400 shadow-sm hover:shadow-md"
               }`}
             >
-              {/* Gradient top bar */}
-              <div className={`h-1 w-full bg-gradient-to-r ${section.gradient} opacity-80`} />
+              {/* Cyan accent bar */}
+              <div className="h-1 w-full bg-gradient-to-r from-cyan-500 via-cyan-400 to-sky-500 opacity-80 group-hover:opacity-100 transition-opacity" />
 
               <div className="p-6">
                 <div className="flex items-start justify-between mb-4">
                   <div
-                    className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl bg-gradient-to-br ${section.gradient} bg-opacity-20`}
-                    style={{ background: "transparent" }}
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center border transition-colors ${
+                      darkMode
+                        ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-400 group-hover:bg-cyan-500 group-hover:text-black"
+                        : "bg-cyan-50 border-cyan-200 text-cyan-600 group-hover:bg-cyan-600 group-hover:text-white"
+                    }`}
                   >
-                    <span
-                      className={`w-12 h-12 flex items-center justify-center rounded-xl text-2xl bg-gradient-to-br ${section.gradient} opacity-90`}
-                    >
-                      {section.icon}
-                    </span>
+                    {section.icon}
                   </div>
-                  {section.badge && (
-                    <span
-                      className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full ${
-                        darkMode ? "bg-white/10 text-gray-300" : "bg-gray-100 text-gray-500"
-                      }`}
-                    >
-                      {section.badge}
-                    </span>
-                  )}
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${
+                      darkMode
+                        ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-300"
+                        : "bg-slate-100 border-slate-200 text-slate-600"
+                    }`}
+                  >
+                    {section.badge}
+                  </span>
                 </div>
 
-                <h3 className={`text-base font-bold mb-1.5 ${darkMode ? "text-white" : "text-gray-900"}`}>
+                <h3 className={`text-base font-bold mb-1.5 ${darkMode ? "text-white" : "text-slate-900"}`}>
                   {section.title}
                 </h3>
-                <p className={`text-sm leading-relaxed ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+                <p className={`text-sm leading-relaxed ${darkMode ? "text-gray-400" : "text-slate-600"}`}>
                   {section.description}
                 </p>
 
                 <div
-                  className={`mt-4 flex items-center gap-1 text-xs font-semibold bg-gradient-to-r ${section.gradient} bg-clip-text text-transparent group-hover:gap-2 transition-all`}
+                  className={`mt-5 inline-flex items-center gap-1.5 text-xs font-bold transition-all group-hover:gap-2.5 ${
+                    darkMode ? "text-cyan-400" : "text-cyan-600"
+                  }`}
                 >
-                  Open section
-                  <span className="transition-transform group-hover:translate-x-1">→</span>
+                  <span>Open module</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </div>
               </div>
-            </button>
+            </motion.button>
           ))}
         </div>
 
-        {/* Footer info */}
+        {/* Footer Info */}
         <div
-          className={`rounded-2xl border p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 ${
+          className={`rounded-2xl border p-4 flex items-center gap-3 ${
             darkMode
-              ? "bg-white/3 border-white/8 backdrop-blur-sm"
-              : "bg-white border-gray-200 shadow-sm"
+              ? "bg-white/[0.02] border-cyan-500/20 text-gray-400"
+              : "bg-white border-slate-200 text-slate-600 shadow-sm"
           }`}
         >
-          <span className="text-xl">ℹ️</span>
-          <p className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-            You are logged in as an{" "}
-            <span className={`font-semibold ${darkMode ? "text-purple-400" : "text-purple-600"}`}>
+          <Info className={`w-4 h-4 flex-shrink-0 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
+          <p className="text-xs sm:text-sm">
+            Logged in as{" "}
+            <span className={`font-semibold ${darkMode ? "text-cyan-400" : "text-cyan-700"}`}>
               Administrator
             </span>
-            . All platform management tools are available to you. Changes made here affect all users.
+            . Changes made in moderation, blog, or subscription panels apply platform-wide.
           </p>
         </div>
       </div>

@@ -25,6 +25,33 @@ export interface Translations {
     getStarted: string;
     findTalent: string;
     joinAsFreelancer: string;
+    findJobs: string;
+    hireTalent: string;
+    workTypes: {
+      all: string;
+      remote: string;
+      fullTime: string;
+      contract: string;
+    };
+    searchPlaceholderJobs: string;
+    searchPlaceholderTalent: string;
+    exploreJobs: string;
+    signInToHire: string;
+    popularLabel: string;
+    popularChips: {
+      reactNext: string;
+      uiUxDesign: string;
+      mobileApps: string;
+      aiData: string;
+      videoEditing: string;
+    };
+    recentSearches: string;
+    clear: string;
+    matchingSuggestions: string;
+    trendingSkills: string;
+    postAJob: string;
+    signInRequired: string;
+    myDashboard: string;
   };
 
   // Features
@@ -569,6 +596,33 @@ const translations: Record<Language, Translations> = {
       getStarted: "Get Started",
       findTalent: "Find Talent",
       joinAsFreelancer: "Join as Freelancer",
+      findJobs: "Find Jobs",
+      hireTalent: "Hire Talent",
+      workTypes: {
+        all: "All",
+        remote: "Remote",
+        fullTime: "Full-Time",
+        contract: "Contract",
+      },
+      searchPlaceholderJobs: "Search skills, roles, or projects (e.g. React, UI/UX)...",
+      searchPlaceholderTalent: "Search freelancers by skill (Sign in required)...",
+      exploreJobs: "Explore Jobs",
+      signInToHire: "Sign in to Hire",
+      popularLabel: "Popular:",
+      popularChips: {
+        reactNext: "React & Next.js",
+        uiUxDesign: "UI/UX Design",
+        mobileApps: "Mobile Apps",
+        aiData: "AI & Data",
+        videoEditing: "Video Editing",
+      },
+      recentSearches: "Recent Searches",
+      clear: "Clear",
+      matchingSuggestions: "Matching Suggestions",
+      trendingSkills: "Trending Skills",
+      postAJob: "Post a Job",
+      signInRequired: "Sign in required",
+      myDashboard: "My Dashboard",
     },
     features: {
       title: "Why Choose HustleX?",
@@ -1095,6 +1149,33 @@ const translations: Record<Language, Translations> = {
       getStarted: "ጀምር",
       findTalent: "ችሎታ ያግኙ",
       joinAsFreelancer: "እንደ ነጻ ሰራተኛ ይቀላቀሉ",
+      findJobs: "ስራዎችን ያግኙ",
+      hireTalent: "ባለሙያ ይቅጠሩ",
+      workTypes: {
+        all: "ሁሉም",
+        remote: "በርቀት",
+        fullTime: "ሙሉ ጊዜ",
+        contract: "በኮንትራት",
+      },
+      searchPlaceholderJobs: "ክህሎቶችን፣ የስራ መደቦችን ወይም ፕሮጀክቶችን ይፈልጉ (ለምሳሌ React, UI/UX)...",
+      searchPlaceholderTalent: "ነጻ ሰራተኞችን በክህሎት ይፈልጉ (መግባት ያስፈልጋል)...",
+      exploreJobs: "ስራዎችን ያስሱ",
+      signInToHire: "ለመቅጠር ይግቡ",
+      popularLabel: "ታዋቂ:",
+      popularChips: {
+        reactNext: "React እና Next.js",
+        uiUxDesign: "UI/UX ዲዛይን",
+        mobileApps: "የሞባይል መተግበሪያዎች",
+        aiData: "AI እና ዳታ",
+        videoEditing: "የቪዲዮ አርትዖት",
+      },
+      recentSearches: "የቅርብ ጊዜ ፍለጋዎች",
+      clear: "አጽዳ",
+      matchingSuggestions: "ተዛማጅ ጥቆማዎች",
+      trendingSkills: "ተፈላጊ ክህሎቶች",
+      postAJob: "ስራ ይለጥፉ",
+      signInRequired: "መግባት ያስፈልጋል",
+      myDashboard: "የእኔ ዳሽቦርድ",
     },
     features: {
       title: "ለምን HustleX?",
@@ -1623,6 +1704,33 @@ const translations: Record<Language, Translations> = {
       getStarted: "ጅምር",
       findTalent: "ክእለት ርኸብ",
       joinAsFreelancer: "ከነጻ ሰራተኛ እንደ ተቀላቀል",
+      findJobs: "ስራታት ርኸብ",
+      hireTalent: "ክኢላ ቆጽር",
+      workTypes: {
+        all: "ኩሉ",
+        remote: "ብርሕቐት",
+        fullTime: "ምሉእ ግዜ",
+        contract: "ብውዕል",
+      },
+      searchPlaceholderJobs: "ክእለታት፣ ስራታት ወይ ፕሮጀክታት ድለ (ንኣብነት React, UI/UX)...",
+      searchPlaceholderTalent: "ናጻ ሰራሕተኛታት ብክእለት ድለ (ምእታው የድሊ)...",
+      exploreJobs: "ስራታት ዳህስስ",
+      signInToHire: "ንምቑጻር እቶ",
+      popularLabel: "ፍሉጣት:",
+      popularChips: {
+        reactNext: "React እና Next.js",
+        uiUxDesign: "UI/UX ዲዛይን",
+        mobileApps: "ናይ ሞባይል መተግበሪታት",
+        aiData: "AI እና ዳታ",
+        videoEditing: "ናይ ቪድዮ ኣርትዖት",
+      },
+      recentSearches: "ናይ ቀረባ ድለያታት",
+      clear: "ኣጽሪ",
+      matchingSuggestions: "ዝመሳሰሉ ሓሳባት",
+      trendingSkills: "ህቡባት ክእለታት",
+      postAJob: "ስራ ለጥፍ",
+      signInRequired: "ምእታው የድሊ",
+      myDashboard: "ዳሽቦርደይ",
     },
     features: {
       title: "ስለምን HustleX?",
@@ -2149,6 +2257,33 @@ const translations: Record<Language, Translations> = {
       getStarted: "Eegalee",
       findTalent: "Ogummaa Himaali",
       joinAsFreelancer: "Hojjattaa Bilisaa Ta'uun Makamu",
+      findJobs: "Hojii Barbaadi",
+      hireTalent: "Ogeessa Qacari",
+      workTypes: {
+        all: "Hunda",
+        remote: "Fageenyaan",
+        fullTime: "Yeroo Guutuu",
+        contract: "Kontiraata",
+      },
+      searchPlaceholderJobs: "Ogummaa, gahee hojii, ykn pirojektii barbaadi (fak. React, UI/UX)...",
+      searchPlaceholderTalent: "Hojjattoota bilisaa ogummaan barbaadi (Seenuun barbaachisa)...",
+      exploreJobs: "Hojiiwwan Sakatta'i",
+      signInToHire: "Qacaruuf Seeni",
+      popularLabel: "Jaalatamoo:",
+      popularChips: {
+        reactNext: "React & Next.js",
+        uiUxDesign: "Dizaayinii UI/UX",
+        mobileApps: "Appiiwwan Moobaayilaa",
+        aiData: "AI fi Daataa",
+        videoEditing: "Gulaallii Viidiyoo",
+      },
+      recentSearches: "Barbaacha Dhihoo",
+      clear: "Haqi",
+      matchingSuggestions: "Yaadawwan Walsiman",
+      trendingSkills: "Ogummaawwan Beekamoo",
+      postAJob: "Hojii Baasi",
+      signInRequired: "Seenuun barbaachisa",
+      myDashboard: "Daashboordii Koo",
     },
     features: {
       title: "Maaliif HustleX Filattu?",

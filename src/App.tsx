@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-
 import ReactGA from "react-ga4";
 import { WebSocketProvider } from "./context/WebSocketContext";
 import PresenceBootstrap from "./components/PresenceBootstrap";
+import { CyanCursorGlow } from "./components/ui/CyanCursorGlow";
 import { useAppDispatch } from "./store/hooks";
 import { checkAuth } from "./store/authSlice";
 import { resolveApplyFlowPath, setPendingJobRedirect } from "./utils/activeRole";
@@ -207,6 +208,7 @@ function AppContent() {
   return (
     <WebSocketProvider>
       <PresenceBootstrap />
+      <CyanCursorGlow />
       <Routes>
         <Route path="*" element={
           <RoleRouteGuard>
@@ -256,13 +258,13 @@ function AppContent() {
               </ProtectedRoute>
             }
           />
-          <Route path="/admin/blog" element={<PageLayout><BlogAdmin /></PageLayout>} />
-          <Route path="/admin/job" element={<PageLayout><JobAdmin /></PageLayout>} />
-          <Route path="/admin/subscriptions" element={<PageLayout><SubscriptionAdmin /></PageLayout>} />
-          <Route path="/jobs/moderation" element={<PageLayout><JobModeration /></PageLayout>} />
+          <Route path="/admin/blog" element={<BlogAdmin />} />
+          <Route path="/admin/job" element={<JobAdmin />} />
+          <Route path="/admin/subscriptions" element={<SubscriptionAdmin />} />
+          <Route path="/jobs/moderation" element={<JobModeration />} />
           <Route path="/blog/post" element={
             <ProtectedRoute requireRole="admin">
-              <PageLayout><BlogPost /></PageLayout>
+              <BlogPost />
             </ProtectedRoute>
           } />
           <Route path="/blog" element={<PageLayout><Blog /></PageLayout>} />

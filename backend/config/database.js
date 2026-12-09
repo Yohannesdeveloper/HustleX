@@ -1,12 +1,73 @@
 const dns = require("dns");
+const https = require("https");
 const mongoose = require("mongoose");
 
 // Some ISP/router DNS resolvers refuse SRV lookups from Node (querySrv ECONNREFUSED).
-// Public DNS avoids mongodb+srv:// connection failures on Windows.
-const dnsServers = process.env.DNS_SERVERS
-  ? process.env.DNS_SERVERS.split(",").map((s) => s.trim()).filter(Boolean)
-  : ["8.8.8.8", "8.8.4.4", "1.1.1.1"];
-dns.setServers(dnsServers);
+// Public DNS avoids mongodb+srv:// connection failures on Windows when UDP 53 is open.
+if (process.env.DNS_SERVERS) {
+  const dnsServers = process.env.DNS_SERVERS.split(",").map((s) => s.trim()).filter(Boolean);
+  if (dnsServers.length) dns.setServers(dnsServers);
+}
+
+const fetchDohJson = (url) =>
+  new Promise((resolve, reject) => {
+    const req = https.get(url, { timeout: 5000 }, (res) => {
+      let data = "";
+      res.on("data", (chunk) => { data += chunk; });
+      res.on("end", () => {
+        try {
+          resolve(JSON.parse(data));
+        } catch (err) {
+          reject(err);
+        }
+      });
+    });
+    req.on("error", reject);
+    req.on("timeout", () => {
+      req.destroy(new Error("DoH request timed out"));
+    });
+  });
+
+// Fallback for networks where Node's UDP SRV lookup fails (ECONNREFUSED / ETIMEOUT)
+const resolveSrvViaDoh = async (srvUri) => {
+  const parsed = new URL(srvUri);
+  const host = parsed.hostname;
+  const [srvRes, txtRes] = await Promise.all([
+    fetchDohJson(`https://dns.google/resolve?name=${encodeURIComponent(`_mongodb._tcp.${host}`)}&type=SRV`),
+    fetchDohJson(`https://dns.google/resolve?name=${encodeURIComponent(host)}&type=TXT`).catch(() => null),
+  ]);
+
+  const hosts = (srvRes?.Answer || [])
+    .map((ans) => {
+      const parts = String(ans.data || "").trim().split(/\s+/);
+      const port = parts[2] || "27017";
+      const target = (parts[3] || "").replace(/\.$/, "");
+      return target ? `${target}:${port}` : null;
+    })
+    .filter(Boolean);
+
+  if (!hosts.length) {
+    throw new Error(`No SRV records found via DoH for ${host}`);
+  }
+
+  const params = new URLSearchParams(parsed.search);
+  const txtAnswer = txtRes?.Answer?.[0]?.data;
+  if (txtAnswer) {
+    const cleaned = String(txtAnswer).replace(/^"|"$/g, "");
+    for (const [k, v] of new URLSearchParams(cleaned).entries()) {
+      if (!params.has(k)) params.set(k, v);
+    }
+  }
+  if (!params.has("ssl") && !params.has("tls")) {
+    params.set("ssl", "true");
+  }
+
+  const auth = parsed.username
+    ? `${parsed.username}${parsed.password ? `:${parsed.password}` : ""}@`
+    : "";
+  const dbPath = parsed.pathname && parsed.pathname !== "/" ? parsed.pathname : "/hustlex";
+  return `mongodb://${auth}${hosts.join(",")}${dbPath}?${params.toString()}`;
+};
 
 const connectDB = async () => {
   try {
@@ -47,7 +108,19 @@ const connectDB = async () => {
       console.log(`ℹ️  Auto-added database name to MongoDB URI: ${safeUri}`);
     }
 
-    const conn = await mongoose.connect(mongoUri, options);
+    let conn;
+    try {
+      conn = await mongoose.connect(mongoUri, options);
+    } catch (srvErr) {
+      const errMsg = srvErr?.message || "";
+      if (mongoUri.startsWith("mongodb+srv://") && errMsg.includes("querySrv")) {
+        console.warn(`⚠️  SRV lookup failed (${errMsg}); resolving via DNS-over-HTTPS...`);
+        const directUri = await resolveSrvViaDoh(mongoUri);
+        conn = await mongoose.connect(directUri, options);
+      } else {
+        throw srvErr;
+      }
+    }
 
     console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
     console.log(`📊 Database: ${conn.connection.name}`);

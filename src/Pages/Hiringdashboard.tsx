@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAppSelector } from "../store/hooks"; // Import to access theme state
 import { useAuth } from "../store/hooks";
 import apiService from "../services/api";
+import { computeCityLocationStats } from "../utils/cityMarketRates";
 import {
   Plus,
   Users,
@@ -270,8 +271,16 @@ const HiringDashboard: React.FC = () => {
 
     setAnalyticsLoading(true);
     try {
-      // Fetch user's jobs
-      const userJobs = await apiService.getMyJobs();
+      // Fetch user's jobs and marketplace jobs for city market rates
+      const [userJobs, marketplaceRes] = await Promise.all([
+        apiService.getMyJobs(),
+        apiService.getJobs({ limit: 500 }).catch(() => ({ jobs: [] })),
+      ]);
+      const allMarketplaceJobs = Array.isArray((marketplaceRes as any)?.jobs)
+        ? (marketplaceRes as any).jobs
+        : Array.isArray(marketplaceRes)
+          ? marketplaceRes
+          : [];
 
       // Fetch applications for user's jobs
       const applicationsPromises = userJobs.map((job: any) =>
@@ -402,15 +411,10 @@ const HiringDashboard: React.FC = () => {
         0
       );
 
-      // Top locations with realistic Ethiopian market rates (ETB)
-      const locationStats = [
-        { location: "Addis Ababa", opportunities: Math.floor(Math.random() * 80) + 45, avgSalary: 55000 },
-        { location: "Dire Dawa", opportunities: Math.floor(Math.random() * 40) + 20, avgSalary: 38000 },
-        { location: "Hawassa", opportunities: Math.floor(Math.random() * 35) + 15, avgSalary: 34000 },
-        { location: "Bahir Dar", opportunities: Math.floor(Math.random() * 30) + 12, avgSalary: 32000 },
-        { location: "Mekelle", opportunities: Math.floor(Math.random() * 25) + 10, avgSalary: 31000 },
-        { location: "Gondar", opportunities: Math.floor(Math.random() * 20) + 8, avgSalary: 28000 },
-      ];
+      // Top locations computed from real marketplace jobs & Ethiopian city benchmarks (ETB)
+      const locationStats = computeCityLocationStats(
+        allMarketplaceJobs.length > 0 ? allMarketplaceJobs : userJobs
+      );
 
       setAnalyticsData({
         totalJobs,

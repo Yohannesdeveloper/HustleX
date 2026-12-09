@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { FileText, KeyRound, ArrowRight } from "lucide-react";
 import { useAppSelector } from "../store/hooks";
 import apiService from "../services/api";
+import AdminLayout from "../components/AdminLayout";
 
-const SECRET_ID = (import.meta as any).env?.VITE_BLOG_ADMIN_CODE || "BlogPost";
+const SECRET_ID = (import.meta as any).env?.VITE_BLOG_ADMIN_CODE || "BlogPost123";
 
 const BlogAdmin: React.FC = () => {
   const navigate = useNavigate();
@@ -96,54 +98,136 @@ const BlogAdmin: React.FC = () => {
 
   if (!hasAccess) {
     return (
-      <div className={darkMode ? "bg-black min-h-screen" : "bg-white min-h-screen"}>
-        <div className="max-w-md mx-auto pt-24 px-6">
-          <h1 className={darkMode ? "text-white text-2xl font-bold mb-6" : "text-black text-2xl font-bold mb-6"}>Blog Post</h1>
-          <form onSubmit={handleVerify} className="space-y-4">
-            <input
-              type="password"
-              value={idInput}
-              onChange={(e) => setIdInput(e.target.value)}
-              placeholder="Enter Admin Blog ID"
-              className={(darkMode ? "bg-black/70 text-white border-white/10" : "bg-white text-black border-black/10") + " w-full px-4 py-3 rounded-xl border"}
-            />
-            {error && <div className="text-red-500 text-sm">{error}</div>}
-            <button type="submit" className="w-full px-4 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 text-black font-semibold">Enter Admin Blog</button>
-          </form>
+      <AdminLayout
+        title="Blog Studio"
+        subtitle="Verify your Admin Blog ID to publish and manage articles"
+        icon={<FileText className="w-6 h-6" />}
+      >
+        <div className="max-w-md mx-auto pt-8">
+          <div
+            className={`rounded-2xl border p-6 sm:p-8 backdrop-blur-xl ${
+              darkMode
+                ? "bg-white/[0.03] border-cyan-500/25 shadow-[0_0_40px_rgba(6,182,212,0.08)]"
+                : "bg-white border-slate-200 shadow-sm"
+            }`}
+          >
+            <div className="flex items-center gap-3 mb-5">
+              <div
+                className={`p-2.5 rounded-xl border ${
+                  darkMode
+                    ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-400"
+                    : "bg-cyan-50 border-cyan-200 text-cyan-600"
+                }`}
+              >
+                <KeyRound className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className={`text-lg font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
+                  Admin Blog Verification
+                </h2>
+                <p className={`text-xs ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
+                  Enter your Admin Blog ID
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleVerify} className="space-y-4">
+              <input
+                type="password"
+                value={idInput}
+                onChange={(e) => setIdInput(e.target.value)}
+                placeholder="Enter Admin Blog ID"
+                autoFocus
+                className={`w-full px-4 py-3 rounded-xl border text-sm transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500/30 ${
+                  darkMode
+                    ? "bg-black/60 text-white border-cyan-500/30 placeholder-gray-500 focus:border-cyan-400"
+                    : "bg-slate-50 text-slate-900 border-slate-200 placeholder-slate-400 focus:border-cyan-500 focus:bg-white"
+                }`}
+              />
+              {error && (
+                <div className="text-xs font-semibold text-red-500 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-xl">
+                  {error}
+                </div>
+              )}
+              <button
+                type="submit"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-black font-bold text-sm transition-all shadow-lg shadow-cyan-500/20"
+              >
+                <span>Enter Admin Blog</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+          </div>
         </div>
-      </div>
+      </AdminLayout>
     );
   }
 
   return (
-    <div className={darkMode ? "bg-black min-h-screen" : "bg-white min-h-screen"}>
-      <main className="max-w-5xl mx-auto px-6 py-8">
-        <div className="mb-8 flex items-center justify-between">
-          <h1 className={darkMode ? "text-white text-2xl font-bold" : "text-black text-2xl font-bold"}>Blog Post</h1>
+    <AdminLayout
+      title="Blog Studio"
+      subtitle="Create and publish new articles on HustleX"
+      icon={<FileText className="w-6 h-6" />}
+    >
+      <main
+        className={`max-w-5xl mx-auto rounded-2xl border p-6 sm:p-8 backdrop-blur-xl ${
+          darkMode
+            ? "bg-white/[0.03] border-cyan-500/20"
+            : "bg-white border-slate-200 shadow-sm"
+        }`}
+      >
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+          <h2 className={`text-xl font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
+            New Blog Post
+          </h2>
           <div className="flex gap-2">
-            <button onClick={() => navigate("/blog?manage=true")} className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-black font-semibold">Manage Blogs</button>
-            <button onClick={() => navigate("/blog")} className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 text-black font-semibold">View Blog</button>
+            <button
+              type="button"
+              onClick={() => navigate("/blog?manage=true")}
+              className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
+                darkMode
+                  ? "bg-white/5 border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/15"
+                  : "bg-slate-100 border-slate-200 text-slate-800 hover:bg-cyan-50 hover:text-cyan-700"
+              }`}
+            >
+              Manage Blogs
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/blog")}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-black text-xs font-bold transition-all"
+            >
+              View Blog
+            </button>
           </div>
         </div>
 
         <form onSubmit={submit} className="space-y-6">
           <div>
-            <label className={darkMode ? "text-white/80 text-sm" : "text-black/70 text-sm"}>Title</label>
+            <label className={`block text-xs font-bold uppercase tracking-wider mb-2 ${darkMode ? "text-cyan-300" : "text-slate-700"}`}>Title</label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Enter title"
               required
-              className={(darkMode ? "bg-black/70 text-white border-white/10" : "bg-white text-black border-black/10") + " w-full px-4 py-3 rounded-xl border"}
+              className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30 ${
+                darkMode
+                  ? "bg-black/60 text-white border-cyan-500/30 placeholder-gray-500"
+                  : "bg-slate-50 text-slate-900 border-slate-200 placeholder-slate-400 focus:bg-white"
+              }`}
             />
           </div>
 
           <div>
-            <label className={darkMode ? "text-white/80 text-sm" : "text-black/70 text-sm"}>Category</label>
+            <label className={`block text-xs font-bold uppercase tracking-wider mb-2 ${darkMode ? "text-cyan-300" : "text-slate-700"}`}>Category</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className={(darkMode ? "bg-black/70 text-white border-white/10" : "bg-white text-black border-black/10") + " w-full px-4 py-3 rounded-xl border"}
+              className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30 ${
+                darkMode
+                  ? "bg-black/60 text-white border-cyan-500/30"
+                  : "bg-slate-50 text-slate-900 border-slate-200 focus:bg-white"
+              }`}
             >
               {[
                 "Technology",
@@ -408,39 +492,43 @@ const BlogAdmin: React.FC = () => {
           </div>
 
           <div>
-            <label className={darkMode ? "text-white/80 text-sm" : "text-black/70 text-sm"}>Featured Image</label>
-            <input type="file" accept="image/*" onChange={onImageChange} className="block" />
+            <label className={`block text-xs font-bold uppercase tracking-wider mb-2 ${darkMode ? "text-cyan-300" : "text-slate-700"}`}>Featured Image</label>
+            <input type="file" accept="image/*" onChange={onImageChange} className={`block text-sm ${darkMode ? "text-gray-300" : "text-slate-700"}`} />
             {imagePreview && (
-              <img src={imagePreview} alt="preview" className={`w-full max-h-72 object-contain rounded-xl mt-3 ${darkMode ? "bg-zinc-900" : "bg-gray-100"}`} />
+              <img src={imagePreview} alt="preview" className={`w-full max-h-72 object-contain rounded-xl mt-3 border ${darkMode ? "bg-black/50 border-cyan-500/20" : "bg-slate-100 border-slate-200"}`} />
             )}
           </div>
 
           <div>
-            <label className={darkMode ? "text-white/80 text-sm" : "text-black/70 text-sm"}>Content</label>
+            <label className={`block text-xs font-bold uppercase tracking-wider mb-2 ${darkMode ? "text-cyan-300" : "text-slate-700"}`}>Content</label>
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
               required
               rows={12}
               placeholder="Write your content..."
-              className={(darkMode ? "bg-black/70 text-white border-white/10" : "bg-white text-black border-black/10") + " w-full px-4 py-3 rounded-xl border"}
+              className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30 ${
+                darkMode
+                  ? "bg-black/60 text-white border-cyan-500/30 placeholder-gray-500"
+                  : "bg-slate-50 text-slate-900 border-slate-200 placeholder-slate-400 focus:bg-white"
+              }`}
             />
-            <div className={darkMode ? "text-white/60 text-sm mt-1" : "text-black/60 text-sm mt-1"}>{readTime}</div>
+            <div className={`text-xs mt-1.5 ${darkMode ? "text-gray-400" : "text-slate-500"}`}>{readTime}</div>
           </div>
 
-          {error && <div className="text-red-500 text-sm">{error}</div>}
-          {success && <div className="text-green-500 text-sm">{success}</div>}
+          {error && <div className="text-xs font-semibold text-red-500 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-xl">{error}</div>}
+          {success && <div className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl">{success}</div>}
 
           <button
             type="submit"
             disabled={loading}
-            className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 text-black font-semibold disabled:opacity-60"
+            className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-black font-bold text-sm transition-all shadow-lg shadow-cyan-500/20 disabled:opacity-60"
           >
             {loading ? "Publishing…" : "Publish"}
           </button>
         </form>
       </main>
-    </div>
+    </AdminLayout>
   );
 };
 

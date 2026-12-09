@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useAppSelector } from "../store/hooks";
 import { motion, AnimatePresence } from "framer-motion";
+import { SearchCheck, CheckCircle2, XCircle, ChevronDown, ChevronUp } from "lucide-react";
 import api from "../services/api";
 import { Job } from "../types";
+import AdminLayout from "../components/AdminLayout";
 
 const JobModeration: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
@@ -78,33 +80,47 @@ const JobModeration: React.FC = () => {
   };
 
   const label = (text?: string) => (
-    <span className="inline-block text-xs font-semibold uppercase tracking-wide opacity-70 mr-2">{text}</span>
+    <span className={`inline-block text-[11px] font-bold uppercase tracking-wider mr-2 ${darkMode ? "text-cyan-400" : "text-cyan-700"}`}>{text}</span>
   );
 
   return (
-    <div className={`min-h-screen ${darkMode ? "bg-black text-white" : "bg-white text-black"} p-6`}>
-      <h1 className="text-2xl font-bold mb-4">Job Moderation</h1>
-
+    <AdminLayout
+      title="Job Moderation"
+      subtitle="Review, approve, or decline pending job listings"
+      icon={<SearchCheck className="w-6 h-6" />}
+    >
       {success && (
-        <div className={`mb-4 rounded-lg px-4 py-3 text-sm ${darkMode ? "bg-green-800 text-green-200" : "bg-green-100 text-green-800"}`}>
+        <div className={`mb-5 rounded-xl border px-4 py-3 text-sm font-medium ${darkMode ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-300" : "bg-emerald-50 border-emerald-200 text-emerald-800"}`}>
           {success}
         </div>
       )}
 
       {loading ? (
-        <div>Loading...</div>
+        <div className={`rounded-2xl border p-12 text-center ${darkMode ? "bg-white/[0.03] border-cyan-500/20 text-gray-300" : "bg-white border-slate-200 text-slate-600 shadow-sm"}`}>
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-cyan-500 border-t-transparent mb-3" />
+          <p className="text-sm">Loading pending jobs...</p>
+        </div>
       ) : error ? (
-        <div className="text-red-500 mb-4">{error}</div>
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 px-4 py-3 text-sm font-medium mb-4">{error}</div>
       ) : jobs.length === 0 ? (
-        <div>No pending jobs</div>
+        <div className={`rounded-2xl border p-12 text-center ${darkMode ? "bg-white/[0.03] border-cyan-500/20 text-gray-400" : "bg-white border-slate-200 text-slate-500 shadow-sm"}`}>
+          No pending jobs to moderate.
+        </div>
       ) : (
         <div className="space-y-4">
           {jobs.map((job) => (
-            <motion.div key={job._id} className={`p-4 rounded-xl border ${darkMode ? "border-white/10" : "border-black/10"}`}>
-              <div className="flex justify-between items-start gap-4">
+            <motion.div
+              key={job._id}
+              className={`p-5 rounded-2xl border backdrop-blur-xl transition-all ${
+                darkMode
+                  ? "bg-white/[0.03] border-cyan-500/20 hover:border-cyan-400/40"
+                  : "bg-white border-slate-200 hover:border-cyan-300 shadow-sm"
+              }`}
+            >
+              <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                 <div className="min-w-0 flex-1">
-                  <h2 className="font-semibold text-lg truncate">{job.title}</h2>
-                  <div className="text-sm opacity-80 flex flex-wrap gap-x-3 gap-y-1 mt-1">
+                  <h2 className={`font-bold text-lg truncate ${darkMode ? "text-white" : "text-slate-900"}`}>{job.title}</h2>
+                  <div className={`text-xs sm:text-sm flex flex-wrap gap-x-3 gap-y-1 mt-1 ${darkMode ? "text-cyan-300/80" : "text-cyan-700"}`}>
                     <span>{job.category}</span>
                     {job.jobType && <span>• {job.jobType}</span>}
                     {job.workLocation && <span>• {job.workLocation}</span>}
@@ -112,15 +128,40 @@ const JobModeration: React.FC = () => {
                     <span>• Budget: {String(job.budget)}</span>
                   </div>
                   {job.description && (
-                    <p className={`text-sm mt-2 line-clamp-2 ${darkMode ? "text-white/70" : "text-black/70"}`}>
+                    <p className={`text-sm mt-2 line-clamp-2 ${darkMode ? "text-gray-400" : "text-slate-600"}`}>
                       {job.description.length > 150 ? `${job.description.substring(0, 150)}...` : job.description}
                     </p>
                   )}
                 </div>
-                <div className="flex gap-2 flex-shrink-0">
-                  <button onClick={() => toggleDetails(job._id)} className={`px-4 py-2 rounded-lg ${darkMode ? "bg-white/10" : "bg-black/10"}`}>{expanded[job._id] ? "Hide details" : "View details"}</button>
-                  <button onClick={() => approve(job._id)} className="px-4 py-2 rounded-lg bg-green-600 text-white">Approve</button>
-                  <button onClick={() => decline(job._id)} className="px-4 py-2 rounded-lg bg-red-600 text-white">Decline</button>
+                <div className="flex flex-wrap gap-2 flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => toggleDetails(job._id)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                      darkMode
+                        ? "bg-white/5 border-cyan-500/25 text-cyan-300 hover:bg-cyan-500/15"
+                        : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-cyan-50 hover:text-cyan-700"
+                    }`}
+                  >
+                    {expanded[job._id] ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    <span>{expanded[job._id] ? "Hide details" : "View details"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => approve(job._id)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/90 hover:bg-emerald-500 text-white transition-colors"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Approve</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => decline(job._id)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-500/90 hover:bg-red-500 text-white transition-colors"
+                  >
+                    <XCircle className="w-3.5 h-3.5" />
+                    <span>Decline</span>
+                  </button>
                 </div>
               </div>
 
@@ -306,7 +347,7 @@ const JobModeration: React.FC = () => {
 
                     <div className="mt-4">
                       <textarea
-                        className={`w-full p-2 rounded-lg border ${darkMode ? "bg-black/50 border-white/10" : "bg-white border-black/10"}`}
+                        className={`w-full p-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30 ${darkMode ? "bg-black/60 border-cyan-500/30 text-white placeholder-gray-500" : "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400"}`}
                         rows={2}
                         placeholder="Optional reason for decline"
                         value={reason[job._id] || ""}
@@ -320,7 +361,7 @@ const JobModeration: React.FC = () => {
           ))}
         </div>
       )}
-    </div>
+    </AdminLayout>
   );
 };
 

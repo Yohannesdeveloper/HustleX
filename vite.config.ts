@@ -29,7 +29,10 @@ export default defineConfig({
     exclude: []
   },
   resolve: {
-    dedupe: ['emoji-picker-react']
+    dedupe: ['emoji-picker-react'],
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
   },
   server: {
     port: 3000,

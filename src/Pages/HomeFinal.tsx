@@ -1,73 +1,93 @@
-import React, { useState, useEffect, useRef } from "react";
-import { useAppDispatch, useAppSelector } from "../store/hooks";
-
-import { setLanguage, type Language } from "../store/languageSlice";
+import React, { useState, useEffect } from "react";
+import { useAppSelector, useAuth } from "../store/hooks";
 import {
   motion,
   AnimatePresence,
+  MotionConfig,
 } from "framer-motion";
 import { useNavigate, Link } from "react-router-dom";
 import FloatingChatBot from "../components/FloatingChatBot";
 import HomeNavbar from "../components/HomeNavbar";
 import { useTranslation } from "../hooks/useTranslation";
-import { useAuth } from "../store/hooks";
 import { getActiveRole } from "../utils/activeRole";
 import { HomeSEO } from "../components/SEO";
+import { SpotlightCard } from "../components/ui/SpotlightCard";
+import { AnimatedCounter } from "../components/ui/AnimatedCounter";
+import { MagneticButton } from "../components/ui/MagneticButton";
+import { HeroSearchBar } from "../components/home/HeroSearchBar";
+import FoldText from "../components/FoldText";
 
-// Import image
+// Images
 import heroBackground from "../Images/Herobg.png";
 import avatar2 from "../Images/Freelancers/Samuel.png";
 import avatar3 from "../Images/Freelancers/messie.png";
 import avatar4 from "../Images/Teams/Dagi.jpg";
 import beuLogo from "../assets/logos/beu.png";
-// Functional icons
+
+// Crisp Lucide UI Icons
 import {
-  FaCode,
-  FaPenNib,
-  FaBullhorn,
-  FaMobileAlt,
-  FaRegEnvelope,
-  FaComments,
-  FaSuitcase,
-  FaUserTie,
-  FaGlobeAfrica,
-  FaSearch,
-  FaShieldAlt,
-  FaLayerGroup,
+  Search,
+  ArrowRight,
+  Zap,
+  CheckCircle2,
+  Star,
+  Users,
+  Briefcase,
+  TrendingUp,
+  Award,
+  HelpCircle,
+  ChevronDown,
+  ChevronUp,
+  Code2,
+  PenTool,
+  Megaphone,
+  Smartphone,
+  FileText,
+  Languages,
+  Building2,
+  UserCheck,
+  Globe2,
+  Layers,
+  Bot,
+  Video,
+  ShoppingCart,
+  Headphones,
+  HeartPulse,
+  Scale,
+  Compass,
+  Shield,
+  GraduationCap,
+  Camera,
+  Wallet,
+  FileCheck2,
+  MessageSquare,
+  Heart,
+  Rocket,
+  Quote,
+  Lock,
+} from "lucide-react";
+
+// Brand social icons
+import {
   FaFacebook,
   FaLinkedin,
   FaInstagram,
   FaYoutube,
   FaTelegramPlane,
-  FaRocket,
-  FaStar,
-  FaHeart,
-  FaAward,
-  FaRobot,
-  FaVideo,
-  FaShoppingCart,
-  FaHeadset,
-  FaHeartbeat,
-  FaBalanceScale,
-  FaBuilding,
-  FaChevronDown,
-  FaChevronUp,
-  FaQuestionCircle,
-  FaGraduationCap,
-  FaCamera,
 } from "react-icons/fa";
 import { FaXTwitter, FaTiktok } from "react-icons/fa6";
 
 const Home = () => {
   const navigate = useNavigate();
-  const dispatch = useAppDispatch();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
-  const language = useAppSelector((s) => s.language.language);
   const t = useTranslation();
   const { isAuthenticated, user } = useAuth();
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [isLoaded, setIsLoaded] = useState(false);
   const [openFaqIndices, setOpenFaqIndices] = useState<number[]>([0]);
+
+  useEffect(() => {
+    setIsLoaded(true);
+  }, []);
 
   const toggleFaq = (index: number) => {
     setOpenFaqIndices((prev) =>
@@ -96,14 +116,14 @@ const Home = () => {
     },
   ];
 
-  useEffect(() => {
-    setIsLoaded(true);
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePosition({ x: e.clientX, y: e.clientY });
-    };
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
-  }, []);
+  // Strict authentication guard for protected actions
+  const navigateWithAuth = (targetPath: string) => {
+    if (isAuthenticated && user) {
+      navigate(targetPath);
+    } else {
+      navigate(`/signup?redirect=${encodeURIComponent(targetPath)}`);
+    }
+  };
 
   const handleGetStarted = () => {
     if (isAuthenticated && user) {
@@ -119,26 +139,6 @@ const Home = () => {
       navigate("/signup?redirect=/job-listings");
     }
   };
-
-  const particles = Array.from({ length: 20 }, (_, i) => (
-    <motion.div
-      key={i}
-      className="absolute w-1 h-1 bg-gradient-to-r from-slate-400 to-slate-600 rounded-full opacity-30"
-      animate={{
-        x: [0, Math.random() * 50 - 25],
-        y: [0, Math.random() * 50 - 25],
-        scale: [0, 1, 0],
-      }}
-      transition={{
-        duration: Math.random() * 4 + 3,
-        delay: Math.random() * 3,
-      }}
-      style={{
-        left: `${Math.random() * 100}%`,
-        top: `${Math.random() * 100}%`,
-      }}
-    />
-  ));
 
   const logos: { src: string; alt: string }[] = [
     { src: "/logos/Airlines.png", alt: "Ethiopian Airlines" },
@@ -166,147 +166,383 @@ const Home = () => {
     { src: "/logos/ethiopian-insurance.png", alt: "Ethiopian Insurance Corporation" },
   ];
 
+  const categories = [
+    {
+      icon: Code2,
+      title: t.categories.development,
+      count: "1,200+",
+      accent: "from-cyan-500 to-blue-600",
+    },
+    {
+      icon: PenTool,
+      title: t.categories.design,
+      count: "800+",
+      accent: "from-sky-500 to-indigo-600",
+    },
+    {
+      icon: Megaphone,
+      title: t.categories.marketing,
+      count: "650+",
+      accent: "from-cyan-400 to-teal-600",
+    },
+    {
+      icon: Smartphone,
+      title: t.categories.mobile,
+      count: "450+",
+      accent: "from-emerald-500 to-cyan-600",
+    },
+    {
+      icon: FileText,
+      title: t.categories.writing,
+      count: "1,000+",
+      accent: "from-blue-500 to-cyan-500",
+    },
+    {
+      icon: Languages,
+      title: t.categories.translation,
+      count: "300+",
+      accent: "from-cyan-500 to-sky-600",
+    },
+    {
+      icon: Building2,
+      title: t.categories.business,
+      count: "900+",
+      accent: "from-slate-500 to-cyan-600",
+    },
+    {
+      icon: UserCheck,
+      title: t.categories.consulting,
+      count: "700+",
+      accent: "from-indigo-500 to-cyan-500",
+    },
+    {
+      icon: Globe2,
+      title: "Localization",
+      count: "250+",
+      accent: "from-teal-500 to-cyan-600",
+    },
+    {
+      icon: Layers,
+      title: t.categories.adminSupport,
+      count: "500+",
+      accent: "from-sky-500 to-blue-600",
+    },
+    {
+      icon: Bot,
+      title: t.categories.aiAndData,
+      count: "400+",
+      accent: "from-cyan-400 to-blue-600",
+    },
+    {
+      icon: Video,
+      title: t.categories.videoAndAudio,
+      count: "350+",
+      accent: "from-blue-500 to-indigo-600",
+    },
+    {
+      icon: ShoppingCart,
+      title: t.categories.ecommerce,
+      count: "900+",
+      accent: "from-cyan-500 to-emerald-500",
+    },
+    {
+      icon: Headphones,
+      title: t.categories.customerSupport,
+      count: "600+",
+      accent: "from-teal-500 to-emerald-600",
+    },
+    {
+      icon: HeartPulse,
+      title: t.categories.lifestyleAndHealth,
+      count: "200+",
+      accent: "from-cyan-500 to-sky-500",
+    },
+    {
+      icon: Scale,
+      title: t.categories.financeAndLegal,
+      count: "400+",
+      accent: "from-slate-600 to-blue-700",
+    },
+    {
+      icon: Compass,
+      title: t.categories.engineeringAndArch,
+      count: "300+",
+      accent: "from-sky-600 to-cyan-600",
+    },
+    {
+      icon: Shield,
+      title: "Cybersecurity & IT",
+      count: "250+",
+      accent: "from-cyan-600 to-slate-700",
+    },
+    {
+      icon: GraduationCap,
+      title: "Education & Tutoring",
+      count: "450+",
+      accent: "from-indigo-500 to-blue-600",
+    },
+    {
+      icon: Camera,
+      title: "Photography & Visuals",
+      count: "350+",
+      accent: "from-cyan-500 to-indigo-500",
+    },
+  ];
+
+  const popularChips = [
+    { query: "React & Next.js", label: t.hero.popularChips.reactNext },
+    { query: "UI/UX Design", label: t.hero.popularChips.uiUxDesign },
+    { query: "Mobile Apps", label: t.hero.popularChips.mobileApps },
+    { query: "AI & Data", label: t.hero.popularChips.aiData },
+    { query: "Video Editing", label: t.hero.popularChips.videoEditing },
+  ];
+
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <HomeSEO />
       <div
-        className={`relative overflow-hidden ${darkMode ? "bg-black" : "bg-white"
+        className={`relative min-h-screen overflow-x-hidden transition-colors duration-300 ${darkMode ? "bg-[#030712] text-white" : "bg-slate-50 text-slate-900"
           }`}
       >
-        {/* Background */}
-        {darkMode ? (
-          <div className="fixed inset-0 z-0 bg-black" />
-        ) : (
-          <div className="fixed inset-0 z-0 bg-white" />
-        )}
+        {/* Subtle Global Background Grid */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none fixed inset-0 z-0 ${darkMode
+            ? "bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:28px_28px] opacity-30"
+            : "bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px] opacity-45"
+            }`}
+        />
 
         <AnimatePresence>
           {isLoaded && (
             <>
               <HomeNavbar />
 
-              {/* Hero Section - top padding clears fixed header at 125%-150% zoom */}
-              <section className="min-h-screen flex flex-col items-center justify-center relative z-10 overflow-hidden pt-[52px] sm:pt-[56px]">
-                <motion.div
-                  className="w-full h-screen relative"
+              {/* ================= HERO SECTION ================= */}
+              <section
+                className="relative z-20 min-h-[92vh] flex items-center pt-24 pb-16 sm:pt-28 sm:pb-20 overflow-visible"
+              >
+
+                {/* Ambient Cyan & Sky Orbs */}
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -top-24 -left-24 h-[440px] w-[440px] rounded-full blur-[120px] ${darkMode ? "bg-cyan-500/15" : "bg-cyan-400/20"
+                    }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute bottom-0 right-0 h-[420px] w-[420px] rounded-full blur-[130px] ${darkMode ? "bg-sky-500/12" : "bg-sky-300/25"
+                    }`}
+                />
+
+                {/* Hero Background Artwork */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
                 >
-                  {/* Full Screen img */}
+                  {/* Locked hero artwork position — do not modify */}
                   <img
                     src={heroBackground}
-                    alt="Hero Background"
-                    className="absolute inset-0 w-full h-full object-contain z-0"
-                    style={{ objectPosition: '90% 75%', transform: 'translateY(5%)' }}
+                    alt=""
+                    className={`hidden md:block absolute inset-0 w-full h-full object-contain brightness-105 contrast-105 transition-opacity duration-500 ${
+                      darkMode ? "opacity-65 lg:opacity-75" : "opacity-95"
+                    }`}
+                    style={{ objectPosition: "100% 100%", transform: "translate(7%, 14%)" }}
                   />
-                  {/* Video Overlay for Text Readability*/}
-                  <div className="absolute inset-0 bg-black/3 z-20"></div>
-                  {/* Text Content */}
-                  <div className="relative z-30 px-4 sm:px-8 md:px-10 lg:px-16 xl:px-10 pt-16 sm:pt-20 md:pt-24 pb-7 sm:pb-12 md:pb-27">
-                    <motion.h1
-                      className={`text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-extrabold mb-6 sm:mb-8 md:mb-10 leading-tight max-w-4xl text-left ${darkMode ? "text-white" : "text-black"
-                        }`}
-                      initial={false}
-                      animate={{ opacity: 1, y: 0 }}
-                    >
-                      <span className="sr-only">HustleX (Hustle X) — Ethiopia's #1 Freelance Marketplace — </span>
-                      "{t.hero.title}
-                      <br />
-                      <span className="text-cyan-500">
-                        {t.hero.titleHighlight}
-                      </span>"
-                    </motion.h1>
-
-                    <motion.p
-                      className={`text-base sm:text-lg md:text-xl lg:text-2xl mb-8 sm:mb-10 md:mb-12 leading-relaxed max-w-3xl text-left ${darkMode ? "text-white/90" : "text-black/90"
-                        }`}
-                      initial={false}
-                      animate={{ opacity: 1, y: 0 }}
-                    >
-                      {t.hero.subtitle}
-                      <br className="hidden md:block" />
-                      <span
-                        className={`font-bold ${darkMode ? "text-white" : "text-black"
-                          }`}
-                      >
-                        {" "}{t.hero.subtitleHighlight}
-                      </span>
-                    </motion.p>
-
-                    <motion.div
-                      className="flex flex-col sm:flex-row gap-4 sm:gap-6"
-                      initial={false}
-                      animate={{ opacity: 1, y: 0 }}
-                    >
-                      <motion.button
-                        onClick={handleGetStarted}
-                        className="px-8 sm:px-10 md:px-12 lg:px-14 py-4 sm:py-5 md:py-6 rounded-full text-white font-bold text-base sm:text-lg md:text-xl shadow-2xl transition-all duration-300 relative overflow-hidden group bg-cyan-600 hover:bg-cyan-700 hover:shadow-cyan-500/30 w-full sm:w-auto"
-                        whileHover={{ scale: 1.05, y: -3 }}
-                        whileTap={{ scale: 0.95 }}
-                      >
-                        <span className="relative z-10 flex items-center justify-center gap-2 sm:gap-3">
-                          <FaRocket className="text-sm sm:text-base md:text-lg" />
-                          {t.hero.getStarted}
-                        </span>
-                        <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                      </motion.button>
-
-
-                    </motion.div>
-                  </div>
-                </motion.div>
-              </section>
-
-              {/* Company Logos Marquee */}
-              <motion.section
-                className={`${darkMode ? "bg-black/40" : "bg-white/70"
-                  } py-16 backdrop-blur-sm relative z-10 overflow-hidden`}
-              >
-                {/* Animated Background Elements */}
-                <div className="absolute inset-0 overflow-hidden">
-                  <motion.div
-                    className={`absolute w-[500px] h-[500px] ${darkMode ? "bg-cyan-500/8" : "bg-cyan-500/4"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, 80, -30, 0],
-                      y: [0, -60, 40, 0],
-                      scale: [1, 1.1, 0.9, 1],
-                    }}
-                    transition={{
-                      duration: 22,
-                      ease: "easeInOut",
-                    }}
-                    style={{ top: "20%", left: "15%" }}
-                  />
-                  <motion.div
-                    className={`absolute w-[350px] h-[350px] ${darkMode ? "bg-purple-500/6" : "bg-purple-500/3"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, -90, 60, 0],
-                      y: [0, 70, -30, 0],
-                      scale: [1, 0.8, 1.2, 1],
-                    }}
-                    transition={{
-                      duration: 28,
-                      ease: "easeInOut",
-                    }}
-                    style={{ bottom: "15%", right: "20%" }}
+                  <div
+                    className={`absolute inset-y-0 left-0 w-full lg:w-[42%] ${darkMode
+                      ? "bg-gradient-to-r from-[#030712]/80 via-[#030712]/40 to-transparent"
+                      : "hidden lg:block bg-gradient-to-r from-slate-50/70 via-slate-50/20 to-transparent"
+                      }`}
                   />
                 </div>
 
-                <div className="max-w-6xl mx-auto px-6 relative z-10">
-                  <motion.h2
-                    className="text-3xl md:text-4xl font-bold mb-12 text-center"
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8 }}
-                  >
-                    <FaAward className="inline mr-3 text-cyan-500" />
-                    <span className={darkMode ? "text-white" : "text-black"}>{t.companies.trustedBy} </span>
-                    <span className="text-cyan-500">{t.companies.companies}</span>
-                  </motion.h2>
+                <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+                    {/* Left Column: Kinetic Copy + Enhanced Search CTA */}
+                    <div className="lg:col-span-7 text-left">
+                      {/* Kinetic Headline */}
+                      <h1
+                        className={`text-4xl sm:text-5xl lg:text-6xl xl:text-[4.25rem] font-extrabold tracking-tight leading-[1.08] mb-6 ${darkMode ? "text-white" : "text-slate-900"
+                          }`}
+                      >
+                        <span className="sr-only">
+                          HustleX (Hustle X) — Ethiopia&apos;s #1 Freelance Marketplace —{" "}
+                        </span>
+                        <FoldText
+                          text={t.hero.title}
+                          splitBy="char"
+                          trigger="mount"
+                          duration={0.48}
+                          stagger={0.018}
+                          foldAngle={100}
+                          creaseShading={0.65}
+                          hoverRefold={true}
+                          refoldRadius={80}
+                          refoldAngle={30}
+                          fontSize="inherit"
+                          fontWeight="inherit"
+                          style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                        />{" "}
+                        <FoldText
+                          text={t.hero.titleHighlight}
+                          splitBy="char"
+                          trigger="mount"
+                          duration={0.48}
+                          stagger={0.018}
+                          foldAngle={100}
+                          creaseShading={0.65}
+                          hoverRefold={true}
+                          refoldRadius={80}
+                          refoldAngle={30}
+                          fontSize="inherit"
+                          fontWeight="inherit"
+                          className={darkMode ? "text-cyan-400" : "text-cyan-600"}
+                          style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                        />
+                      </h1>
+
+                      {/* Subtitle */}
+                      <motion.p
+                        initial={{ opacity: 0, y: 18 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.55, delay: 0.16 }}
+                        className={`text-base sm:text-lg lg:text-xl leading-relaxed max-w-2xl mb-8 ${darkMode ? "text-slate-300" : "text-slate-600"
+                          }`}
+                      >
+                        {t.hero.subtitle}{" "}
+                        <span
+                          className={`font-semibold ${darkMode ? "text-white" : "text-slate-900"
+                            }`}
+                        >
+                          {t.hero.subtitleHighlight}
+                        </span>
+                      </motion.p>
+
+                      {/* Enhanced Interactive Search Bar with Mode, Filters, Autocomplete & Auth Guards */}
+                      <motion.div
+                        initial={{ opacity: 0, y: 18 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.55, delay: 0.24 }}
+                      >
+                        <HeroSearchBar
+                          darkMode={darkMode}
+                          isAuthenticated={isAuthenticated}
+                          categories={categories.map((c) => ({
+                            title: c.title,
+                            count: c.count,
+                          }))}
+                          onNavigatePublic={(path) => navigate(path)}
+                          onNavigateAuth={navigateWithAuth}
+                        />
+                      </motion.div>
+
+                      {/* Primary & Auth-Gated Secondary CTAs */}
+                      <motion.div
+                        initial={{ opacity: 0, y: 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.55, delay: 0.35 }}
+                        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4"
+                      >
+                        <MagneticButton className="w-full sm:w-auto">
+                          <button
+                            type="button"
+                            onClick={handleGetStarted}
+                            className="w-full sm:w-auto cursor-pointer inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-cyan-500 via-cyan-600 to-sky-600 hover:from-cyan-400 hover:to-sky-500 px-8 py-4 text-base sm:text-lg font-bold text-white shadow-xl shadow-cyan-500/30 transition-all duration-200"
+                          >
+                            <Rocket className="w-5 h-5" />
+                            <span>{t.hero.getStarted}</span>
+                          </button>
+                        </MagneticButton>
+
+                        <MagneticButton className="w-full sm:w-auto">
+                          <button
+                            type="button"
+                            onClick={() => navigateWithAuth("/post-job")}
+                            className={`w-full sm:w-auto cursor-pointer inline-flex items-center justify-center gap-2 rounded-full border px-7 py-4 text-base font-semibold transition-all duration-200 ${darkMode
+                              ? "border-white/15 bg-white/5 text-white hover:border-cyan-400/50 hover:bg-cyan-500/10"
+                              : "border-slate-300 bg-white/90 text-slate-800 hover:border-cyan-500 hover:text-cyan-700 shadow-sm"
+                              }`}
+                          >
+                            <Briefcase className="w-4 h-4 text-cyan-500" />
+                            <span>{t.postJob?.postAJob || "Post a Job"}</span>
+                            {!isAuthenticated && (
+                              <Lock
+                                className="w-3.5 h-3.5 text-slate-400"
+                                aria-label="Sign in required"
+                              />
+                            )}
+                          </button>
+                        </MagneticButton>
+                      </motion.div>
+
+                      {/* Responsive Mobile Hero Artwork */}
+                      <div className="mt-8 md:hidden flex justify-center">
+                        <img
+                          src={heroBackground}
+                          alt="HustleX freelance marketplace illustration"
+                          className={`w-full max-w-sm h-auto object-contain brightness-105 contrast-105 ${
+                            darkMode ? "opacity-90" : "opacity-100"
+                          }`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* ================= TRUSTED COMPANIES MARQUEE ================= */}
+              <section
+                className={`relative z-10 py-12 sm:py-16 border-y ${darkMode
+                  ? "bg-slate-950/60 border-white/10"
+                  : "bg-white/80 border-slate-200/80"
+                  } backdrop-blur-md overflow-hidden`}
+              >
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <div className="flex items-center justify-center gap-2.5 mb-8 text-center">
+                    <Award className="w-5 h-5 text-cyan-500 shrink-0" />
+                    <h2 className="text-lg sm:text-2xl font-bold tracking-tight">
+                      <FoldText
+                        text={t.companies.trustedBy}
+                        splitBy="char"
+                        trigger="scroll"
+                        duration={0.45}
+                        stagger={0.016}
+                        foldAngle={100}
+                        creaseShading={0.65}
+                        hoverRefold={true}
+                        refoldRadius={80}
+                        refoldAngle={30}
+                        fontSize="inherit"
+                        fontWeight="inherit"
+                        className={darkMode ? "text-white" : "text-slate-900"}
+                        style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                      />{" "}
+                      <FoldText
+                        text={t.companies.companies}
+                        splitBy="char"
+                        trigger="scroll"
+                        duration={0.45}
+                        stagger={0.016}
+                        foldAngle={100}
+                        creaseShading={0.65}
+                        hoverRefold={true}
+                        refoldRadius={80}
+                        refoldAngle={30}
+                        fontSize="inherit"
+                        fontWeight="inherit"
+                        className="text-cyan-500"
+                        style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                      />
+                    </h2>
+                  </div>
 
                   <div className="overflow-hidden select-none [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-                    <div className="flex w-max company-marquee-track">
+                    <div className="flex w-max company-marquee-track hover:[animation-play-state:paused]">
                       {[0, 1].map((copy) => (
                         <div
                           key={`logo-track-${copy}`}
-                          className="flex shrink-0 items-center gap-16 pr-16"
+                          className="flex shrink-0 items-center gap-12 sm:gap-16 pr-12 sm:pr-16"
                           aria-hidden={copy === 1}
                         >
                           {logos.map((logo, i) => (
@@ -314,7 +550,7 @@ const Home = () => {
                               key={`logo-${copy}-${i}`}
                               src={logo.src}
                               alt={copy === 0 ? logo.alt : ""}
-                              className="h-14 md:h-16 w-auto max-w-[9rem] shrink-0 object-contain opacity-70 hover:opacity-100 transition-opacity duration-300"
+                              className="h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain opacity-70 hover:opacity-100 transition-opacity duration-200"
                             />
                           ))}
                         </div>
@@ -322,1002 +558,577 @@ const Home = () => {
                     </div>
                   </div>
                 </div>
-              </motion.section>
+              </section>
 
-              {/* How It Works Section */}
-              <motion.section
-                className={`py-16 sm:py-20 md:py-24 relative overflow-hidden ${darkMode ? "bg-gradient-to-br from-black via-gray-900 to-black" : "bg-gradient-to-br from-white via-gray-50 to-white"
+              {/* ================= HOW IT WORKS (CONNECTED BENTO STEPPER) ================= */}
+              <section
+                className={`relative z-10 py-20 sm:py-24 overflow-hidden ${darkMode ? "bg-[#030712]" : "bg-slate-50"
                   }`}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 1.2 }}
               >
-                {/* Animated Background Elements */}
-                <div className="absolute inset-0 overflow-hidden">
-                  <motion.div
-                    className={`absolute w-[600px] h-[600px] ${darkMode ? "bg-cyan-500/10" : "bg-cyan-500/5"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, 100, -50, 0],
-                      y: [0, -80, 60, 0],
-                      scale: [1, 1.2, 0.8, 1],
-                    }}
-                    transition={{
-                      duration: 20,
-                      ease: "easeInOut",
-                    }}
-                    style={{ top: "10%", left: "10%" }}
-                  />
-                  <motion.div
-                    className={`absolute w-[400px] h-[400px] ${darkMode ? "bg-purple-500/10" : "bg-purple-500/5"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, -120, 80, 0],
-                      y: [0, 100, -40, 0],
-                      scale: [1, 0.9, 1.3, 1],
-                    }}
-                    transition={{
-                      duration: 25,
-                      ease: "easeInOut",
-                    }}
-                    style={{ bottom: "10%", right: "10%" }}
-                  />
-                  <motion.div
-                    className={`absolute w-[300px] h-[300px] ${darkMode ? "bg-blue-500/15" : "bg-blue-500/8"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, 60, -80, 0],
-                      y: [0, -60, 80, 0],
-                      scale: [1, 1.4, 0.7, 1],
-                    }}
-                    transition={{
-                      duration: 18,
-                      ease: "easeInOut",
-                    }}
-                    style={{ top: "50%", left: "50%", transform: "translate(-50%, -50%)" }}
-                  />
-                </div>
-
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                  {/* Section Header */}
-                  <motion.div
-                    className="text-center mb-12 sm:mb-16"
-                    initial={{ y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8 }}
-                  >
-                    <motion.h2
-                      className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4 sm:mb-6 text-center"
-                      initial={{ scale: 0.85 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ duration: 1, delay: 0.2 }}
+                  <div className="text-center max-w-3xl mx-auto mb-14 sm:mb-16">
+                    <span
+                      className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-semibold uppercase tracking-wider mb-4 ${darkMode
+                        ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
+                        : "border-cyan-600/20 bg-cyan-50 text-cyan-700"
+                        }`}
                     >
-                      <span className={darkMode ? "text-white" : "text-black"}>{t.howItWorks.title.split(' ')[0]} </span>
-                      <span className="text-cyan-500">{t.howItWorks.title.split(' ').slice(1).join(' ')}</span>
-                    </motion.h2>
-                    <motion.p
-                      className={`text-lg sm:text-xl md:text-2xl mb-8 sm:mb-10 md:mb-12 ${darkMode ? "text-gray-300" : "text-gray-600"
-                        } max-w-4xl mx-auto leading-relaxed`}
-                      initial={{ y: 30 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.8, delay: 0.4 }}
+                      <Zap className="w-3.5 h-3.5" /> Simple Workflow
+                    </span>
+                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
+                      <FoldText
+                        text={t.howItWorks.title.split(" ")[0]}
+                        splitBy="char"
+                        trigger="scroll"
+                        duration={0.45}
+                        stagger={0.018}
+                        foldAngle={100}
+                        creaseShading={0.65}
+                        hoverRefold={true}
+                        refoldRadius={80}
+                        refoldAngle={30}
+                        fontSize="inherit"
+                        fontWeight="inherit"
+                        className={darkMode ? "text-white" : "text-slate-900"}
+                        style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                      />{" "}
+                      <FoldText
+                        text={t.howItWorks.title.split(" ").slice(1).join(" ")}
+                        splitBy="char"
+                        trigger="scroll"
+                        duration={0.45}
+                        stagger={0.018}
+                        foldAngle={100}
+                        creaseShading={0.65}
+                        hoverRefold={true}
+                        refoldRadius={80}
+                        refoldAngle={30}
+                        fontSize="inherit"
+                        fontWeight="inherit"
+                        className="text-cyan-500"
+                        style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                      />
+                    </h2>
+                    <p
+                      className={`text-base sm:text-lg leading-relaxed ${darkMode ? "text-slate-300" : "text-slate-600"
+                        }`}
                     >
                       {t.howItWorks.subtitle.split(t.howItWorks.videoSubtitle)[0]}
-                      <span className="font-bold bg-gradient-to-r from-cyan-400 to-purple-600 bg-clip-text text-transparent">
+                      <span className="font-bold bg-gradient-to-r from-cyan-500 to-sky-600 bg-clip-text text-transparent">
                         {t.howItWorks.videoSubtitle}
                       </span>
                       {t.howItWorks.subtitle.split(t.howItWorks.videoSubtitle)[1]}
-                    </motion.p>
-                  </motion.div>
+                    </p>
+                  </div>
 
-                  {/* Step-by-Step Process */}
-                  <motion.div
-                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8"
-                    initial={{ y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8, delay: 0.8 }}
-                  >
-                    {[
-                      {
-                        step: "01",
-                        title: t.howItWorks.steps.step1.title,
-                        description: t.howItWorks.steps.step1.desc,
-                        icon: "🔍",
-                        color: "from-cyan-400 to-cyan-600",
-                        delay: 0.2
-                      },
-                      {
-                        step: "02",
-                        title: t.howItWorks.steps.step2.title,
-                        description: t.howItWorks.steps.step2.desc,
-                        icon: "📝",
-                        color: "from-cyan-400 to-cyan-600",
-                        delay: 0.4
-                      },
-                      {
-                        step: "03",
-                        title: t.howItWorks.steps.step3.title,
-                        description: t.howItWorks.steps.step3.desc,
-                        icon: "💬",
-                        color: "from-cyan-400 to-cyan-600",
-                        delay: 0.6
-                      },
-                      {
-                        step: "04",
-                        title: t.howItWorks.steps.step4.title,
-                        description: t.howItWorks.steps.step4.desc,
-                        icon: "💰",
-                        color: "from-cyan-400 to-cyan-600",
-                        delay: 0.8
-                      }
-                    ].map((item, idx) => (
-                      <motion.div
-                        key={idx}
-                        className={`relative p-6 sm:p-8 rounded-2xl ${darkMode
-                          ? "bg-black/60 border-white/10"
-                          : "bg-white/80 border-black/10"
-                          } border backdrop-blur-xl shadow-xl hover:shadow-2xl transition-all duration-300 group`}
-                        initial={{ y: 30, scale: 0.9 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        whileHover={{
-                          y: -10,
-                          scale: 1.05,
-                          boxShadow: "0 25px 50px rgba(0, 0, 0, 0.25)"
-                        }}
-                        transition={{
-                          duration: 0.6,
-                          delay: item.delay,
-                          type: "spring",
-                          stiffness: 200
-                        }}
+                  {/* Connected Stepper */}
+                  <div className="relative">
+                    <div
+                      aria-hidden="true"
+                      className={`hidden lg:block absolute top-12 left-[12%] right-[12%] h-px ${darkMode
+                        ? "bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent"
+                        : "bg-gradient-to-r from-transparent via-cyan-500/35 to-transparent"
+                        }`}
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                      {[
+                        {
+                          step: "01",
+                          title: t.howItWorks.steps.step1.title,
+                          description: t.howItWorks.steps.step1.desc,
+                          Icon: Search,
+                        },
+                        {
+                          step: "02",
+                          title: t.howItWorks.steps.step2.title,
+                          description: t.howItWorks.steps.step2.desc,
+                          Icon: FileCheck2,
+                        },
+                        {
+                          step: "03",
+                          title: t.howItWorks.steps.step3.title,
+                          description: t.howItWorks.steps.step3.desc,
+                          Icon: MessageSquare,
+                        },
+                        {
+                          step: "04",
+                          title: t.howItWorks.steps.step4.title,
+                          description: t.howItWorks.steps.step4.desc,
+                          Icon: Wallet,
+                        },
+                      ].map((item, idx) => {
+                        const StepIcon = item.Icon;
+                        return (
+                          <motion.div
+                            key={item.step}
+                            initial={{ opacity: 0, y: 20 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true, amount: 0.2 }}
+                            transition={{ duration: 0.45, delay: idx * 0.08 }}
+                          >
+                            <SpotlightCard darkMode={darkMode} className="p-6 sm:p-7 h-full">
+                              <div className="flex items-center justify-between mb-6">
+                                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-lg shadow-cyan-500/25">
+                                  <StepIcon className="w-5 h-5" />
+                                </div>
+                                <span
+                                  className={`font-mono text-sm font-bold px-3 py-1 rounded-full border ${darkMode
+                                    ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
+                                    : "border-cyan-500/25 bg-cyan-50 text-cyan-700"
+                                    }`}
+                                >
+                                  Step {item.step}
+                                </span>
+                              </div>
+                              <h3
+                                className={`text-lg sm:text-xl font-bold mb-2.5 ${darkMode ? "text-white" : "text-slate-900"
+                                  }`}
+                              >
+                                {item.title}
+                              </h3>
+                              <p
+                                className={`text-sm leading-relaxed ${darkMode ? "text-slate-300" : "text-slate-600"
+                                  }`}
+                              >
+                                {item.description}
+                              </p>
+                            </SpotlightCard>
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Section CTA */}
+                  <div className="text-center mt-12">
+                    <MagneticButton>
+                      <button
+                        type="button"
+                        onClick={handleGetStarted}
+                        className="cursor-pointer inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 px-8 py-4 text-base sm:text-lg font-bold text-white shadow-xl shadow-cyan-500/25 transition-all duration-200"
                       >
-                        {/* Step Number */}
-                        <motion.div
-                          className={`absolute -top-4 -left-4 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-r ${item.color} flex items-center justify-center text-white font-bold text-lg sm:text-xl shadow-lg`}
-                          whileHover={{ rotate: 360 }}
-                          transition={{ duration: 0.6 }}
-                        >
-                          {item.step}
-                        </motion.div>
-
-                        {/* Icon */}
-                        <motion.div
-                          className="text-4xl sm:text-5xl mb-4 text-cyan-500"
-                          animate={{
-                            rotate: [0, 10, -10, 0],
-                            scale: [1, 1.1, 1]
-                          }}
-                          transition={{
-                            duration: 3,
-                            ease: "easeInOut",
-                            delay: idx * 0.5
-                          }}
-                        >
-                          {item.icon}
-                        </motion.div>
-
-                        {/* Content */}
-                        <motion.h3
-                          className={`text-lg sm:text-xl font-bold mb-3 ${darkMode ? "text-white" : "text-black"
-                            }`}
-                          initial={false}
-                          animate={{ opacity: 1 }}
-                          transition={{ duration: 0.6, delay: item.delay + 0.2 }}
-                        >
-                          {item.title}
-                        </motion.h3>
-
-                        <motion.p
-                          className={`text-sm sm:text-base leading-relaxed ${darkMode ? "text-gray-300" : "text-gray-600"
-                            }`}
-                          initial={false}
-                          animate={{ opacity: 1 }}
-                          transition={{ duration: 0.6, delay: item.delay + 0.4 }}
-                        >
-                          {item.description}
-                        </motion.p>
-
-                        {/* Animated Border */}
-                        <motion.div
-                          className={`absolute inset-0 rounded-2xl bg-gradient-to-r ${item.color} opacity-0 group-hover:opacity-20 transition-opacity duration-300`}
-                          initial={{ opacity: 0 }}
-                          whileHover={{ opacity: 0.2 }}
-                        />
-                      </motion.div>
-                    ))}
-                  </motion.div>
-
-                  {/* Call to Action */}
-                  <motion.div
-                    className="text-center mt-12 sm:mt-16"
-                    initial={{ y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8, delay: 1.2 }}
-                  >
-                    <motion.button
-                      onClick={handleGetStarted}
-                      className={`px-8 sm:px-12 py-4 sm:py-6 bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-600 text-white font-bold text-lg sm:text-xl rounded-full shadow-2xl hover:shadow-cyan-500/50 transition-all duration-300 relative overflow-hidden group`}
-                      whileHover={{
-                        scale: 1.05,
-                        boxShadow: "0 0 40px rgba(34, 211, 238, 0.5)"
-                      }}
-                      whileTap={{ scale: 0.95 }}
-                    >
-                      <span className="relative z-10 flex items-center gap-3">
-                        <motion.span
-                          animate={{ rotate: [0, 20, -20, 0] }}
-                          transition={{ duration: 2 }}
-                        >
-
-                        </motion.span>
-                        {t.hero.getStarted}
-                        <motion.span
-                          animate={{ x: [0, 5, 0] }}
-                          transition={{ duration: 1.5 }}
-                        >
-                          →
-                        </motion.span>
-                      </span>
-                      <div className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    </motion.button>
-
-                    <motion.p
-                      className={`mt-6 text-sm sm:text-lg text-white/90`}
-                      initial={false}
-                      animate={{ opacity: 1 }}
-                      transition={{ duration: 0.8, delay: 1.4 }}
+                        <span>{t.hero.getStarted}</span>
+                        <ArrowRight className="w-5 h-5" />
+                      </button>
+                    </MagneticButton>
+                    <p
+                      className={`mt-4 text-sm sm:text-base ${darkMode ? "text-slate-400" : "text-slate-600"
+                        }`}
                     >
                       {t.testimonials.subtitle}
-                    </motion.p>
-                  </motion.div>
+                    </p>
+                  </div>
                 </div>
-              </motion.section>
+              </section>
 
-              {/* Stats Section */}
-              <motion.section
-                className={`py-16 sm:py-20 md:py-24 ${darkMode ? "bg-black" : "bg-white"
-                  } relative z-10 overflow-hidden`}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 1 }}
+              {/* ================= LIVE IMPACT STATS ================= */}
+              <section
+                className={`relative z-10 py-16 sm:py-20 border-y ${darkMode
+                  ? "bg-slate-950/70 border-white/10"
+                  : "bg-white border-slate-200/80"
+                  }`}
               >
-                {/* Animated Background Elements */}
-                <div className="absolute inset-0 overflow-hidden">
-                  <motion.div
-                    className={`absolute w-[450px] h-[450px] ${darkMode ? "bg-cyan-500/6" : "bg-cyan-500/3"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, 70, -40, 0],
-                      y: [0, -50, 30, 0],
-                      scale: [1, 1.15, 0.85, 1],
-                    }}
-                    transition={{
-                      duration: 24,
-                      ease: "easeInOut",
-                    }}
-                    style={{ top: "25%", left: "10%" }}
-                  />
-                  <motion.div
-                    className={`absolute w-[320px] h-[320px] ${darkMode ? "bg-purple-500/5" : "bg-purple-500/2"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, -80, 50, 0],
-                      y: [0, 60, -25, 0],
-                      scale: [1, 0.9, 1.1, 1],
-                    }}
-                    transition={{
-                      duration: 30,
-                      ease: "easeInOut",
-                    }}
-                    style={{ bottom: "20%", right: "15%" }}
-                  />
-                  <motion.div
-                    className={`absolute w-[280px] h-[280px] ${darkMode ? "bg-blue-500/8" : "bg-blue-500/4"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, 45, -65, 0],
-                      y: [0, -35, 55, 0],
-                      scale: [1, 1.25, 0.75, 1],
-                    }}
-                    transition={{
-                      duration: 26,
-                      ease: "easeInOut",
-                    }}
-                    style={{ top: "60%", left: "60%" }}
-                  />
-                </div>
-
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 md:gap-8">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                     {[
                       {
                         number: "500+",
                         label: t.categories.eliteFreelancers,
-                        color: "from-cyan-400 to-cyan-600",
+                        Icon: Users,
                       },
                       {
                         number: "150+",
                         label: t.stats.happyClients,
-                        color: "from-cyan-400 to-cyan-600",
+                        Icon: Briefcase,
                       },
                       {
                         number: "350+",
                         label: t.stats.successProjects,
-                        color: "from-cyan-400 to-cyan-600",
+                        Icon: CheckCircle2,
                       },
                       {
                         number: "94%",
                         label: t.stats.successRate,
-                        color: "from-cyan-400 to-cyan-600",
+                        Icon: TrendingUp,
                       },
-                    ].map((stat, i) => (
-                      <motion.div
-                        key={i}
-                        className={`p-4 sm:p-6 md:p-8 rounded-xl sm:rounded-2xl text-center ${darkMode
-                          ? "bg-black border-white/10"
-                          : "bg-white border-black/10"
-                          } border shadow-xl md:shadow-2xl relative overflow-hidden group cursor-pointer`}
-                        initial={{ y: 30, scale: 0.85 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        whileHover={{
-                          scale: 1.05,
-                          y: -10,
-                          boxShadow: "0 20px 40px rgba(0, 0, 0, 0.4)",
-                        }}
-                        transition={{
-                          delay: i * 0.2,
-                          duration: 0.8,
-                          type: "spring",
-                        }}
-                      >
-                        <motion.div
-                          className={`text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-2 sm:mb-3 bg-gradient-to-r ${stat.color} bg-clip-text text-transparent`}
-                          initial={{ scale: 0.85 }}
-                          animate={{ scale: 1 }}
-                          transition={{
-                            delay: i * 0.2 + 0.3,
-                            type: "spring",
-                            stiffness: 200,
-                          }}
+                    ].map((stat, idx) => {
+                      const StatIcon = stat.Icon;
+                      return (
+                        <SpotlightCard
+                          key={idx}
+                          darkMode={darkMode}
+                          className="p-5 sm:p-7 text-center"
                         >
-                          {stat.number}
-                        </motion.div>
-                        <p
-                          className={`text-sm sm:text-base md:text-lg font-semibold ${darkMode ? "text-white/90" : "text-black/90"
-                            }`}
-                        >
-                          {stat.label}
-                        </p>
-                      </motion.div>
-                    ))}
+                          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-500">
+                            <StatIcon className="w-5 h-5" />
+                          </div>
+                          <div className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-400 to-sky-500 bg-clip-text text-transparent mb-1.5">
+                            <AnimatedCounter value={stat.number} />
+                          </div>
+                          <p
+                            className={`text-xs sm:text-sm md:text-base font-semibold ${darkMode ? "text-slate-300" : "text-slate-600"
+                              }`}
+                          >
+                            {stat.label}
+                          </p>
+                        </SpotlightCard>
+                      );
+                    })}
                   </div>
                 </div>
-              </motion.section>
+              </section>
 
-              {/* Categories Section */}
-              <motion.section
-                className={`py-16 sm:py-20 md:py-24 ${darkMode ? "bg-black" : "bg-white"
-                  } relative z-10 overflow-hidden`}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 1 }}
+              {/* ================= POPULAR CATEGORIES ================= */}
+              <section
+                className={`relative z-10 py-20 sm:py-24 ${darkMode ? "bg-[#030712]" : "bg-slate-50"
+                  }`}
               >
-                {/* Animated Background Elements */}
-                <div className="absolute inset-0 overflow-hidden">
-                  <motion.div
-                    className={`absolute w-[480px] h-[480px] ${darkMode ? "bg-cyan-500/5" : "bg-cyan-500/2"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, 90, -50, 0],
-                      y: [0, -70, 40, 0],
-                      scale: [1, 1.2, 0.8, 1],
-                    }}
-                    transition={{
-                      duration: 25,
-                      ease: "easeInOut",
-                    }}
-                    style={{ top: "15%", left: "8%" }}
-                  />
-                  <motion.div
-                    className={`absolute w-[360px] h-[360px] ${darkMode ? "bg-purple-500/4" : "bg-purple-500/2"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, -100, 70, 0],
-                      y: [0, 80, -35, 0],
-                      scale: [1, 0.85, 1.15, 1],
-                    }}
-                    transition={{
-                      duration: 32,
-                      ease: "easeInOut",
-                    }}
-                    style={{ bottom: "10%", right: "12%" }}
-                  />
-                  <motion.div
-                    className={`absolute w-[300px] h-[300px] ${darkMode ? "bg-blue-500/6" : "bg-blue-500/3"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, 55, -75, 0],
-                      y: [0, -45, 65, 0],
-                      scale: [1, 1.3, 0.7, 1],
-                    }}
-                    transition={{
-                      duration: 27,
-                      ease: "easeInOut",
-                    }}
-                    style={{ top: "55%", left: "65%" }}
-                  />
-                </div>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-14">
+                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
+                      <FoldText
+                        text={`${t.categories.popularCategories.split(" ")[0]} ${t.categories.popularCategories.split(" ")[1]}`}
+                        splitBy="char"
+                        trigger="scroll"
+                        duration={0.45}
+                        stagger={0.018}
+                        foldAngle={100}
+                        creaseShading={0.65}
+                        hoverRefold={true}
+                        refoldRadius={80}
+                        refoldAngle={30}
+                        fontSize="inherit"
+                        fontWeight="inherit"
+                        className={darkMode ? "text-white" : "text-slate-900"}
+                        style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                      />{" "}
+                      <FoldText
+                        text={t.categories.popularCategories.split(" ").slice(2).join(" ")}
+                        splitBy="char"
+                        trigger="scroll"
+                        duration={0.45}
+                        stagger={0.018}
+                        foldAngle={100}
+                        creaseShading={0.65}
+                        hoverRefold={true}
+                        refoldRadius={80}
+                        refoldAngle={30}
+                        fontSize="inherit"
+                        fontWeight="inherit"
+                        className="text-cyan-500"
+                        style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                      />
+                    </h2>
+                    <p
+                      className={`text-sm sm:text-base ${darkMode ? "text-slate-400" : "text-slate-600"
+                        }`}
+                    >
+                      Click any category to explore active opportunities and vetted specialists.
+                    </p>
+                  </div>
 
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                  <motion.h2
-                    className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-8 sm:mb-12 md:mb-16 text-center"
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8 }}
-                  >
-                    <span className={darkMode ? "text-white" : "text-black"}>{t.categories.popularCategories.split(' ')[0]} {t.categories.popularCategories.split(' ')[1]} </span>
-                    <span className="text-cyan-500">{t.categories.popularCategories.split(' ').slice(2).join(' ')}</span>
-                  </motion.h2>
-
-                  <div className="grid gap-4 sm:gap-6 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5">
-                    {[
-                      {
-                        icon: (
-                          <FaCode
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.development,
-                        count: "1,200+",
-                        color: "from-blue-500 to-indigo-600",
-                      },
-                      {
-                        icon: (
-                          <FaPenNib
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.design,
-                        count: "800+",
-                        color: "from-purple-500 to-pink-600",
-                      },
-                      {
-                        icon: (
-                          <FaBullhorn
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.marketing,
-                        count: "650+",
-                        color: "from-red-500 to-orange-600",
-                      },
-                      {
-                        icon: (
-                          <FaMobileAlt
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.mobile,
-                        count: "450+",
-                        color: "from-green-500 to-teal-600",
-                      },
-                      {
-                        icon: (
-                          <FaRegEnvelope
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.writing,
-                        count: "1,000+",
-                        color: "from-yellow-500 to-amber-600",
-                      },
-                      {
-                        icon: (
-                          <FaComments
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.translation,
-                        count: "300+",
-                        color: "from-cyan-500 to-blue-600",
-                      },
-                      {
-                        icon: (
-                          <FaSuitcase
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.business,
-                        count: "900+",
-                        color: "from-gray-500 to-slate-600",
-                      },
-                      {
-                        icon: (
-                          <FaUserTie
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.consulting,
-                        count: "700+",
-                        color: "from-indigo-500 to-purple-600",
-                      },
-                      {
-                        icon: (
-                          <FaGlobeAfrica
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: "Localization",
-                        count: "250+",
-                        color: "from-teal-500 to-cyan-600",
-                      },
-                      {
-                        icon: (
-                          <FaLayerGroup
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.adminSupport,
-                        count: "500+",
-                        color: "from-orange-500 to-red-600",
-                      },
-                      {
-                        icon: (
-                          <FaRobot
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.aiAndData,
-                        count: "400+",
-                        color: "from-blue-600 to-cyan-400",
-                      },
-                      {
-                        icon: (
-                          <FaVideo
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.videoAndAudio,
-                        count: "350+",
-                        color: "from-red-600 to-pink-500",
-                      },
-                      {
-                        icon: (
-                          <FaShoppingCart
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.ecommerce,
-                        count: "900+",
-                        color: "from-orange-600 to-yellow-500",
-                      },
-                      {
-                        icon: (
-                          <FaHeadset
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.customerSupport,
-                        count: "600+",
-                        color: "from-teal-600 to-green-500",
-                      },
-                      {
-                        icon: (
-                          <FaHeartbeat
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.lifestyleAndHealth,
-                        count: "200+",
-                        color: "from-pink-600 to-rose-400",
-                      },
-                      {
-                        icon: (
-                          <FaBalanceScale
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.financeAndLegal,
-                        count: "400+",
-                        color: "from-slate-700 to-blue-900",
-                      },
-                      {
-                        icon: (
-                          <FaBuilding
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: t.categories.engineeringAndArch,
-                        count: "300+",
-                        color: "from-amber-700 to-orange-800",
-                      },
-                      {
-                        icon: (
-                          <FaShieldAlt
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: "Cybersecurity & IT",
-                        count: "250+",
-                        color: "from-cyan-700 to-slate-800",
-                      },
-                      {
-                        icon: (
-                          <FaGraduationCap
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: "Education & Tutoring",
-                        count: "450+",
-                        color: "from-indigo-600 to-blue-800",
-                      },
-                      {
-                        icon: (
-                          <FaCamera
-                            className={`text-2xl sm:text-3xl ${darkMode ? "text-white" : "text-black"
-                              }`}
-                          />
-                        ),
-                        title: "Photography & Visuals",
-                        count: "350+",
-                        color: "from-rose-600 to-purple-800",
-                      },
-                    ].map((category, idx) => (
-                      <motion.div
-                        key={idx}
-                        className={`p-4 sm:p-6 rounded-xl sm:rounded-2xl ${darkMode
-                          ? "bg-black border-white/10 hover:bg-white/5"
-                          : "bg-white border-black/10 hover:bg-white"
-                          } border cursor-pointer transition-all duration-300 relative overflow-hidden group`}
-                        initial={{ y: 30, scale: 0.85 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        whileHover={{
-                          y: -10,
-                          scale: 1.05,
-                          boxShadow: "0 20px 40px rgba(0, 0, 0, 0.3)",
-                        }}
-                        transition={{
-                          delay: idx * 0.1,
-                          duration: 0.6,
-                          type: "spring",
-                        }}
-                      >
-                        <motion.div
-                          className={`mb-3 sm:mb-4 text-2xl sm:text-3xl text-cyan-500`}
-                          whileHover={{ scale: 1.3 }}
-                          transition={{ duration: 0.3 }}
+                  <div className="grid gap-4 sm:gap-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                    {categories.map((category, idx) => {
+                      const CatIcon = category.icon;
+                      return (
+                        <SpotlightCard
+                          key={idx}
+                          darkMode={darkMode}
+                          onClick={() =>
+                            navigate(
+                              `/job-listings?search=${encodeURIComponent(category.title)}`
+                            )
+                          }
+                          className="p-5 flex flex-col justify-between"
                         >
-                          {category.icon}
-                        </motion.div>
-                        <h4
-                          className={`font-bold text-sm sm:text-base md:text-lg mb-1 sm:mb-2 ${darkMode ? "text-white/90" : "text-black/90"
-                            }`}
-                        >
-                          {category.title}
-                        </h4>
-                        <p
-                          className={`text-xs sm:text-sm font-semibold bg-gradient-to-r ${category.color} bg-clip-text text-transparent`}
-                        >
-                          {category.count} {t.categories.freelancers}
-                        </p>
-                      </motion.div>
-                    ))}
+                          <div>
+                            <div
+                              className={`mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors duration-200 ${darkMode
+                                ? "bg-cyan-500/10 text-cyan-400 group-hover:bg-cyan-500 group-hover:text-white"
+                                : "bg-cyan-50 text-cyan-600 group-hover:bg-cyan-600 group-hover:text-white"
+                                }`}
+                            >
+                              <CatIcon className="w-5 h-5" />
+                            </div>
+                            <h3
+                              className={`font-bold text-sm sm:text-base mb-1.5 leading-snug ${darkMode ? "text-white" : "text-slate-900"
+                                }`}
+                            >
+                              {category.title}
+                            </h3>
+                          </div>
+                          <p
+                            className={`text-xs sm:text-sm font-semibold bg-gradient-to-r ${category.accent} bg-clip-text text-transparent`}
+                          >
+                            {category.count} {t.categories.freelancers}
+                          </p>
+                        </SpotlightCard>
+                      );
+                    })}
                   </div>
                 </div>
-              </motion.section>
+              </section>
 
-              {/* Featured Freelancers */}
-              <motion.section
-                className={`py-16 sm:py-20 md:py-24 ${darkMode ? "bg-black" : "bg-white"
-                  } relative z-10 overflow-hidden`}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 1 }}
+              {/* ================= ELITE FREELANCERS (AUTH-GATED HIRING) ================= */}
+              <section
+                className={`relative z-10 py-20 sm:py-24 border-y ${darkMode
+                  ? "bg-slate-950/60 border-white/10"
+                  : "bg-white border-slate-200/80"
+                  }`}
               >
-                {/* Animated Background Elements */}
-                <div className="absolute inset-0 overflow-hidden">
-                  <motion.div
-                    className={`absolute w-[420px] h-[420px] ${darkMode ? "bg-cyan-500/4" : "bg-cyan-500/2"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, 75, -45, 0],
-                      y: [0, -55, 35, 0],
-                      scale: [1, 1.18, 0.82, 1],
-                    }}
-                    transition={{
-                      duration: 23,
-                      ease: "easeInOut",
-                    }}
-                    style={{ top: "18%", left: "12%" }}
-                  />
-                  <motion.div
-                    className={`absolute w-[340px] h-[340px] ${darkMode ? "bg-purple-500/3" : "bg-purple-500/1.5"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, -85, 55, 0],
-                      y: [0, 65, -40, 0],
-                      scale: [1, 0.88, 1.12, 1],
-                    }}
-                    transition={{
-                      duration: 29,
-                      ease: "easeInOut",
-                    }}
-                    style={{ bottom: "12%", right: "18%" }}
-                  />
-                  <motion.div
-                    className={`absolute w-[260px] h-[260px] ${darkMode ? "bg-blue-500/5" : "bg-blue-500/2.5"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, 50, -70, 0],
-                      y: [0, -40, 60, 0],
-                      scale: [1, 1.28, 0.72, 1],
-                    }}
-                    transition={{
-                      duration: 31,
-                      ease: "easeInOut",
-                    }}
-                    style={{ top: "50%", left: "70%" }}
-                  />
-                </div>
-
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                  <motion.h2
-                    className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-8 sm:mb-12 md:mb-16 text-center"
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8 }}
-                  >
-                    <span className={darkMode ? "text-white" : "text-black"}>{t.categories.eliteFreelancers.split(' ')[0]} </span>
-                    <span className="text-cyan-500">{t.categories.eliteFreelancers.split(' ').slice(1).join(' ')}</span>
-                  </motion.h2>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-14">
+                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
+                      <FoldText
+                        text={t.categories.eliteFreelancers.split(" ")[0]}
+                        splitBy="char"
+                        trigger="scroll"
+                        duration={0.45}
+                        stagger={0.018}
+                        foldAngle={100}
+                        creaseShading={0.65}
+                        hoverRefold={true}
+                        refoldRadius={80}
+                        refoldAngle={30}
+                        fontSize="inherit"
+                        fontWeight="inherit"
+                        className={darkMode ? "text-white" : "text-slate-900"}
+                        style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                      />{" "}
+                      <FoldText
+                        text={t.categories.eliteFreelancers.split(" ").slice(1).join(" ")}
+                        splitBy="char"
+                        trigger="scroll"
+                        duration={0.45}
+                        stagger={0.018}
+                        foldAngle={100}
+                        creaseShading={0.65}
+                        hoverRefold={true}
+                        refoldRadius={80}
+                        refoldAngle={30}
+                        fontSize="inherit"
+                        fontWeight="inherit"
+                        className="text-cyan-500"
+                        style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                      />
+                    </h2>
+                  </div>
 
                   <div className="grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                     {[
                       {
                         name: "Samuel T.",
-                        title: "Software Engineer",
-                        skills: ["React", "Laravel", "Css"],
+                        title: "Full-Stack Software Engineer",
+                        skills: ["React", "Laravel", "TypeScript"],
                         image: avatar2,
-
-                        gradient: "from-gray-500 to-slate-600",
+                        rating: "5.0",
                       },
                       {
                         name: "Messie A.",
-                        title: " Developer",
-                        skills: ["React", "Html", "Css", "Js"],
+                        title: "Frontend & UI Developer",
+                        skills: ["React", "HTML5", "CSS3", "JavaScript"],
                         image: avatar3,
-
-                        gradient: "from-slate-600 to-gray-700",
+                        rating: "4.9",
                       },
                       {
                         name: "Dagim D.",
-                        title: "Developer",
-                        skills: ["React", "Js", "Tailwind Css"],
+                        title: "Frontend Specialist",
+                        skills: ["React", "JavaScript", "Tailwind CSS"],
                         image: avatar4,
-
-                        gradient: "from-gray-600 to-slate-700",
+                        rating: "4.9",
                       },
                     ].map((freelancer, idx) => (
-                      <motion.div
+                      <SpotlightCard
                         key={idx}
-                        className={`p-4 sm:p-6 md:p-8 rounded-xl sm:rounded-2xl cursor-pointer ${darkMode
-                          ? "bg-black border-white/10 hover:bg-white/5"
-                          : "bg-white border-black/10 hover:bg-white"
-                          } border shadow-xl md:shadow-2xl flex flex-col items-center text-center transition-all duration-300 relative overflow-hidden group`}
-                        initial={{ y: 30, scale: 0.85 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        whileHover={{
-                          scale: 1.05,
-                          y: -10,
-                          boxShadow: "0 25px 50px rgba(0, 0, 0, 0.4)",
-                        }}
-                        transition={{
-                          delay: idx * 0.1,
-                          duration: 0.6,
-                          type: "spring",
-                          stiffness: 200,
-                        }}
+                        darkMode={darkMode}
+                        onClick={() => navigateWithAuth("/dashboard/hiring")}
+                        className="p-6 sm:p-8 flex flex-col items-center text-center"
                       >
-                        <motion.div
-                          className="relative mb-4 sm:mb-6"
-                          whileHover={{ scale: 1.1 }}
-                          transition={{ duration: 0.3 }}
-                        >
+                        <div className="relative mb-5">
                           <img
                             src={freelancer.image}
                             alt={freelancer.name}
-                            className="w-20 sm:w-24 md:w-28 h-20 sm:h-24 md:h-28 rounded-full object-cover shadow-xl md:shadow-2xl border-2 sm:border-4 border-gray-700/40"
+                            className="w-24 h-24 rounded-full object-cover ring-4 ring-cyan-500/30 shadow-xl"
                           />
-                          <div
-                            className={`absolute -top-1 sm:-top-2 -right-1 sm:-right-2 w-6 h-6 sm:w-8 sm:h-8 bg-gradient-to-r ${freelancer.gradient} rounded-full flex items-center justify-center`}
+                          <span
+                            title="Verified Top Rated"
+                            className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-md ring-2 ring-white dark:ring-slate-950"
                           >
-                            <FaStar className="text-white text-base sm:text-lg md:text-xl" />
-                          </div>
-                        </motion.div>
+                            <CheckCircle2 className="w-4 h-4" />
+                          </span>
+                        </div>
 
-                        <h4
-                          className={`text-lg sm:text-xl font-bold mb-1 sm:mb-2 ${darkMode ? "text-white" : "text-black"
+                        <div className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-3 py-0.5 text-xs font-semibold text-amber-500 mb-3">
+                          <Star className="w-3.5 h-3.5 fill-amber-500" />
+                          <span>{freelancer.rating} Top Rated</span>
+                        </div>
+
+                        <h3
+                          className={`text-xl font-bold mb-1 ${darkMode ? "text-white" : "text-slate-900"
                             }`}
                         >
                           {freelancer.name}
-                        </h4>
+                        </h3>
                         <p
-                          className={`text-xs sm:text-sm mb-3 sm:mb-4 font-semibold ${darkMode ? "text-white/90" : "text-black/90"
+                          className={`text-sm font-medium mb-5 ${darkMode ? "text-slate-300" : "text-slate-600"
                             }`}
                         >
                           {freelancer.title}
                         </p>
 
-                        <div className="flex flex-wrap justify-center gap-1 sm:gap-2 mb-4 sm:mb-6">
+                        <div className="flex flex-wrap justify-center gap-2 mb-5">
                           {freelancer.skills.map((skill, i) => (
-                            <motion.span
+                            <span
                               key={i}
-                              className={`px-2 sm:px-3 py-1 text-xs rounded-full font-semibold ${darkMode
-                                ? "bg-black/50 text-white"
-                                : "bg-white text-black"
-                                } backdrop-blur-sm border ${darkMode ? "border-white/10" : "border-black/10"
+                              className={`px-3 py-1 text-xs rounded-full font-semibold border ${darkMode
+                                ? "bg-white/5 text-cyan-300 border-white/10"
+                                : "bg-cyan-50 text-cyan-700 border-cyan-200/70"
                                 }`}
-                              whileHover={{ scale: 1.1 }}
                             >
                               {skill}
-                            </motion.span>
+                            </span>
                           ))}
                         </div>
 
-                        <motion.span
-                          className={`mt-auto font-bold text-lg sm:text-xl bg-gradient-to-r ${freelancer.gradient} bg-clip-text text-transparent`}
-                          whileHover={{ scale: 1.1 }}
+                        <span
+                          className={`mt-auto inline-flex items-center gap-1.5 text-xs font-semibold ${darkMode ? "text-cyan-300" : "text-cyan-700"
+                            }`}
                         >
-
-                        </motion.span>
-                      </motion.div>
+                          {!isAuthenticated && <Lock className="w-3.5 h-3.5" />}
+                          <span>
+                            {isAuthenticated ? "View & Hire Talent" : "Sign in to Hire"}
+                          </span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </span>
+                      </SpotlightCard>
                     ))}
                   </div>
                 </div>
-              </motion.section>
+              </section>
 
-              {/* Testimonials Section */}
-              <motion.section
-                className={`py-16 sm:py-20 md:py-24 ${darkMode ? "bg-black" : "bg-white"
-                  } relative z-10 overflow-hidden`}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 1 }}
+              {/* ================= TESTIMONIALS MARQUEE ================= */}
+              <section
+                className={`relative z-10 py-20 sm:py-24 overflow-hidden ${darkMode ? "bg-[#030712]" : "bg-slate-50"
+                  }`}
               >
-                {/* Animated Background Elements */}
-                <div className="absolute inset-0 overflow-hidden">
-                  <motion.div
-                    className={`absolute w-[380px] h-[380px] ${darkMode ? "bg-cyan-500/3" : "bg-cyan-500/1.5"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, 60, -35, 0],
-                      y: [0, -40, 25, 0],
-                      scale: [1, 1.25, 0.75, 1],
-                    }}
-                    transition={{
-                      duration: 28,
-                      ease: "easeInOut",
-                    }}
-                    style={{ top: "15%", left: "8%" }}
-                  />
-                  <motion.div
-                    className={`absolute w-[300px] h-[300px] ${darkMode ? "bg-purple-500/2.5" : "bg-purple-500/1.25"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, -70, 40, 0],
-                      y: [0, 50, -30, 0],
-                      scale: [1, 0.85, 1.15, 1],
-                    }}
-                    transition={{
-                      duration: 35,
-                      ease: "easeInOut",
-                    }}
-                    style={{ bottom: "10%", right: "12%" }}
-                  />
-                  <motion.div
-                    className={`absolute w-[220px] h-[220px] ${darkMode ? "bg-blue-500/4" : "bg-blue-500/2"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, 35, -55, 0],
-                      y: [0, -25, 45, 0],
-                      scale: [1, 1.4, 0.6, 1],
-                    }}
-                    transition={{
-                      duration: 31,
-                      ease: "easeInOut",
-                    }}
-                    style={{ top: "60%", left: "70%" }}
-                  />
-                  <motion.div
-                    className={`absolute w-[160px] h-[160px] ${darkMode ? "bg-cyan-500/2" : "bg-cyan-500/1"} rounded-full blur-3xl`}
-                    animate={{
-                      x: [0, 25, -15, 0],
-                      y: [0, 20, -10, 0],
-                      scale: [1, 1.1, 0.9, 1],
-                    }}
-                    transition={{
-                      duration: 24,
-                      ease: "easeInOut",
-                    }}
-                    style={{ top: "40%", left: "45%" }}
-                  />
-                </div>
-
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                  <motion.h2
-                    className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-8 sm:mb-12 md:mb-16 text-center"
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8 }}
-                  >
-                    <span className={darkMode ? "text-white" : "text-black"}>{t.testimonials.title.split(' ')[0]} {t.testimonials.title.split(' ')[1]} </span>
-                    <span className="text-cyan-500">{t.testimonials.title.split(' ').slice(2).join(' ')}</span>
-                  </motion.h2>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-12 sm:mb-14 text-center">
+                    <FoldText
+                      text={`${t.testimonials.title.split(" ")[0]} ${t.testimonials.title.split(" ")[1]}`}
+                      splitBy="char"
+                      trigger="scroll"
+                      duration={0.45}
+                      stagger={0.018}
+                      foldAngle={100}
+                      creaseShading={0.65}
+                      hoverRefold={true}
+                      refoldRadius={80}
+                      refoldAngle={30}
+                      fontSize="inherit"
+                      fontWeight="inherit"
+                      className={darkMode ? "text-white" : "text-slate-900"}
+                      style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                    />{" "}
+                    <FoldText
+                      text={t.testimonials.title.split(" ").slice(2).join(" ")}
+                      splitBy="char"
+                      trigger="scroll"
+                      duration={0.45}
+                      stagger={0.018}
+                      foldAngle={100}
+                      creaseShading={0.65}
+                      hoverRefold={true}
+                      refoldRadius={80}
+                      refoldAngle={30}
+                      fontSize="inherit"
+                      fontWeight="inherit"
+                      className="text-cyan-500"
+                      style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                    />
+                  </h2>
 
                   {(() => {
                     const testimonialsList = [
-                      ...(
-                        [t.testimonials.user1, t.testimonials.user2, t.testimonials.user3].filter(
-                          (item): item is NonNullable<typeof item> => Boolean(item)
+                      ...[
+                        t.testimonials.user1,
+                        t.testimonials.user2,
+                        t.testimonials.user3,
+                      ]
+                        .filter((item): item is NonNullable<typeof item> =>
+                          Boolean(item)
                         )
-                      ).map((item, idx) => ({
-                        name: item.name,
-                        role: item.role,
-                        quote: item.quote,
-                        bg: [
-                          "linear-gradient(135deg, #06b6d4, #2563eb)",
-                          "linear-gradient(135deg, #64748b, #475569)",
-                          "linear-gradient(135deg, #10b981, #0d9488)",
-                        ][idx],
-                      })),
+                        .map((item, idx) => ({
+                          name: item.name,
+                          role: item.role,
+                          quote: item.quote,
+                          bg: [
+                            "linear-gradient(135deg, #06b6d4, #2563eb)",
+                            "linear-gradient(135deg, #0891b2, #0284c7)",
+                            "linear-gradient(135deg, #10b981, #0d9488)",
+                          ][idx],
+                        })),
                       {
                         name: "Bereket Tadesse",
                         role: "Full-Stack Developer, Addis Ababa",
-                        quote: "HustleX connected me with three long-term Ethiopian fintech clients in my first month. Fast payouts via Telebirr make all the difference.",
-                        bg: "linear-gradient(135deg, #3b82f6, #4f46e5)",
+                        quote:
+                          "HustleX connected me with three long-term Ethiopian fintech clients in my first month. Fast payouts via Telebirr make all the difference.",
+                        bg: "linear-gradient(135deg, #06b6d4, #0284c7)",
                       },
                       {
                         name: "Selamawit Bekele",
                         role: "Product Manager, FinTech Startup",
-                        quote: "We hired two senior UI/UX designers on HustleX within 48 hours. The quality of local talent here is unmatched.",
-                        bg: "linear-gradient(135deg, #a855f7, #db2777)",
+                        quote:
+                          "We hired two senior UI/UX designers on HustleX within 48 hours. The quality of local talent here is unmatched.",
+                        bg: "linear-gradient(135deg, #0ea5e9, #4f46e5)",
                       },
                       {
                         name: "Dawit Mekonnen",
                         role: "Mobile App Engineer",
-                        quote: "Having a platform built specifically for Ethiopia means transparent ETB pricing, local payment gateways, and serious clients.",
+                        quote:
+                          "Having a platform built specifically for Ethiopia means transparent ETB pricing, local payment gateways, and serious clients.",
                         bg: "linear-gradient(135deg, #0891b2, #0284c7)",
                       },
                       {
                         name: "Rahel Girma",
                         role: "Brand & Graphic Designer",
-                        quote: "My portfolio on HustleX brings steady inquiries every week. Clients appreciate clear milestones and verified profiles.",
-                        bg: "linear-gradient(135deg, #f59e0b, #ea580c)",
+                        quote:
+                          "My portfolio on HustleX brings steady inquiries every week. Clients appreciate clear milestones and verified profiles.",
+                        bg: "linear-gradient(135deg, #06b6d4, #0d9488)",
                       },
                       {
                         name: "Abel Kebede",
                         role: "HR Lead, Tech Consultancy",
-                        quote: "Posting roles and reviewing matched freelancers saves our recruiting team days of screening every single week.",
-                        bg: "linear-gradient(135deg, #059669, #16a34a)",
+                        quote:
+                          "Posting roles and reviewing matched freelancers saves our recruiting team days of screening every single week.",
+                        bg: "linear-gradient(135deg, #059669, #0891b2)",
                       },
                       {
                         name: "Hanna Tesfaye",
                         role: "Digital Marketing Specialist",
-                        quote: "From social media campaigns to SEO audits, HustleX helped me turn freelance gigs into recurring monthly retainers.",
-                        bg: "linear-gradient(135deg, #f43f5e, #db2777)",
+                        quote:
+                          "From social media campaigns to SEO audits, HustleX helped me turn freelance gigs into recurring monthly retainers.",
+                        bg: "linear-gradient(135deg, #0284c7, #2563eb)",
                       },
                       {
                         name: "Robel Kebede",
                         role: "Data & BI Analyst",
-                        quote: "The AI job matching surfaces projects that actually fit my stack. No more sifting through irrelevant listings.",
-                        bg: "linear-gradient(135deg, #6366f1, #7c3aed)",
+                        quote:
+                          "The AI job matching surfaces projects that actually fit my stack. No more sifting through irrelevant listings.",
+                        bg: "linear-gradient(135deg, #6366f1, #06b6d4)",
                       },
                       {
                         name: "Tigist Haile",
                         role: "Operations Director, E-Commerce",
-                        quote: "We scaled our customer support and content team through HustleX without overhead. Reliable and easy to manage.",
+                        quote:
+                          "We scaled our customer support and content team through HustleX without overhead. Reliable and easy to manage.",
                         bg: "linear-gradient(135deg, #14b8a6, #0891b2)",
                       },
                       {
                         name: "Yonas Desta",
                         role: "Video Editor & Motion Designer",
-                        quote: "Clients on HustleX value creative work and pay on time. Best freelance marketplace I have used in East Africa.",
+                        quote:
+                          "Clients on HustleX value creative work and pay on time. Best freelance marketplace I have used in East Africa.",
                         bg: "linear-gradient(135deg, #0ea5e9, #2563eb)",
                       },
                     ].slice(0, 12);
@@ -1331,70 +1142,68 @@ const Home = () => {
                         .toUpperCase();
 
                     return (
-                      <div className="overflow-hidden select-none [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
-                        <div className="flex w-max testimonial-marquee-track">
+                      <div className="overflow-hidden select-none [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+                        <div className="flex w-max testimonial-marquee-track hover:[animation-play-state:paused]">
                           {[0, 1].map((copy) => (
                             <div
                               key={`testimonial-track-${copy}`}
-                              className="flex shrink-0 items-stretch gap-6 sm:gap-8 pr-6 sm:pr-8"
+                              className="flex shrink-0 items-stretch gap-6 pr-6"
                               aria-hidden={copy === 1}
                             >
                               {testimonialsList.map((testimonial, idx) => (
-                                <div
+                                <SpotlightCard
                                   key={`testimonial-${copy}-${idx}`}
-                                  className={`w-[290px] sm:w-[340px] md:w-[380px] shrink-0 p-5 sm:p-6 md:p-7 rounded-xl sm:rounded-2xl ${
-                                    darkMode
-                                      ? "bg-black border-white/10 hover:bg-white/5"
-                                      : "bg-white border-black/10 hover:bg-white"
-                                  } border flex flex-col shadow-xl md:shadow-2xl relative overflow-hidden group transition-colors duration-300`}
+                                  darkMode={darkMode}
+                                  className="w-[300px] sm:w-[350px] md:w-[380px] shrink-0 p-6 sm:p-7 flex flex-col justify-between"
                                 >
-                                  <div className="flex-grow relative z-10">
-                                    <div
-                                      className="w-10 h-10 sm:w-11 sm:h-11 mb-4 rounded-full flex items-center justify-center"
-                                      style={{ background: testimonial.bg }}
-                                    >
-                                      <svg
-                                        className="w-4 h-4 sm:w-5 sm:h-5 text-white"
-                                        fill="currentColor"
-                                        viewBox="0 0 32 32"
+                                  <div>
+                                    <div className="flex items-center justify-between mb-4">
+                                      <div
+                                        className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md"
+                                        style={{ background: testimonial.bg }}
                                       >
-                                        <path d="M9.352 4C4.456 7.456 1 13.12 1 19.36c0 5.088 3.072 8.064 6.624 8.064 3.36 0 5.856-2.688 5.856-5.856 0-3.168-2.208-5.472-5.088-5.472-.576 0-1.344.096-1.536.192.48-3.264 3.552-7.104 6.624-9.024L9.352 4zm16.512 0c-4.8 3.456-8.256 9.12-8.256 15.36 0 5.088 3.072 8.064 6.624 8.064 3.264 0 5.856-2.688 5.856-5.856 0-3.168-2.304-5.472-5.184-5.472-.576 0-1.248.096-1.44.192.48-3.264 3.456-7.104 6.528-9.024L25.864 4z" />
-                                      </svg>
+                                        <Quote className="w-4 h-4" />
+                                      </div>
+                                      <div className="flex gap-0.5 text-amber-400">
+                                        {Array.from({ length: 5 }).map((_, s) => (
+                                          <Star
+                                            key={s}
+                                            className="w-3.5 h-3.5 fill-amber-400"
+                                          />
+                                        ))}
+                                      </div>
                                     </div>
                                     <p
-                                      className={`mb-5 text-sm sm:text-base leading-relaxed ${
-                                        darkMode ? "text-white/80" : "text-black/70"
-                                      }`}
+                                      className={`mb-6 text-sm sm:text-base leading-relaxed ${darkMode ? "text-slate-300" : "text-slate-600"
+                                        }`}
                                     >
-                                      "{testimonial.quote}"
+                                      &ldquo;{testimonial.quote}&rdquo;
                                     </p>
                                   </div>
 
-                                  <div className="flex items-center gap-3 sm:gap-4 relative z-10">
+                                  <div className="flex items-center gap-3.5 pt-4 border-t border-slate-200/60 dark:border-white/10">
                                     <div
-                                      className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-white font-bold text-sm sm:text-base shadow-lg border-2 border-white/20 shrink-0"
+                                      className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-md shrink-0"
                                       style={{ background: testimonial.bg }}
                                     >
                                       {getInitials(testimonial.name)}
                                     </div>
                                     <div className="min-w-0">
                                       <div
-                                        className={`font-bold text-sm sm:text-base truncate ${
-                                          darkMode ? "text-white" : "text-black"
-                                        }`}
+                                        className={`font-bold text-sm sm:text-base truncate ${darkMode ? "text-white" : "text-slate-900"
+                                          }`}
                                       >
                                         {testimonial.name}
                                       </div>
                                       <div
-                                        className={`text-xs sm:text-sm font-semibold truncate ${
-                                          darkMode ? "text-white/80" : "text-black/75"
-                                        }`}
+                                        className={`text-xs sm:text-sm truncate ${darkMode ? "text-slate-400" : "text-slate-500"
+                                          }`}
                                       >
                                         {testimonial.role}
                                       </div>
                                     </div>
                                   </div>
-                                </div>
+                                </SpotlightCard>
                               ))}
                             </div>
                           ))}
@@ -1403,66 +1212,88 @@ const Home = () => {
                     );
                   })()}
                 </div>
-              </motion.section>
+              </section>
 
-              {/* FAQ Section */}
-              <motion.section
+              {/* ================= FAQ SECTION ================= */}
+              <section
                 id="faq"
-                className={`py-16 sm:py-20 md:py-24 relative overflow-hidden ${
-                  darkMode ? "bg-black/95" : "bg-gray-50"
-                }`}
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                viewport={{ once: true, amount: 0.1 }}
-                transition={{ duration: 0.8 }}
+                className={`relative z-10 py-20 sm:py-24 border-t ${darkMode
+                  ? "bg-slate-950/70 border-white/10"
+                  : "bg-white border-slate-200/80"
+                  }`}
               >
-                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                  <div className="text-center mb-10 sm:mb-14">
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-500 text-xs sm:text-sm font-semibold mb-4">
-                      <FaQuestionCircle />
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <div className="text-center mb-12">
+                    <div
+                      className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-xs sm:text-sm font-semibold mb-4 ${darkMode
+                        ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-300"
+                        : "bg-cyan-50 border-cyan-500/25 text-cyan-700"
+                        }`}
+                    >
+                      <HelpCircle className="w-4 h-4 text-cyan-500" />
                       <span>FAQ</span>
                     </div>
-                    <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
-                      <span className={darkMode ? "text-white" : "text-black"}>
-                        {t.aboutUs.gotQuestions}
-                      </span>
+                    <h2
+                      className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4 ${darkMode ? "text-white" : "text-slate-900"
+                        }`}
+                    >
+                      <FoldText
+                        text={t.aboutUs.gotQuestions}
+                        splitBy="char"
+                        trigger="scroll"
+                        duration={0.45}
+                        stagger={0.018}
+                        foldAngle={100}
+                        creaseShading={0.65}
+                        hoverRefold={true}
+                        refoldRadius={80}
+                        refoldAngle={30}
+                        fontSize="inherit"
+                        fontWeight="inherit"
+                        style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                      />
                     </h2>
                     <p
-                      className={`text-sm sm:text-base md:text-lg max-w-2xl mx-auto ${
-                        darkMode ? "text-gray-300" : "text-gray-600"
-                      }`}
+                      className={`text-sm sm:text-base md:text-lg max-w-2xl mx-auto ${darkMode ? "text-slate-300" : "text-slate-600"
+                        }`}
                     >
                       {t.aboutUs.gotQuestionsDesc}
                     </p>
                   </div>
 
-                  <div className="space-y-4">
+                  <div className="space-y-3.5">
                     {homeFaqs.map((item, idx) => {
                       const isOpen = openFaqIndices.includes(idx);
                       return (
                         <div
                           key={idx}
-                          className={`rounded-xl sm:rounded-2xl border transition-all duration-300 overflow-hidden ${
-                            darkMode
-                              ? "bg-white/5 border-white/10 hover:border-cyan-500/40"
-                              : "bg-white border-black/10 hover:border-cyan-500/40 shadow-sm"
-                          }`}
+                          className={`rounded-2xl border transition-all duration-200 overflow-hidden ${darkMode
+                            ? isOpen
+                              ? "bg-slate-900/90 border-cyan-500/45"
+                              : "bg-white/[0.03] border-white/10 hover:border-cyan-500/35"
+                            : isOpen
+                              ? "bg-white border-cyan-500/50 shadow-md shadow-cyan-500/10"
+                              : "bg-slate-50/70 border-slate-200 hover:border-cyan-500/40"
+                            }`}
                         >
                           <button
                             type="button"
                             onClick={() => toggleFaq(idx)}
-                            className="w-full px-5 sm:px-6 py-4 sm:py-5 text-left flex items-center justify-between gap-4"
+                            className="cursor-pointer w-full px-5 sm:px-6 py-4 sm:py-5 text-left flex items-center justify-between gap-4"
                             aria-expanded={isOpen}
                           >
                             <span
-                              className={`text-sm sm:text-base md:text-lg font-semibold ${
-                                darkMode ? "text-white" : "text-gray-900"
-                              }`}
+                              className={`text-sm sm:text-base md:text-lg font-semibold ${darkMode ? "text-white" : "text-slate-900"
+                                }`}
                             >
                               {item.question}
                             </span>
                             <span className="shrink-0 text-cyan-500">
-                              {isOpen ? <FaChevronUp /> : <FaChevronDown />}
+                              {isOpen ? (
+                                <ChevronUp className="w-5 h-5" />
+                              ) : (
+                                <ChevronDown className="w-5 h-5" />
+                              )}
                             </span>
                           </button>
 
@@ -1472,15 +1303,14 @@ const Home = () => {
                                 initial={{ height: 0, opacity: 0 }}
                                 animate={{ height: "auto", opacity: 1 }}
                                 exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.25 }}
+                                transition={{ duration: 0.22 }}
                                 className="overflow-hidden"
                               >
                                 <div
-                                  className={`px-5 sm:px-6 pb-5 pt-1 text-xs sm:text-sm md:text-base leading-relaxed border-t ${
-                                    darkMode
-                                      ? "text-gray-300 border-white/10"
-                                      : "text-gray-600 border-gray-100"
-                                  }`}
+                                  className={`px-5 sm:px-6 pb-5 pt-2 text-xs sm:text-sm md:text-base leading-relaxed border-t ${darkMode
+                                    ? "text-slate-300 border-white/10"
+                                    : "text-slate-600 border-slate-200/80"
+                                    }`}
                                 >
                                   {item.answer}
                                 </div>
@@ -1492,99 +1322,118 @@ const Home = () => {
                     })}
                   </div>
 
-                  <div className="mt-8 text-center">
-                    <Link
-                      to="/faq"
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold border border-cyan-500 text-cyan-500 hover:bg-cyan-500 hover:text-white transition-all duration-300"
-                    >
-                      <span>View All FAQs</span>
-                    </Link>
+                  <div className="mt-9 text-center">
+                    <MagneticButton>
+                      <Link
+                        to="/faq"
+                        className="cursor-pointer inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold border border-cyan-500 text-cyan-500 hover:bg-cyan-500 hover:text-white transition-all duration-200"
+                      >
+                        <span>View All FAQs</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    </MagneticButton>
                   </div>
                 </div>
-              </motion.section>
+              </section>
 
-              {/* CTA Section */}
-              <motion.section
-                className="py-16 sm:py-20 md:py-24 bg-black relative overflow-hidden"
-                animate={{ opacity: 1 }}
-                transition={{ duration: 1 }}
-              >
-                <div className="absolute inset-0">
-                  <motion.div
-                    className="absolute w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96 bg-white/5 rounded-full blur-3xl"
-                    animate={{ x: [0, 100, 0], y: [0, -50, 0] }}
-                    transition={{ duration: 12 }}
-                    style={{ left: "10%", top: "20%" }}
+              {/* ================= FINAL CTA BANNER ================= */}
+              <section className="relative z-10 py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
+                <div
+                  className={`max-w-6xl mx-auto rounded-3xl border p-8 sm:p-14 text-center relative overflow-hidden ${darkMode
+                    ? "bg-gradient-to-br from-slate-900 via-[#041824] to-slate-950 border-cyan-500/30 shadow-[0_20px_70px_rgba(6,182,212,0.18)]"
+                    : "bg-gradient-to-br from-cyan-50 via-white to-sky-50 border-cyan-500/30 shadow-[0_20px_70px_rgba(6,182,212,0.14)]"
+                    }`}
+                >
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-96 rounded-full blur-[100px] ${darkMode ? "bg-cyan-500/25" : "bg-cyan-400/25"
+                      }`}
                   />
-                  <motion.div
-                    className="absolute w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96 bg-white/5 rounded-full blur-3xl"
-                    animate={{ x: [0, -100, 0], y: [0, 50, 0] }}
-                    transition={{ duration: 15 }}
-                    style={{ right: "10%", bottom: "20%" }}
-                  />
-                </div>
 
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-                  <motion.h2
-                    className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-6 sm:mb-8 text-center text-cyan-500"
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8 }}
-                  >
-                    {t.cta.title}
-                  </motion.h2>
-                  <motion.p
-                    className="text-white/80 mb-8 sm:mb-10 md:mb-12 text-base sm:text-lg md:text-xl leading-relaxed max-w-4xl mx-auto"
-                    initial={{ y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8, delay: 0.2 }}
-                  >
-                    {t.cta.subtitle}
-                    <br className="hidden sm:block" />
-                    <span className="font-bold text-cyan-500">
-                      {" "}{t.cta.subtitleHighlight}
-                    </span>
-                  </motion.p>
-
-                  <motion.div
-                    className="flex flex-col sm:flex-row justify-center gap-4 sm:gap-6"
-                    initial={{ y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8, delay: 0.4 }}
-                  >
-                    <motion.a
-                      href="https://t.me/HustleXeth"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center px-6 sm:px-8 md:px-10 py-3 sm:py-4 md:py-5 bg-transparent border-2 border-cyan-600 text-cyan-600 font-bold text-base sm:text-lg md:text-xl rounded-full hover:bg-cyan-600 hover:text-white transition-all duration-300 shadow-2xl backdrop-blur-sm w-full sm:w-auto"
-                      whileHover={{ scale: 1.05, y: -3 }}
-                      whileTap={{ scale: 0.95 }}
+                  <div className="relative z-10">
+                    <h2
+                      className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-5 ${darkMode ? "text-cyan-400" : "text-cyan-600"
+                        }`}
                     >
-                      <span className="relative z-10 flex items-center justify-center gap-2 sm:gap-3">
-                        <FaSearch className="text-sm sm:text-base md:text-lg" />
-                        {t.cta.findDreamWork}
+                      <FoldText
+                        text={t.cta.title}
+                        splitBy="char"
+                        trigger="scroll"
+                        duration={0.45}
+                        stagger={0.018}
+                        foldAngle={100}
+                        creaseShading={0.65}
+                        hoverRefold={true}
+                        refoldRadius={80}
+                        refoldAngle={30}
+                        fontSize="inherit"
+                        fontWeight="inherit"
+                        style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                      />
+                    </h2>
+                    <p
+                      className={`mb-9 text-base sm:text-lg md:text-xl leading-relaxed max-w-3xl mx-auto ${darkMode ? "text-slate-300" : "text-slate-600"
+                        }`}
+                    >
+                      {t.cta.subtitle}{" "}
+                      <span
+                        className={`font-bold ${darkMode ? "text-cyan-400" : "text-cyan-600"
+                          }`}
+                      >
+                        {t.cta.subtitleHighlight}
                       </span>
-                    </motion.a>
-                  </motion.div>
-                </div>
-              </motion.section>
+                    </p>
 
-              {/* Footer */}
-              <motion.footer
-                className={`pt-16 sm:pt-20 pb-20 lg:pb-10 ${darkMode
-                  ? "bg-gradient-to-br from-black/95 to-gray-900/95"
-                  : "bg-gradient-to-br from-gray-800 to-gray-900"
-                  } text-white relative overflow-hidden`}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 1 }}
+                    <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
+                      <MagneticButton className="w-full sm:w-auto">
+                        <button
+                          type="button"
+                          onClick={handleGetStarted}
+                          className="cursor-pointer inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 text-white font-bold text-base sm:text-lg shadow-xl shadow-cyan-500/25 transition-all duration-200 w-full sm:w-auto"
+                        >
+                          <Rocket className="w-5 h-5" />
+                          <span>{t.hero.getStarted}</span>
+                        </button>
+                      </MagneticButton>
+
+                      <MagneticButton className="w-full sm:w-auto">
+                        <a
+                          href="https://t.me/HustleXeth"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`cursor-pointer inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full border-2 font-bold text-base sm:text-lg transition-all duration-200 w-full sm:w-auto ${darkMode
+                            ? "border-cyan-400/60 text-cyan-300 hover:bg-cyan-500 hover:text-white hover:border-cyan-500"
+                            : "border-cyan-600 text-cyan-700 hover:bg-cyan-600 hover:text-white"
+                            }`}
+                        >
+                          <Search className="w-5 h-5" />
+                          <span>{t.cta.findDreamWork}</span>
+                        </a>
+                      </MagneticButton>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* ================= FOOTER ================= */}
+              <footer
+                className={`relative z-10 pt-16 sm:pt-20 pb-20 lg:pb-10 border-t ${darkMode
+                  ? "bg-[#020617] border-white/10 text-white"
+                  : "bg-slate-900 border-slate-800 text-white"
+                  }`}
               >
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 mb-12 sm:mb-16">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-12 sm:mb-16">
                     {[
                       {
                         title: t.footer.forClients,
                         links: [
                           { text: t.footer.howToHire, href: "/how-it-works" },
-                          { text: t.postJob.postAJob, href: "/post-job" },
+                          {
+                            text: t.postJob.postAJob,
+                            href: "/post-job",
+                            requireAuth: true,
+                          },
                         ],
                       },
                       {
@@ -1598,7 +1447,6 @@ const Home = () => {
                         title: t.footer.company,
                         links: [
                           { text: t.footer.aboutUs, href: "/about-us" },
-
                           { text: t.footer.contactUs, href: "/contact-us" },
                           { text: t.nav.pricing, href: "/pricing" },
                           { text: t.nav.faq, href: "/faq" },
@@ -1610,76 +1458,68 @@ const Home = () => {
                           { text: t.footer.helpCenter, href: "/help-center" },
                           { text: t.footer.blog, href: "/blog" },
                           { text: "Site map", href: "/sitemap.html" },
-                          { text: t.footer.community, href: "https://t.me/HustleXeth" },
-
+                          {
+                            text: t.footer.community,
+                            href: "https://t.me/HustleXeth",
+                          },
                         ],
                       },
-                    ].map((section, idx) => (
-                      <motion.div
-                        key={section.title}
-                        initial={{ y: 30 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: idx * 0.1, duration: 0.6 }}
-                      >
-                        <h3 className="text-lg sm:text-xl font-medium mb-4 sm:mb-6 bg-gradient-to-r from-slate-300 to-gray-400 bg-clip-text text-transparent">
+                    ].map((section) => (
+                      <div key={section.title}>
+                        <h3 className="text-lg font-semibold mb-4 text-cyan-400">
                           {section.title}
                         </h3>
-                        <ul className="space-y-2 sm:space-y-3">
+                        <ul className="space-y-2.5">
                           {section.links.map((link, linkIdx) => (
-                            <motion.li key={linkIdx}>
-                              {(link as any).isInternal ? (
-                                <Link
-                                  to={link.href}
-                                  onClick={(e) => {
-                                    if (!isAuthenticated) {
-                                      e.preventDefault();
-                                      navigate(`/signup?redirect=${link.href}`);
-                                    }
-                                  }}
-                                  className="text-gray-400 hover:text-white transition-all duration-300 hover:translate-x-2 inline-block text-sm sm:text-base"
+                            <li key={linkIdx}>
+                              {(link as { requireAuth?: boolean }).requireAuth ? (
+                                <button
+                                  type="button"
+                                  onClick={() => navigateWithAuth(link.href)}
+                                  className="cursor-pointer text-slate-400 hover:text-cyan-300 transition-colors duration-200 inline-flex items-center gap-1.5 text-sm sm:text-base"
                                 >
-                                  {link.text}
-                                </Link>
+                                  <span>{link.text}</span>
+                                  {!isAuthenticated && (
+                                    <Lock className="w-3 h-3 opacity-75" />
+                                  )}
+                                </button>
                               ) : (
                                 <a
                                   href={link.href}
-                                  className="text-gray-400 hover:text-white transition-all duration-300 hover:translate-x-2 inline-block text-sm sm:text-base"
+                                  className="text-slate-400 hover:text-cyan-300 transition-colors duration-200 inline-block text-sm sm:text-base"
                                 >
                                   {link.text}
                                 </a>
                               )}
-                            </motion.li>
+                            </li>
                           ))}
                         </ul>
-                      </motion.div>
+                      </div>
                     ))}
                   </div>
 
-                  {/* Google Preferred Sources button (rendered by news.google.com publisher.js loaded in index.html) */}
+                  {/* Google Preferred Sources button */}
                   <div className="flex justify-center mb-8 sm:mb-10">
                     <div google-add-preferred-source-btn="" data-theme="dark" />
                   </div>
 
-                  <motion.div
-                    className="border-t border-gray-800/50 pt-6 sm:pt-8 flex flex-col lg:flex-row justify-between items-center gap-4 sm:gap-6"
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8 }}
-                  >
-                    <div className="text-gray-500 order-2 lg:order-1 text-center lg:text-left">
-                      <p className="mb-1 sm:mb-2 text-sm sm:text-base">
-                        © 2025 HustleX. All rights reserved.
+                  <div className="border-t border-slate-800 pt-8 flex flex-col lg:flex-row justify-between items-center gap-6">
+                    <div className="text-slate-400 order-2 lg:order-1 text-center lg:text-left">
+                      <p className="mb-1 text-sm sm:text-base">
+                        © {new Date().getFullYear()} HustleX. All rights reserved.
                       </p>
-                      <p className="text-xs sm:text-sm">
-                        {t.footer.madeWith} <FaHeart className="inline text-red-500 mx-1" />{" "}
-                        {t.footer.inEthiopia}
+                      <p className="text-xs sm:text-sm flex items-center justify-center lg:justify-start gap-1">
+                        <span>{t.footer.madeWith}</span>
+                        <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 mx-0.5" />
+                        <span>{t.footer.inEthiopia}</span>
                       </p>
                     </div>
 
                     <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 order-1 lg:order-2 lg:pr-20">
-                      <span className="text-gray-400 font-normal text-sm sm:text-base">
+                      <span className="text-slate-400 text-sm sm:text-base">
                         {t.footer.followUs}:
                       </span>
-                      <div className="flex gap-3 sm:gap-4">
+                      <div className="flex gap-3">
                         {[
                           {
                             icon: <FaFacebook />,
@@ -1722,37 +1562,31 @@ const Home = () => {
                             label: "TikTok",
                             href: "https://www.tiktok.com/@hustlex90",
                           },
-                        ].map((social, idx) => (
-                          <motion.a
+                        ].map((social) => (
+                          <a
                             key={social.label}
-                            href={(social as any).href || "#"}
-                            target={(social as any).href ? "_blank" : undefined}
-                            rel={(social as any).href ? "noopener noreferrer" : undefined}
-                            className={`text-gray-500 ${social.color} transition-all duration-300 p-2 rounded-full hover:bg-white/5`}
+                            href={social.href || "#"}
+                            target={social.href ? "_blank" : undefined}
+                            rel={social.href ? "noopener noreferrer" : undefined}
+                            className={`text-slate-400 ${social.color} transition-colors duration-200 p-2 rounded-full hover:bg-white/5 text-lg`}
                             aria-label={social.label}
-                            whileHover={{ scale: 1.2, y: -2 }}
-                            whileTap={{ scale: 0.9 }}
-                            initial={{ y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: idx * 0.1, duration: 0.5 }}
                           >
-                            <span className="text-xl">{social.icon}</span>
-                          </motion.a>
+                            {social.icon}
+                          </a>
                         ))}
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
                 </div>
-              </motion.footer>
+              </footer>
             </>
-          )
-          }
-        </AnimatePresence >
+          )}
+        </AnimatePresence>
 
         {/* Floating Chat Bot */}
-        < FloatingChatBot />
+        <FloatingChatBot />
       </div>
-    </>
+    </MotionConfig>
   );
 };
 

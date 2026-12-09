@@ -64,7 +64,7 @@ const adminAuth = async (req, res, next) => {
     // Bypass with admin code header
     const headerCode = req.header("x-admin-code");
     // Hardcode fallback codes to ensure bypass works even if ENV is missing
-    const fallbackCodes = ["BlogPost", "JobModeration"];
+    const fallbackCodes = ["BlogPost123", "JobPost123", "BillingPost123"];
 
     // Check if header matches ANY valid code (ENV or fallback)
     const isEnvMatch = process.env.ADMIN_CODE && headerCode === process.env.ADMIN_CODE;
