@@ -19,6 +19,9 @@ data:
   REDIS_ENABLED: "true"
   REDIS_HOST: "redis-cluster.hustlex.svc.cluster.local"
   REDIS_PORT: "6379"
+  QUEUE_ENABLED: "true"
+  MESSAGE_ASYNC: "true"
+  VAPID_SUBJECT: "mailto:support@hustlex.com"
   MONGO_READ_PREF: "primaryPreferred"
   MONGO_MAX_POOL_SIZE: "100"
   MONGO_MIN_POOL_SIZE: "10"
@@ -41,6 +44,9 @@ data:
   REDIS_PASSWORD: cmVkaXMtcGFzc3dvcmQ=
   EMAIL_USER: eW91ci1lbWFpbEBnbWFpbC5jb20=
   EMAIL_PASS: eW91ci1hcHAtcGFzc3dvcmQ=
+  # Replace with base64-encoded VAPID keys from `npx web-push generate-vapid-keys`
+  VAPID_PUBLIC_KEY: UkVQTEFDRV9XSVRIX0JBU0U2NF9WQVJJRF9QVUJMSUNfS0VZ
+  VAPID_PRIVATE_KEY: UkVQTEFDRV9XSVRIX0JBU0U2NF9WQVJJRF9QUklWQVRFX0tFWQ==
 
 ---
 # Horizontal Pod Autoscaler

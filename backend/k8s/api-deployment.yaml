@@ -78,6 +78,11 @@ spec:
               memory: "2Gi"
           
           # Environment variables
+          envFrom:
+            - configMapRef:
+                name: hustlex-config
+            - secretRef:
+                name: hustlex-secrets
           env:
             - name: NODE_ENV
               valueFrom:

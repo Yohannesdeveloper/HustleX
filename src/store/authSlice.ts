@@ -86,7 +86,7 @@ async function tryTelegramMiniAppLogin(): Promise<User | null> {
 // Async thunks
 export const checkAuth = createAsyncThunk(
   "auth/checkAuth",
-  async () => {
+  async (_, { rejectWithValue }) => {
     const authTimeoutMs = 8000;
 
     try {
@@ -105,10 +105,14 @@ export const checkAuth = createAsyncThunk(
       return await tryTelegramMiniAppLogin();
     } catch (error: any) {
       console.error("Auth check failed:", error);
-      // Don't logout on transient failures (timeout, network).
-      // The axios interceptor already handles 401 token clearing.
       const telegramUser = await tryTelegramMiniAppLogin();
       if (telegramUser) return telegramUser;
+
+      // Preserve existing user state on transient failures (timeout / 503 / network)
+      // when the token is still present (the 401 interceptor clears invalid tokens).
+      if (apiService.isAuthenticated()) {
+        return rejectWithValue("transient");
+      }
 
       return null;
     }
@@ -122,9 +126,9 @@ export const login = createAsyncThunk(
     { rejectWithValue }
   ) => {
     try {
-      await apiService.login(email, password);
-      apiService.clearUserCache(); // Clear cache to get fresh user
-      let currentUser = await apiService.getCurrentUser();
+      const authResp = await apiService.login(email, password);
+      apiService.clearUserCache();
+      let currentUser = (authResp?.user as User) || (await apiService.getCurrentUser());
       currentUser = await syncPersistedRole(currentUser);
       return currentUser;
     } catch (error: any) {
@@ -159,8 +163,8 @@ export const register = createAsyncThunk(
     { rejectWithValue }
   ) => {
     try {
-      await apiService.register(userData);
-      let currentUser = await apiService.getCurrentUser();
+      const authResp = await apiService.register(userData);
+      const currentUser = (authResp?.user as User) || (await apiService.getCurrentUser());
       // Only persist role if one was provided during registration
       if (userData.role) {
         persistActiveRole(userData.role);
@@ -275,9 +279,11 @@ const authSlice = createSlice({
           persistActiveRole(action.payload.currentRole as ActiveRole);
         }
       })
-      .addCase(checkAuth.rejected, (state) => {
-        state.user = null;
-        state.isAuthenticated = false;
+      .addCase(checkAuth.rejected, (state, action) => {
+        if (action.payload !== "transient" || !apiService.isAuthenticated()) {
+          state.user = null;
+          state.isAuthenticated = false;
+        }
         state.loading = false;
         state.authInitialized = true;
       })

@@ -1057,49 +1057,62 @@ class ApiService {
   }): Promise<FreelancerWithStatus[]> {
     const maxPages = options?.maxPages ?? 5;
     const search = options?.search?.trim();
+    const inflightKey = `freelancers:${maxPages}:${search || ""}`;
 
-    try {
-      const firstResp = await axios.get(`${this.baseUrl}/users/freelancers`, {
-        params: { page: 1, limit: 100, ...(search ? { search } : {}) },
-      });
-      const firstData = firstResp.data as {
-        freelancers?: FreelancerWithStatus[];
-        pagination?: { hasNext?: boolean; totalPages?: number; pages?: number };
-      };
-      const all: FreelancerWithStatus[] = [...(firstData.freelancers || [])];
-      const totalPages = Math.min(
-        maxPages,
-        firstData.pagination?.totalPages ?? firstData.pagination?.pages ?? (firstData.pagination?.hasNext ? 2 : 1)
-      );
+    const existing = this.inflightRequests.get(inflightKey);
+    if (existing) {
+      return existing;
+    }
 
-      if (totalPages > 1) {
-        const restResponses = await Promise.all(
-          Array.from({ length: totalPages - 1 }, (_, i) =>
-            axios.get(`${this.baseUrl}/users/freelancers`, {
-              params: { page: i + 2, limit: 100, ...(search ? { search } : {}) },
-            })
-          )
+    const promise = (async () => {
+      try {
+        const firstResp = await axios.get(`${this.baseUrl}/users/freelancers`, {
+          params: { page: 1, limit: 100, ...(search ? { search } : {}) },
+        });
+        const firstData = firstResp.data as {
+          freelancers?: FreelancerWithStatus[];
+          pagination?: { hasNext?: boolean; totalPages?: number; pages?: number };
+        };
+        const all: FreelancerWithStatus[] = [...(firstData.freelancers || [])];
+        const totalPages = Math.min(
+          maxPages,
+          firstData.pagination?.totalPages ?? firstData.pagination?.pages ?? (firstData.pagination?.hasNext ? 2 : 1)
         );
-        for (const resp of restResponses) {
-          const data = resp.data as { freelancers?: FreelancerWithStatus[] };
-          if (data.freelancers?.length) {
-            all.push(...data.freelancers);
+
+        if (totalPages > 1) {
+          const restResponses = await Promise.all(
+            Array.from({ length: totalPages - 1 }, (_, i) =>
+              axios.get(`${this.baseUrl}/users/freelancers`, {
+                params: { page: i + 2, limit: 100, ...(search ? { search } : {}) },
+              })
+            )
+          );
+          for (const resp of restResponses) {
+            const data = resp.data as { freelancers?: FreelancerWithStatus[] };
+            if (data.freelancers?.length) {
+              all.push(...data.freelancers);
+            }
           }
         }
-      }
 
-      return all.map((freelancer) => ({
-        ...freelancer,
-        status: (freelancer as FreelancerWithStatus).status || ("offline" as const),
-        lastActive: (freelancer as FreelancerWithStatus).lastActive,
-        portfolio: freelancer.profile?.portfolioUrl
-          ? { url: freelancer.profile.portfolioUrl }
-          : undefined,
-      }));
-    } catch (error: unknown) {
-      console.error("Error fetching freelancers with status:", error);
-      throw error;
-    }
+        return all.map((freelancer) => ({
+          ...freelancer,
+          status: (freelancer as FreelancerWithStatus).status || ("offline" as const),
+          lastActive: (freelancer as FreelancerWithStatus).lastActive,
+          portfolio: freelancer.profile?.portfolioUrl
+            ? { url: freelancer.profile.portfolioUrl }
+            : undefined,
+        }));
+      } catch (error: unknown) {
+        console.error("Error fetching freelancers with status:", error);
+        throw error;
+      } finally {
+        this.inflightRequests.delete(inflightKey);
+      }
+    })();
+
+    this.inflightRequests.set(inflightKey, promise);
+    return promise;
   }
 
   // Get freelancer portfolio details

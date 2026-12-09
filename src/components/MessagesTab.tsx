@@ -2,10 +2,20 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useWebSocket } from "../context/WebSocketContext";
-import { Send, MessageSquare, X, Smile, CheckCircle2, Paperclip, Mic, MicOff, Video, Phone, FileText, Image, File, Trash2, Play, Pause, Square, Music, Film, Archive, Code, Database, FileSpreadsheet, Presentation, MoreVertical, Copy, Forward, Reply, Pencil, Download, Pin, User, ChevronLeft } from "lucide-react";
+import { Send, MessageSquare, X, Smile, CheckCircle2, Paperclip, Mic, MicOff, Video, Phone, FileText, Image, File, Trash2, Play, Pause, Square, Music, Film, Archive, Code, Database, FileSpreadsheet, Presentation, MoreVertical, Copy, Forward, Reply, Pencil, Download, Pin, User, ChevronLeft, ArrowLeft } from "lucide-react";
+import {
+  isPushSupported,
+  subscribeToPushNotifications,
+} from "../utils/pushNotifications";
 import EmojiPicker, { Theme } from "emoji-picker-react";
+import {
+  appleEmojiImgUrl,
+  buildAppleEmojiHtml,
+  extractTextFromChatInput,
+  renderTextWithPickerEmojis,
+} from "../utils/appleEmoji";
 import type { EmojiClickData } from "emoji-picker-react";
 import apiService from "../services/api";
 import { FreelancerWithStatus } from "../types";
@@ -137,6 +147,29 @@ const isSameUser = (a: unknown, b: unknown) => {
   const idA = getUserId(a as string | ChatUser);
   const idB = getUserId(b as string | ChatUser);
   return idA.length > 0 && idB.length > 0 && idA === idB;
+};
+
+const isMessageInConversation = (
+  msg: StoredMessage,
+  userId: string,
+  otherId: string
+): boolean => {
+  const senderId = getUserId(msg.senderId);
+  const receiverId = getUserId(msg.receiverId);
+  if (senderId && receiverId) {
+    return (
+      (senderId === String(userId) && receiverId === String(otherId)) ||
+      (senderId === String(otherId) && receiverId === String(userId))
+    );
+  }
+  const expectedConvId = [String(userId), String(otherId)].sort().join("_");
+  if (msg.conversationId) {
+    return (
+      msg.conversationId === expectedConvId ||
+      msg.conversationId === `conversation_${expectedConvId}`
+    );
+  }
+  return false;
 };
 
 /** Turn a lastSeen ISO date into a compact "last seen" label. */
@@ -321,10 +354,10 @@ const VoicePlayer: React.FC<VoicePlayerProps> = ({ src, duration, isOwnMessage, 
         type="button"
         onClick={togglePlay}
         className={`p-1.5 rounded-full flex-shrink-0 transition-all ${isOwnMessage
-            ? "bg-white/20 hover:bg-white/30 text-white"
-            : darkMode
-              ? "bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400"
-              : "bg-cyan-100 hover:bg-cyan-200 text-cyan-600"
+          ? "bg-white/20 hover:bg-white/30 text-white"
+          : darkMode
+            ? "bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400"
+            : "bg-cyan-100 hover:bg-cyan-200 text-cyan-600"
           }`}
       >
         {isPlaying ? (
@@ -377,12 +410,106 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   const darkMode = useAppSelector((s) => s.theme.darkMode);
   const { user } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const { socket, connected, joinUser, sendMessage, onMessage, offMessage, watchPresence, unwatchPresence, onPresence, offPresence } = useWebSocket();
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  const [conversations, setConversations] = useState<Conversation[]>(() => {
+    if (!user?._id) return [];
+    try {
+      const raw = localStorage.getItem(`hustlex_convs_${user._id}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(() => {
+    if (!user?._id) return null;
+    const state = location.state as { freelancerId?: string; freelancer?: FreelancerWithStatus } | null;
+    const queryUserId = new URLSearchParams(location.search).get("userId");
+    const targetId = state?.freelancerId || queryUserId;
+    if (!targetId || targetId === user._id) return null;
+
+    try {
+      const raw = localStorage.getItem(`hustlex_convs_${user._id}`);
+      const cachedConvs: Conversation[] = raw ? JSON.parse(raw) : [];
+      const existing = Array.isArray(cachedConvs)
+        ? cachedConvs.find((c) => isConvForFreelancer(c, targetId))
+        : undefined;
+      if (existing) return existing;
+    } catch {
+      // ignore cache parse errors
+    }
+
+    const conversationKey = getNormalizedConversationKey(user._id, targetId);
+    const cachedMsgs = getStoredMessages(conversationKey);
+    const lastMsg = cachedMsgs[cachedMsgs.length - 1];
+    const profile = state?.freelancer?.profile;
+    const stateName = state?.freelancer
+      ? `${profile?.firstName || ""} ${profile?.lastName || ""}`.trim() || state.freelancer.email
+      : "";
+
+    let cachedPeerName = "";
+    if (lastMsg) {
+      const peerObj =
+        (typeof lastMsg.senderId === "object" && String(lastMsg.senderId?._id) === String(targetId)
+          ? lastMsg.senderId
+          : typeof lastMsg.receiverId === "object" && String(lastMsg.receiverId?._id) === String(targetId)
+            ? lastMsg.receiverId
+            : lastMsg.sender && String(lastMsg.sender?._id) === String(targetId)
+              ? lastMsg.sender
+              : null);
+      cachedPeerName =
+        getNameFromChatUser(peerObj || undefined, "") ||
+        lastMsg.receiverName ||
+        lastMsg.senderName ||
+        "";
+    }
+
+    return {
+      id: conversationKey,
+      freelancerId: targetId,
+      freelancerName: stateName || cachedPeerName || "Conversation",
+      freelancerEmail:
+        state?.freelancer?.email || lastMsg?.receiverEmail || lastMsg?.senderEmail || "",
+      lastMessage: lastMsg?.message || "",
+      lastMessageTime:
+        lastMsg?.timestamp || lastMsg?.createdAt || new Date().toISOString(),
+      unreadCount: 0,
+      freelancer: state?.freelancer,
+    };
+  });
+
   // Live presence of the open chat partner: userId -> { online, lastSeen }
   const [presence, setPresence] = useState<Record<string, { online: boolean; lastSeen?: string | null }>>({});
-  const [messages, setMessages] = useState<StoredMessage[]>([]);
+  const [messages, setMessages] = useState<StoredMessage[]>(() => {
+    if (!user?._id) return [];
+    const state = location.state as { freelancerId?: string } | null;
+    const queryUserId = new URLSearchParams(location.search).get("userId");
+    const targetId = state?.freelancerId || queryUserId;
+    if (!targetId || targetId === user._id) return [];
+    const conversationKey = getNormalizedConversationKey(user._id, targetId);
+    return getStoredMessages(conversationKey).filter(
+      (msg) =>
+        isMessageInConversation(msg, user._id, targetId) &&
+        msg.action !== "conversation_started" &&
+        (msg.message || msg.voiceData || (msg.files && msg.files.length > 0))
+    );
+  });
+
+  // Persist conversations cache for instant next-open hydration
+  useEffect(() => {
+    if (!user?._id) return;
+    try {
+      if (conversations.length === 0) {
+        localStorage.removeItem(`hustlex_convs_${user._id}`);
+      } else {
+        localStorage.setItem(`hustlex_convs_${user._id}`, JSON.stringify(conversations));
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [user?._id, conversations]);
   const [newMessage, setNewMessage] = useState("");
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [sending, setSending] = useState(false);
@@ -393,6 +520,34 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isPlayingRecording, setIsPlayingRecording] = useState(false);
   const [showVideoCallModal, setShowVideoCallModal] = useState(false);
+
+  // Silently ensure Web Push is always subscribed for the logged-in user
+  useEffect(() => {
+    if (!user || !isPushSupported()) return;
+
+    let cancelled = false;
+    const trySubscribe = async () => {
+      if (cancelled || Notification.permission === "denied") return;
+      await subscribeToPushNotifications().catch(() => { });
+    };
+
+    trySubscribe();
+
+    if (Notification.permission === "default") {
+      const onFirstClick = () => {
+        trySubscribe();
+      };
+      window.addEventListener("click", onFirstClick, { once: true });
+      return () => {
+        cancelled = true;
+        window.removeEventListener("click", onFirstClick);
+      };
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
   const [callStatus, setCallStatus] = useState<'idle' | 'calling' | 'connected' | 'ended'>('idle');
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [isVideoEnabled, setIsVideoEnabled] = useState(true);
@@ -404,6 +559,36 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [replyToMessage, setReplyToMessage] = useState<{ id: string; text: string } | null>(null);
   const [pinnedMessageIds, setPinnedMessageIds] = useState<string[]>([]);
+  const [activePinnedIndex, setActivePinnedIndex] = useState(0);
+  const [showPinnedList, setShowPinnedList] = useState(false);
+
+  useEffect(() => {
+    setActivePinnedIndex(0);
+    setShowPinnedList(false);
+    if (!selectedConversation?.id) {
+      setPinnedMessageIds([]);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(`hustlex_pinned_${selectedConversation.id}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setPinnedMessageIds(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setPinnedMessageIds([]);
+    }
+  }, [selectedConversation?.id]);
+
+  useEffect(() => {
+    if (!selectedConversation?.id) return;
+    try {
+      localStorage.setItem(
+        `hustlex_pinned_${selectedConversation.id}`,
+        JSON.stringify(pinnedMessageIds)
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [selectedConversation?.id, pinnedMessageIds]);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileFreelancer, setProfileFreelancer] = useState<FreelancerWithStatus | null>(null);
   const freelancersDirectoryRef = useRef<FreelancerWithStatus[]>([]);
@@ -493,7 +678,17 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       return [conv, ...prev];
     });
     setSelectedConversation(conv);
-    setMessages(getStoredMessages(conversationKey));
+    const clearedAtRaw = localStorage.getItem(getConversationClearedKey(user._id, freelancer._id));
+    const clearedAt = clearedAtRaw ? new Date(clearedAtRaw).getTime() : null;
+    setMessages(
+      getStoredMessages(conversationKey).filter(
+        (msg) =>
+          isMessageInConversation(msg, user._id, freelancer._id) &&
+          msg.action !== "conversation_started" &&
+          (msg.message || msg.voiceData || (msg.files && msg.files.length > 0)) &&
+          (!clearedAt || new Date(msg.createdAt || msg.timestamp || "").getTime() > clearedAt)
+      )
+    );
   };
 
   const openFreelancerProfile = async (conversation: Conversation) => {
@@ -833,8 +1028,17 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
         processedMessageIdsRef.current.add(messageId);
       }
 
-      // For sender's own messages: try to replace temp message instead of adding new one
-      if (isOwnMessage) {
+      // Check if this message belongs to the currently selected conversation
+      const isCurrentConversation = Boolean(
+        currentSelectedConv && (
+          getConversationKey(currentSelectedConv) === frontendConversationId ||
+          getConversationKey(currentSelectedConv) === backendConversationId ||
+          currentSelectedConv.freelancerId === targetFreelancerId
+        )
+      );
+
+      // For sender's own messages: try to replace temp message instead of adding new one (only if viewing that conversation)
+      if (isOwnMessage && isCurrentConversation) {
         console.log("📨 Sender receiving confirmation for own message:", {
           messageId: messageData._id || messageData.id,
           message: messageData.message,
@@ -911,13 +1115,6 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
         // Still need to persist and update conversation list, so don't return here
         // Continue to the persistence logic below
       }
-
-      // Check if this message belongs to the currently selected conversation
-      const isCurrentConversation = currentSelectedConv && (
-        getConversationKey(currentSelectedConv) === frontendConversationId ||
-        getConversationKey(currentSelectedConv) === backendConversationId ||
-        currentSelectedConv.freelancerId === targetFreelancerId
-      );
 
       console.log("🔍 Message analysis:", {
         isCurrentConversation,
@@ -1119,7 +1316,9 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
         if (!otherId || otherId === user._id) continue;
 
         const normalizedKey = getNormalizedConversationKey(user._id, otherId);
-        const rawConversationMessages = getStoredMessages(key);
+        const rawConversationMessages = getStoredMessages(key).filter((m) =>
+          isMessageInConversation(m, user._id, otherId)
+        );
 
         // If this conversation was cleared, drop messages older than the clearedAt marker.
         const clearedKeyForPair = getConversationClearedKey(user._id, otherId);
@@ -1308,7 +1507,8 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   useEffect(() => {
     console.log("MessagesTab: Checking location.state...", location.state);
     const state = location.state as { freelancerId?: string; freelancer?: FreelancerWithStatus } | null;
-    const freelancerId = state?.freelancerId;
+    const queryUserId = new URLSearchParams(location.search).get("userId");
+    const freelancerId = state?.freelancerId || queryUserId || undefined;
     console.log("MessagesTab: freelancerId is", freelancerId);
     if (freelancerId && user?._id) {
       // Prevent messaging yourself
@@ -1356,77 +1556,92 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
         let conv: Conversation | null = null;
 
         if (liveExistingMessages.length > 0) {
-          // Conversation exists in localStorage, create it
+          // Select immediately from localStorage cache so messages render without waiting for directory fetch
           const lastMessage = liveExistingMessages[liveExistingMessages.length - 1];
-          let freelancerFromStorage: FreelancerWithStatus | undefined;
-          if (freelancersDirectoryRef.current.length === 0) {
-            freelancersDirectoryRef.current =
-              availableFreelancers.length > 0
-                ? availableFreelancers
-                : await loadMessagingDirectory();
-          }
-          freelancerFromStorage = await resolveFreelancerById(
-            freelancerId,
-            freelancersDirectoryRef.current
-          );
+          const cachedName = lastMessage.receiverName || lastMessage.senderName || "Conversation";
           conv = {
             id: conversationKey,
             freelancerId: freelancerId,
-            freelancerName: getFreelancerDisplayName(
-              freelancerFromStorage,
-              lastMessage.receiverName || lastMessage.senderName || "Unknown"
-            ),
+            freelancerName: cachedName,
             freelancerEmail: lastMessage.receiverEmail || lastMessage.senderEmail || "",
             lastMessage: lastMessage.message,
             lastMessageTime: lastMessage.timestamp || lastMessage.createdAt || new Date().toISOString(),
             unreadCount: 0,
-            freelancer: freelancerFromStorage,
           };
+
+          // Enrich freelancer metadata in the background without blocking UI
+          (async () => {
+            if (freelancersDirectoryRef.current.length === 0) {
+              freelancersDirectoryRef.current =
+                availableFreelancers.length > 0
+                  ? availableFreelancers
+                  : await loadMessagingDirectory();
+            }
+            const resolved = await resolveFreelancerById(
+              freelancerId,
+              freelancersDirectoryRef.current
+            );
+            if (!resolved) return;
+            const resolvedName = getFreelancerDisplayName(resolved, cachedName);
+            setConversations((prev) =>
+              prev.map((c) =>
+                isConvForFreelancer(c, freelancerId)
+                  ? { ...c, freelancerName: resolvedName, freelancer: resolved }
+                  : c
+              )
+            );
+            setSelectedConversation((prev) =>
+              prev && isConvForFreelancer(prev, freelancerId)
+                ? { ...prev, freelancerName: resolvedName, freelancer: resolved }
+                : prev
+            );
+          })().catch(() => { });
         } else {
-          // If this conversation was previously cleared by the user and no new
-          // messages have arrived since, honor the fresh navigation intent:
-          // drop the clearedAt marker and create a new (empty) conversation.
-          // handleClearChatHistory already wipes router state on clear, so
-          // reaching here means the user genuinely re-clicked "Message".
           if (clearedAt) {
-            console.log("MessagesTab: Re-engaging after clear — removing clearedAt marker for", freelancerId);
             localStorage.removeItem(clearedKey);
           }
-          // New conversation - fetch freelancer data
-          console.log("MessagesTab: Creating NEW conversation!");
-          let freelancer: FreelancerWithStatus | undefined = state?.freelancer;
-
-          // If freelancer not in state, fetch it
-          if (!freelancer) {
-            try {
-              const freelancers = await apiService.getFreelancersWithStatus();
-              freelancer = freelancers.find((f: FreelancerWithStatus) => f._id === freelancerId);
-            } catch (error) {
-              console.error("Error fetching freelancer:", error);
-            }
-          }
-          console.log("MessagesTab: Freelancer found", freelancer);
-
-          const profile = freelancer?.profile || {};
-          const fullName = freelancer
-            ? `${profile.firstName || ""} ${profile.lastName || ""}`.trim() || freelancer.email
-            : "Unknown Freelancer";
+          const initialFreelancer: FreelancerWithStatus | undefined = state?.freelancer;
+          const profile = initialFreelancer?.profile || {};
+          const fullName = initialFreelancer
+            ? `${profile.firstName || ""} ${profile.lastName || ""}`.trim() || initialFreelancer.email
+            : "Loading...";
 
           conv = {
             id: conversationKey,
             freelancerId: freelancerId,
             freelancerName: fullName,
-            freelancerEmail: freelancer?.email || "",
+            freelancerEmail: initialFreelancer?.email || "",
             lastMessage: "",
             lastMessageTime: new Date().toISOString(),
             unreadCount: 0,
-            freelancer: freelancer,
+            freelancer: initialFreelancer,
           };
 
-          // Write a lightweight "conversation exists" marker (NOT a message) so the
-          // conversation shows in the sidebar on next loadConversations run. Once a
-          // real message is sent, it overwrites this key with actual messages.
           localStorage.setItem(conversationKey, JSON.stringify([]));
+
+          if (!initialFreelancer) {
+            apiService
+              .getFreelancersWithStatus()
+              .then((freelancers) => {
+                const found = freelancers.find((f: FreelancerWithStatus) => f._id === freelancerId);
+                if (!found) return;
+                const p = found.profile || {};
+                const name = `${p.firstName || ""} ${p.lastName || ""}`.trim() || found.email;
+                setConversations((prev) =>
+                  prev.map((c) =>
+                    isConvForFreelancer(c, freelancerId)
+                      ? { ...c, freelancerName: name, freelancerEmail: found.email || "", freelancer: found }
+                      : c
+                  )
+                );
+                setSelectedConversation((prev) =>
+                  prev && isConvForFreelancer(prev, freelancerId)
+                    ? { ...prev, freelancerName: name, freelancerEmail: found.email || "", freelancer: found }
+                    : prev
+                );
+              })
+              .catch(() => { });
+          }
         }
 
         if (conv) {
@@ -1454,36 +1669,53 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     }
 
     // Reset ref when location state changes to a different freelancer
-    if (!location.state || !freelancerId) {
+    if (!freelancerId) {
       lastProcessedFreelancerIdRef.current = null;
     }
-  }, [location.state, user?._id, availableFreelancers]);
+  }, [location.state, location.search, user?._id, availableFreelancers]);
 
   // Load messages for selected conversation
   useEffect(() => {
     if (!selectedConversation || !user?._id) {
-      // Don't clear messages immediately - keep them in localStorage
-      // Only clear state if we're truly switching away
+      setMessages([]);
       return;
     }
+
+    let cancelled = false;
 
     const loadMessages = async () => {
       const clearedKey = getConversationClearedKey(user._id, selectedConversation.freelancerId);
       const clearedAtRaw = localStorage.getItem(clearedKey);
       const clearedAt = clearedAtRaw ? new Date(clearedAtRaw).getTime() : null;
+      const conversationKey = getNormalizedConversationKey(user._id, selectedConversation.freelancerId);
 
+      // 1. Render cached localStorage messages immediately (0ms) before network fetch,
+      //    always clearing previous conversation's messages if cache is empty.
+      const rawStored = getStoredMessages(conversationKey);
+      const validStored = rawStored.filter((msg) =>
+        isMessageInConversation(msg, user._id, selectedConversation.freelancerId)
+      );
+      if (validStored.length !== rawStored.length) {
+        localStorage.setItem(conversationKey, JSON.stringify(validStored));
+      }
+
+      const cachedMessages = validStored
+        .filter((msg) => msg.action !== "conversation_started" && (msg.message || msg.voiceData || (msg.files && msg.files.length > 0)))
+        .filter((msg) => {
+          if (!clearedAt) return true;
+          const timestamp = msg.createdAt || msg.timestamp || "";
+          return new Date(timestamp).getTime() > clearedAt;
+        });
+      setMessages(cachedMessages);
+
+      // 2. Sync latest messages from API in the background
       try {
-        // Try to load from API first
-        // Backend uses format: senderId_receiverId (sorted)
-        const backendConversationId = getNormalizedConversationKey(
-          user._id,
-          selectedConversation.freelancerId
-        ).replace("conversation_", "");
-
+        const backendConversationId = conversationKey.replace("conversation_", "");
         const apiMessages = await apiService.getConversationMessages(backendConversationId) as StoredMessage[];
-        if (apiMessages && Array.isArray(apiMessages) && apiMessages.length > 0) {
-          console.log("Loaded messages from API:", apiMessages.length);
+        if (cancelled) return;
+        if (apiMessages && Array.isArray(apiMessages)) {
           const filteredApiMessages = apiMessages
+            .filter((msg) => isMessageInConversation(msg, user._id, selectedConversation.freelancerId))
             .filter((msg) => msg.action !== "conversation_started" && (msg.message || msg.voiceData || (msg.files && msg.files.length > 0)))
             .filter((msg) => {
               if (!clearedAt) return true;
@@ -1491,36 +1723,61 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
               return new Date(timestamp).getTime() > clearedAt;
             });
           setMessages(filteredApiMessages);
-          // Persist API messages locally for refresh safety
-          const conversationKey = getNormalizedConversationKey(user._id, selectedConversation.freelancerId);
           localStorage.setItem(conversationKey, JSON.stringify(filteredApiMessages));
-          return;
+
+          // Also resolve peer display name from populated API messages if still placeholder
+          const sampleWithPeer = filteredApiMessages.find((m) => {
+            const s = typeof m.senderId === "object" ? m.senderId : null;
+            const r = typeof m.receiverId === "object" ? m.receiverId : null;
+            return (
+              (s && String(s._id) === String(selectedConversation.freelancerId)) ||
+              (r && String(r._id) === String(selectedConversation.freelancerId))
+            );
+          });
+          if (sampleWithPeer) {
+            const s = typeof sampleWithPeer.senderId === "object" ? sampleWithPeer.senderId : null;
+            const r = typeof sampleWithPeer.receiverId === "object" ? sampleWithPeer.receiverId : null;
+            const peerUser =
+              s && String(s._id) === String(selectedConversation.freelancerId) ? s : r;
+            const resolvedPeerName = getNameFromChatUser(peerUser || undefined, "");
+            if (resolvedPeerName) {
+              setSelectedConversation((prev) =>
+                prev &&
+                  isConvForFreelancer(prev, selectedConversation.freelancerId) &&
+                  (prev.freelancerName === "Conversation" || prev.freelancerName === "Loading...")
+                  ? {
+                    ...prev,
+                    freelancerName: resolvedPeerName,
+                    freelancerEmail: peerUser?.email || prev.freelancerEmail,
+                  }
+                  : prev
+              );
+              setConversations((prev) =>
+                prev.map((c) =>
+                  isConvForFreelancer(c, selectedConversation.freelancerId) &&
+                    (c.freelancerName === "Conversation" || c.freelancerName === "Loading...")
+                    ? {
+                      ...c,
+                      freelancerName: resolvedPeerName,
+                      freelancerEmail: peerUser?.email || c.freelancerEmail,
+                    }
+                    : c
+                )
+              );
+            }
+          }
         }
       } catch (error) {
-        console.log("Error loading from API, trying localStorage:", error);
-      }
-
-      // Fallback to localStorage
-      const conversationKey = getNormalizedConversationKey(user._id, selectedConversation.freelancerId);
-      const conversationMessages = getStoredMessages(conversationKey);
-      console.log("Loaded messages from localStorage:", conversationMessages.length);
-      const filteredLocalMessages = conversationMessages
-        // Filter out legacy blank "conversation_started" seeds that pre-date this fix
-        .filter((msg) => msg.action !== "conversation_started" && (msg.message || msg.voiceData || (msg.files && msg.files.length > 0)))
-        .filter((msg) => {
-          if (!clearedAt) return true;
-          const timestamp = msg.createdAt || msg.timestamp || "";
-          return new Date(timestamp).getTime() > clearedAt;
-        });
-      setMessages(filteredLocalMessages);
-
-      // If API failed but we have localStorage messages, try to sync them to API in background
-      if (filteredLocalMessages.length > 0) {
-        console.log("Messages loaded from localStorage for persistence");
+        if (!cancelled) {
+          console.log("Error loading from API, keeping cached messages:", error);
+        }
       }
     };
 
     loadMessages();
+    return () => {
+      cancelled = true;
+    };
   }, [selectedConversation, user?._id]);
 
   // Backup messages to localStorage whenever they change (extra safety layer)
@@ -1530,13 +1787,20 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     }
 
     try {
+      const validMessages = messages.filter((msg) =>
+        isMessageInConversation(msg, user._id, selectedConversation.freelancerId)
+      );
+      if (validMessages.length === 0) {
+        return;
+      }
+
       const conversationKey = getNormalizedConversationKey(user._id, selectedConversation.freelancerId);
       const existingMessages = getStoredMessages(conversationKey);
 
       // Only save if we have new messages or different count
-      if (messages.length !== existingMessages.length) {
-        localStorage.setItem(conversationKey, JSON.stringify(messages));
-        console.log("Backed up", messages.length, "messages to localStorage");
+      if (validMessages.length !== existingMessages.length) {
+        localStorage.setItem(conversationKey, JSON.stringify(validMessages));
+        console.log("Backed up", validMessages.length, "messages to localStorage");
       }
     } catch (error) {
       console.error("Failed to backup messages to localStorage:", error);
@@ -1779,8 +2043,45 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     setSending(false);
   };
 
+  const chatInputRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = chatInputRef.current;
+    if (!el) return;
+    if (extractTextFromChatInput(el) !== newMessage) {
+      el.innerHTML = buildAppleEmojiHtml(newMessage);
+    }
+  }, [newMessage]);
+
   const handleEmojiClick = (emojiData: EmojiClickData) => {
-    setNewMessage((prev) => prev + emojiData.emoji);
+    const el = chatInputRef.current;
+    if (!el) {
+      setNewMessage((prev) => prev + emojiData.emoji);
+      return;
+    }
+
+    el.focus();
+    const img = document.createElement("img");
+    img.src = appleEmojiImgUrl(emojiData.unified);
+    img.alt = emojiData.emoji;
+    img.setAttribute("data-emoji", emojiData.emoji);
+    img.draggable = false;
+    img.className = "inline-block w-[18px] h-[18px] align-text-bottom mx-[1px] select-none";
+
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(img);
+      range.setStartAfter(img);
+      range.setEndAfter(img);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } else {
+      el.appendChild(img);
+    }
+
+    setNewMessage(extractTextFromChatInput(el));
   };
 
   // File attachment handlers
@@ -2436,48 +2737,57 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     setMessageMenuOpen(prev => prev === messageId ? null : messageId);
   };
 
-  const handleClearChatHistory = () => {
-    if (!selectedConversation || !user?._id) return;
+  const deleteConversation = (targetConv: Conversation, confirmMessage: string) => {
+    if (!user?._id) return;
+    if (!window.confirm(confirmMessage)) return;
 
-    // Confirm before clearing
-    if (window.confirm('Are you sure you want to clear all chat history? This action cannot be undone.')) {
-      // Clear messages from state (optimistic UI)
+    if (selectedConversation && isConvForFreelancer(selectedConversation, targetConv.freelancerId)) {
       setMessages([]);
-
-      // Clear from localStorage (normalized, legacy, and any unsorted variants)
-      const conversationKey = getNormalizedConversationKey(user._id, selectedConversation.freelancerId);
-      const legacyConversationKey = `conversation_${user._id}_${selectedConversation.freelancerId}`;
-      const legacyReverseKey = `conversation_${selectedConversation.freelancerId}_${user._id}`;
-      localStorage.removeItem(conversationKey);
-      localStorage.removeItem(legacyConversationKey);
-      localStorage.removeItem(legacyReverseKey);
-
-      // Persist a cleared timestamp so old messages don't return
-      const clearedAt = new Date().toISOString();
-      const clearedKey = getConversationClearedKey(user._id, selectedConversation.freelancerId);
-      localStorage.setItem(clearedKey, clearedAt);
-
-      // Also remove the freelancer-scoped seed key that the auto-select path may write,
-      // and drop the conversation entirely from the visible list.
-      setConversations((prev) =>
-        prev.filter((conv) => !isConvForFreelancer(conv, selectedConversation.freelancerId))
-      );
       setSelectedConversation(null);
+    }
 
-      // Reset the auto-select guard so a future re-navigation to this same
-      // freelancer is processed as a fresh intent (not a duplicate). Also
-      // clear router state so a page reload doesn't re-trigger the seed.
+    const conversationKey = getNormalizedConversationKey(user._id, targetConv.freelancerId);
+    const legacyConversationKey = `conversation_${user._id}_${targetConv.freelancerId}`;
+    const legacyReverseKey = `conversation_${targetConv.freelancerId}_${user._id}`;
+    localStorage.removeItem(conversationKey);
+    localStorage.removeItem(legacyConversationKey);
+    localStorage.removeItem(legacyReverseKey);
+
+    const clearedAt = new Date().toISOString();
+    const clearedKey = getConversationClearedKey(user._id, targetConv.freelancerId);
+    localStorage.setItem(clearedKey, clearedAt);
+
+    setConversations((prev) =>
+      prev.filter((conv) => !isConvForFreelancer(conv, targetConv.freelancerId))
+    );
+
+    if (lastProcessedFreelancerIdRef.current === targetConv.freelancerId) {
       lastProcessedFreelancerIdRef.current = null;
       try { window.history.replaceState({}, ""); } catch { /* no-op */ }
-
-      setChatHeaderMenuOpen(false);
-
-      // Persist the deletion server-side (backend uses raw "id1_id2" format without the "conversation_" prefix)
-      const backendConversationId = conversationKey.replace(/^conversation_/, "");
-      apiService.clearConversationMessages(backendConversationId).catch((err) => {
-        console.warn("Backend clearConversationMessages failed:", err?.message || err);
-      });
     }
+
+    setChatHeaderMenuOpen(false);
+
+    const backendConversationId = conversationKey.replace(/^conversation_/, "");
+    apiService.clearConversationMessages(backendConversationId).catch((err) => {
+      console.warn("Backend clearConversationMessages failed:", err?.message || err);
+    });
+  };
+
+  const handleClearChatHistory = () => {
+    if (!selectedConversation) return;
+    deleteConversation(
+      selectedConversation,
+      "Are you sure you want to clear all chat history? This action cannot be undone."
+    );
+  };
+
+  const handleDeleteConversationFromList = (e: React.MouseEvent, conv: Conversation) => {
+    e.stopPropagation();
+    deleteConversation(
+      conv,
+      `Delete conversation with ${conv.freelancerName}? This action cannot be undone.`
+    );
   };
 
   // Close message menu when clicking outside
@@ -2583,7 +2893,10 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     : formatLastSeen(peerPresence?.lastSeen ?? selectedConversation?.freelancer?.lastActive);
 
   return (
-    <div className="h-full flex flex-col relative overflow-hidden">
+    <div
+      className={`h-full flex flex-col relative overflow-hidden rounded-2xl border ${darkMode ? "border-cyan-500/25" : "border-cyan-200/80"
+        }`}
+    >
       <link
         href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap"
         rel="stylesheet"
@@ -2668,13 +2981,29 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className={`p-4 border-b backdrop-blur-xl relative z-10 ${darkMode
+        className={`p-4 border-b rounded-t-2xl rounded-b-xl backdrop-blur-xl relative z-10 ${darkMode
           ? "bg-black/40 border-cyan-500/30"
           : "bg-white/60 border-cyan-200"
           }`}
       >
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-3">
+            {location.pathname === "/chat" && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(isClient ? "/dashboard/hiring" : "/dashboard/freelancer/overview")
+                }
+                title={isClient ? "Back to Hiring Dashboard" : "Back to Dashboard"}
+                aria-label={isClient ? "Back to Hiring Dashboard" : "Back to Dashboard"}
+                className={`p-2 rounded-xl border transition-all ${darkMode
+                  ? "bg-white/5 border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/15 hover:border-cyan-400"
+                  : "bg-white/80 border-cyan-200 text-cyan-700 hover:bg-cyan-50 hover:border-cyan-400"
+                  }`}
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            )}
             <motion.div
               className={`p-2.5 rounded-xl ${darkMode
                 ? "bg-gradient-to-br from-cyan-500/20 to-blue-500/20 border border-cyan-500/30"
@@ -2702,7 +3031,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       <div className="flex-1 flex overflow-hidden">
         {/* Conversations List */}
         <div
-          className={`w-full md:w-96 border-r-2 overflow-y-auto custom-scrollbar ${darkMode
+          className={`w-full md:w-96 border-r-2 md:rounded-r-2xl md:rounded-bl-2xl overflow-y-auto custom-scrollbar ${darkMode
             ? "border-cyan-500/30 bg-black/20 backdrop-blur-xl"
             : "border-cyan-200 bg-gray-50/50 backdrop-blur-xl"
             } ${selectedConversation ? "hidden md:block" : ""}`}
@@ -2836,20 +3165,34 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-0.5">
+                      <div className="flex items-center justify-between mb-0.5 gap-2">
                         <h3 className={`font-bold text-sm truncate font-display ${darkMode ? "text-white" : "text-gray-900"
                           }`}>
-                          {conv.freelancerName}
+                          {renderTextWithPickerEmojis(conv.freelancerName, 16)}
                         </h3>
-                        <motion.span
-                          className={`text-[9px] font-medium flex-shrink-0 ml-2 px-1.5 py-0.5 rounded-full font-body ${darkMode
-                            ? "bg-white/10 text-gray-400"
-                            : "bg-gray-200/80 text-gray-600"
-                            }`}
-                          whileHover={{ scale: 1.05 }}
-                        >
-                          {formatTime(conv.lastMessageTime)}
-                        </motion.span>
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          <motion.span
+                            className={`text-[9px] font-medium px-1.5 py-0.5 rounded-full font-body ${darkMode
+                              ? "bg-white/10 text-gray-400"
+                              : "bg-gray-200/80 text-gray-600"
+                              }`}
+                            whileHover={{ scale: 1.05 }}
+                          >
+                            {formatTime(conv.lastMessageTime)}
+                          </motion.span>
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeleteConversationFromList(e, conv)}
+                            title={`Delete conversation with ${conv.freelancerName}`}
+                            aria-label={`Delete conversation with ${conv.freelancerName}`}
+                            className={`p-1 rounded-lg transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 ${darkMode
+                              ? "text-gray-400 hover:text-red-400 hover:bg-red-500/20"
+                              : "text-gray-500 hover:text-red-600 hover:bg-red-50"
+                              }`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                       <div className="flex items-center gap-2">
                         {conv.unreadCount > 0 && (
@@ -2859,7 +3202,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                           ? darkMode ? "text-white font-medium" : "text-gray-900 font-medium"
                           : darkMode ? "text-gray-400" : "text-gray-600"
                           }`}>
-                          {conv.lastMessage || "Start a conversation..."}
+                          {conv.lastMessage ? renderTextWithPickerEmojis(conv.lastMessage, 14) : "Start a conversation..."}
                         </p>
                       </div>
                     </div>
@@ -2879,13 +3222,13 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: -30, scale: 0.95 }}
               transition={{ duration: 0.3, ease: "easeOut" }}
-              className="flex-1 flex flex-col relative"
+              className="flex-1 flex flex-col relative rounded-2xl overflow-hidden"
             >
               {/* Chat Header */}
               <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className={`p-3 border-b backdrop-blur-xl flex items-center justify-between relative z-30 ${darkMode
+                className={`p-3 border-b rounded-b-2xl md:rounded-tl-2xl backdrop-blur-xl flex items-center justify-between relative z-30 ${darkMode
                   ? "bg-black/40 border-cyan-500/30"
                   : "bg-white/60 border-cyan-200"
                   }`}
@@ -2916,12 +3259,6 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                         {selectedConversation.freelancerName.charAt(0).toUpperCase()}
                       </span>
                     </motion.div>
-                    <motion.div
-                      className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-gray-900 ${peerOnline ? "bg-green-500" : "bg-gray-400"
-                        }`}
-                      animate={peerOnline ? { scale: [1, 1.2, 1] } : {}}
-                      transition={{ duration: 2, repeat: Infinity }}
-                    />
                   </div>
                   <div
                     className="cursor-pointer"
@@ -2929,7 +3266,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                   >
                     <h3 className={`font-bold text-base mb-0.5 hover:underline font-display ${darkMode ? "text-white" : "text-gray-900"
                       }`}>
-                      {selectedConversation.freelancerName}
+                      {renderTextWithPickerEmojis(selectedConversation.freelancerName, 18)}
                     </h3>
                     <p className={`text-xs font-body flex items-center gap-1.5 ${darkMode ? "text-gray-400" : "text-gray-600"
                       }`}>
@@ -2942,31 +3279,6 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 relative">
-                  {/* WebSocket Connection Status */}
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs glass-card"
-                    title={connected ? "Real-time messaging active" : "Connecting..."}
-                    style={{
-                      background: connected
-                        ? darkMode ? "rgba(34,197,94,0.1)" : "rgba(34,197,94,0.08)"
-                        : darkMode ? "rgba(234,179,8,0.1)" : "rgba(234,179,8,0.08)"
-                    }}
-                  >
-                    <motion.div
-                      className={`w-2 h-2 rounded-full ${connected ? "bg-green-500" : "bg-yellow-500"}`}
-                      animate={connected
-                        ? { scale: [1, 1.3, 1], opacity: [1, 0.6, 1] }
-                        : { scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }
-                      }
-                      transition={{ duration: 2, repeat: Infinity }}
-                    />
-                    <span className={`text-[10px] font-medium font-body ${connected
-                      ? darkMode ? "text-green-400" : "text-green-600"
-                      : darkMode ? "text-yellow-400" : "text-yellow-600"
-                      }`}>
-                      {connected ? "Live" : "Connecting"}
-                    </span>
-                  </div>
-
                   {/* Call Buttons */}
                   <motion.button
                     onClick={initiateVideoCall}
@@ -3017,9 +3329,9 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                           initial={{ opacity: 0, scale: 0.9, y: -10 }}
                           animate={{ opacity: 1, scale: 1, y: 0 }}
                           exit={{ opacity: 0, scale: 0.9, y: -10 }}
-                          className={`absolute right-0 top-full mt-1 z-50 min-w-[180px] rounded-xl shadow-2xl overflow-hidden glass-card ${darkMode
-                            ? "bg-gray-900/90 border border-cyan-500/20 backdrop-blur-2xl"
-                            : "bg-white/90 border border-cyan-200/60 backdrop-blur-2xl"
+                          className={`absolute right-0 top-full mt-1 z-50 min-w-[180px] rounded-xl shadow-2xl overflow-hidden ${darkMode
+                            ? "bg-gray-900 border border-gray-700"
+                            : "bg-white border border-gray-200"
                             }`}
                           style={{
                             boxShadow: darkMode
@@ -3075,6 +3387,192 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                 </div>
               </motion.div>
 
+              {/* Pinned Message Banner attached at top of chat interface */}
+              {(() => {
+                const pinnedMessages = messages.filter((m, idx) =>
+                  pinnedMessageIds.includes(m._id || m.id || `msg-${idx}`)
+                );
+                if (pinnedMessages.length === 0) return null;
+
+                const safeIndex = Math.min(
+                  Math.max(0, activePinnedIndex),
+                  pinnedMessages.length - 1
+                );
+                const activePinned = pinnedMessages[safeIndex];
+                const getPinnedId = (m: StoredMessage) =>
+                  m._id || m.id || `msg-${messages.indexOf(m)}`;
+                const getPinnedPreview = (m: StoredMessage) =>
+                  m.message ||
+                  (m.voiceData
+                    ? "🎤 Voice message"
+                    : m.files?.length
+                      ? "📎 Attachment"
+                      : "Pinned message");
+
+                const activePinnedId = getPinnedId(activePinned);
+                const pinnedPreview = getPinnedPreview(activePinned);
+
+                const scrollToPinned = (id: string) => {
+                  const target = document.querySelector(`[data-message-id="${id}"]`);
+                  target?.scrollIntoView({ behavior: "smooth", block: "center" });
+                };
+
+                return (
+                  <div className="relative z-20 px-3 pt-2">
+                    <div
+                      className={`flex items-center justify-between gap-2 px-4 py-2 rounded-2xl border backdrop-blur-xl ${darkMode
+                        ? "bg-cyan-500/10 border-cyan-500/25 text-gray-100"
+                        : "bg-cyan-50/90 border-cyan-200 text-gray-800"
+                        }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => scrollToPinned(activePinnedId)}
+                        className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
+                      >
+                        <Pin
+                          className={`w-3.5 h-3.5 flex-shrink-0 ${darkMode ? "text-cyan-400" : "text-cyan-600"
+                            }`}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <span
+                            className={`text-[10px] font-semibold uppercase tracking-wide block font-body ${darkMode ? "text-cyan-300" : "text-cyan-700"
+                              }`}
+                          >
+                            Pinned Message
+                            {pinnedMessages.length > 1
+                              ? ` (${safeIndex + 1} of ${pinnedMessages.length})`
+                              : ""}
+                          </span>
+                          <span className="text-xs truncate block font-body">
+                            {renderTextWithPickerEmojis(pinnedPreview, 14)}
+                          </span>
+                        </div>
+                      </button>
+
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        {pinnedMessages.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setActivePinnedIndex(
+                                  (safeIndex - 1 + pinnedMessages.length) %
+                                  pinnedMessages.length
+                                )
+                              }
+                              title="Previous pinned message"
+                              className={`px-1.5 py-0.5 rounded text-xs font-bold transition-colors ${darkMode
+                                ? "text-cyan-300 hover:bg-white/10"
+                                : "text-cyan-700 hover:bg-cyan-100"
+                                }`}
+                            >
+                              ‹
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setActivePinnedIndex(
+                                  (safeIndex + 1) % pinnedMessages.length
+                                )
+                              }
+                              title="Next pinned message"
+                              className={`px-1.5 py-0.5 rounded text-xs font-bold transition-colors ${darkMode
+                                ? "text-cyan-300 hover:bg-white/10"
+                                : "text-cyan-700 hover:bg-cyan-100"
+                                }`}
+                            >
+                              ›
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setShowPinnedList((v) => !v)}
+                              title="Choose from all pinned messages"
+                              className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${darkMode
+                                ? "bg-white/10 text-cyan-200 hover:bg-white/20"
+                                : "bg-cyan-100 text-cyan-800 hover:bg-cyan-200"
+                                }`}
+                            >
+                              All
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => togglePinMessage(activePinnedId)}
+                          title="Unpin message"
+                          className={`p-1 rounded-lg transition-colors flex-shrink-0 ${darkMode
+                            ? "text-gray-400 hover:text-white hover:bg-white/10"
+                            : "text-gray-500 hover:text-gray-800 hover:bg-gray-200/70"
+                            }`}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {showPinnedList && pinnedMessages.length > 1 && (
+                      <div
+                        className={`absolute left-3 right-3 top-full mt-1 max-h-56 overflow-y-auto rounded-2xl border shadow-xl backdrop-blur-xl ${darkMode
+                          ? "bg-gray-900/95 border-cyan-500/30 text-gray-100"
+                          : "bg-white/95 border-cyan-200 text-gray-800"
+                          }`}
+                      >
+                        {pinnedMessages.map((pm, idx) => {
+                          const pmId = getPinnedId(pm);
+                          const isCurrent = idx === safeIndex;
+                          return (
+                            <div
+                              key={pmId}
+                              className={`flex items-center justify-between gap-2 px-4 py-2 border-b last:border-b-0 ${darkMode ? "border-white/5" : "border-gray-100"
+                                } ${isCurrent
+                                  ? darkMode
+                                    ? "bg-cyan-500/15"
+                                    : "bg-cyan-50"
+                                  : ""
+                                }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActivePinnedIndex(idx);
+                                  setShowPinnedList(false);
+                                  scrollToPinned(pmId);
+                                }}
+                                className="flex items-center gap-2 min-w-0 flex-1 text-left"
+                              >
+                                <span
+                                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${darkMode
+                                    ? "bg-white/10 text-cyan-300"
+                                    : "bg-cyan-100 text-cyan-700"
+                                    }`}
+                                >
+                                  #{idx + 1}
+                                </span>
+                                <span className="text-xs truncate block font-body">
+                                  {renderTextWithPickerEmojis(getPinnedPreview(pm), 14)}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => togglePinMessage(pmId)}
+                                title="Unpin"
+                                className={`p-1 rounded transition-colors ${darkMode
+                                  ? "text-gray-400 hover:text-red-400"
+                                  : "text-gray-400 hover:text-red-600"
+                                  }`}
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               {/* Messages */}
               <div className="flex-1 min-h-0 overflow-y-auto overflow-x-visible p-4 pb-12 space-y-3 custom-scrollbar-chat bg-gradient-to-b from-transparent via-transparent to-transparent">
                 {messages.length === 0 ? (
@@ -3083,33 +3581,33 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                     animate={{ opacity: 1, scale: 1 }}
                     className="flex items-center justify-center h-full"
                   >
-                  <div className="text-center px-8">
-                    <motion.div
-                      className={`w-24 h-24 rounded-2xl mx-auto mb-5 relative overflow-hidden ${darkMode
-                        ? "bg-gradient-to-br from-gray-800/80 to-gray-900/80 border-2 border-cyan-500/20"
-                        : "bg-gradient-to-br from-gray-100/80 to-gray-200/80 border-2 border-cyan-200/60"
-                        } flex items-center justify-center`}
-                      animate={{ scale: [1, 1.08, 1] }}
-                      transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                    >
-                      <div className={`absolute inset-0 bg-gradient-to-br from-cyan-500/10 to-blue-500/10`} />
-                      <MessageSquare className={`w-12 h-12 relative z-10 ${darkMode ? "text-cyan-400/50" : "text-cyan-500/50"
-                        }`} />
+                    <div className="text-center px-8">
                       <motion.div
-                        className="absolute -bottom-8 -right-8 w-16 h-16 rounded-full bg-cyan-500/20 blur-xl"
-                        animate={{ scale: [1, 1.4, 1], opacity: [0.2, 0.5, 0.2] }}
-                        transition={{ duration: 3, repeat: Infinity }}
-                      />
-                    </motion.div>
-                    <p className={`text-xl font-bold font-display mb-2 ${darkMode ? "text-gray-300" : "text-gray-700"
-                      }`}>
-                      No messages yet
-                    </p>
-                    <p className={`text-sm font-body ${darkMode ? "text-gray-500" : "text-gray-500"
-                      }`}>
-                      Start the conversation!
-                    </p>
-                  </div>
+                        className={`w-24 h-24 rounded-2xl mx-auto mb-5 relative overflow-hidden ${darkMode
+                          ? "bg-gradient-to-br from-gray-800/80 to-gray-900/80 border-2 border-cyan-500/20"
+                          : "bg-gradient-to-br from-gray-100/80 to-gray-200/80 border-2 border-cyan-200/60"
+                          } flex items-center justify-center`}
+                        animate={{ scale: [1, 1.08, 1] }}
+                        transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                      >
+                        <div className={`absolute inset-0 bg-gradient-to-br from-cyan-500/10 to-blue-500/10`} />
+                        <MessageSquare className={`w-12 h-12 relative z-10 ${darkMode ? "text-cyan-400/50" : "text-cyan-500/50"
+                          }`} />
+                        <motion.div
+                          className="absolute -bottom-8 -right-8 w-16 h-16 rounded-full bg-cyan-500/20 blur-xl"
+                          animate={{ scale: [1, 1.4, 1], opacity: [0.2, 0.5, 0.2] }}
+                          transition={{ duration: 3, repeat: Infinity }}
+                        />
+                      </motion.div>
+                      <p className={`text-xl font-bold font-display mb-2 ${darkMode ? "text-gray-300" : "text-gray-700"
+                        }`}>
+                        No messages yet
+                      </p>
+                      <p className={`text-sm font-body ${darkMode ? "text-gray-500" : "text-gray-500"
+                        }`}>
+                        Start the conversation!
+                      </p>
+                    </div>
                   </motion.div>
                 ) : (
                   messages.map((msg, index) => {
@@ -3132,6 +3630,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                     return (
                       <motion.div
                         key={messageId}
+                        data-message-id={messageId}
                         initial={{ opacity: 0, y: 20, scale: 0.9 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ delay: index * 0.02 }}
@@ -3176,7 +3675,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                                 initial={{ opacity: 0, scale: 0.9, y: -10 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
                                 exit={{ opacity: 0, scale: 0.9, y: -10 }}
-                                className={`absolute ${isOwnMessage ? 'right-0' : 'left-0'} top-2 z-20 min-w-[160px] rounded-xl shadow-xl overflow-hidden glass-card ${darkMode
+                                className={`absolute ${isOwnMessage ? 'right-0' : 'left-0'} top-2 z-20 min-w-[160px] rounded-xl shadow-xl overflow-hidden ${darkMode
                                   ? "bg-gray-800 border border-gray-700"
                                   : "bg-white border border-gray-200"
                                   }`}
@@ -3271,7 +3770,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                                 : darkMode
                                   ? "glass-card bg-gray-800/60 backdrop-blur-xl text-white border border-white/10"
                                   : "glass-card bg-white/80 backdrop-blur-xl text-black border border-gray-200"
-                              } ${isPinned ? (isOwnMessage ? "ring-2 ring-yellow-300/80 shadow-lg shadow-yellow-300/20" : "ring-2 ring-yellow-400/80 shadow-lg shadow-yellow-400/20") : ""}`}
+                              }`}
                             whileHover={{ scale: 1.015 }}
                             transition={{ type: "spring", stiffness: 400 }}
                             style={{
@@ -3394,7 +3893,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                             {messageText && !messageText.startsWith('🎤') && !messageText.startsWith('📎') && (
                               <div className="flex items-start gap-1">
                                 <p className="text-xs whitespace-pre-wrap break-words font-medium leading-snug flex-1 font-body">
-                                  {messageText}
+                                  {renderTextWithPickerEmojis(messageText)}
                                 </p>
                                 {msg.isEdited && (
                                   <span className={`text-[9px] flex-shrink-0 font-body ${isOwnMessage ? "text-cyan-100/60" : darkMode ? "text-gray-500" : "text-gray-400"}`} title="Edited">
@@ -3445,7 +3944,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className={`p-3 border-t backdrop-blur-xl glass-card ${darkMode
+                className={`p-3 border-t rounded-t-2xl md:rounded-br-2xl backdrop-blur-xl glass-card ${darkMode
                   ? "bg-black/40 border-cyan-500/30"
                   : "bg-white/60 border-cyan-200"
                   }`}
@@ -3495,7 +3994,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                           Replying to
                         </span>
                         <span className={`text-xs truncate block font-body ${darkMode ? "text-gray-200" : "text-gray-700"}`}>
-                          {replyToMessage.text}
+                          {renderTextWithPickerEmojis(replyToMessage.text, 14)}
                         </span>
                       </div>
                     </div>
@@ -3820,27 +4319,50 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                     )}
                   </AnimatePresence>
 
-                  <input
-                    type="text"
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
+                  <div className="relative flex-1 min-w-0">
+                    {!newMessage && (
+                      <span
+                        className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-body ${darkMode ? "text-gray-500" : "text-gray-500"
+                          }`}
+                      >
+                        Type your message...
+                      </span>
+                    )}
+                    <div
+                      ref={chatInputRef}
+                      contentEditable
+                      suppressContentEditableWarning
+                      role="textbox"
+                      aria-label="Type your message"
+                      onInput={(e) => {
+                        const text = extractTextFromChatInput(e.currentTarget);
+                        setNewMessage(text);
+                      }}
+                      onPaste={(e) => {
                         e.preventDefault();
-                        handleSendMessage();
-                      }
-                    }}
-                    placeholder="Type your message..."
-                    className={`flex-1 px-4 py-2.5 rounded-xl border text-sm backdrop-blur-xl transition-all font-body ${darkMode
-                      ? "bg-white/[0.04] border-cyan-500/30 text-white placeholder-gray-500 focus:border-cyan-400 focus:bg-white/[0.08]"
-                      : "bg-white/80 border-cyan-200 text-black placeholder-gray-500 focus:border-cyan-400 focus:bg-white"
-                      } focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:shadow-[0_0_20px_rgba(6,242,242,0.08)]`}
-                    style={{
-                      boxShadow: darkMode
-                        ? "inset 0 2px 4px rgba(0,0,0,0.2)"
-                        : "inset 0 1px 3px rgba(0,0,0,0.04)"
-                    }}
-                  />
+                        const pasted = e.clipboardData.getData("text/plain");
+                        document.execCommand("insertHTML", false, buildAppleEmojiHtml(pasted));
+                        if (chatInputRef.current) {
+                          setNewMessage(extractTextFromChatInput(chatInputRef.current));
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                          e.preventDefault();
+                          handleSendMessage();
+                        }
+                      }}
+                      className={`w-full min-h-[42px] max-h-28 overflow-y-auto px-4 py-2.5 rounded-xl border text-sm backdrop-blur-xl transition-all font-body break-words ${darkMode
+                        ? "bg-white/[0.04] border-cyan-500/30 text-white focus:border-cyan-400 focus:bg-white/[0.08]"
+                        : "bg-white/80 border-cyan-200 text-black focus:border-cyan-400 focus:bg-white"
+                        } focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:shadow-[0_0_20px_rgba(6,242,242,0.08)]`}
+                      style={{
+                        boxShadow: darkMode
+                          ? "inset 0 2px 4px rgba(0,0,0,0.2)"
+                          : "inset 0 1px 3px rgba(0,0,0,0.04)"
+                      }}
+                    />
+                  </div>
                   <motion.button
                     onClick={handleSendMessage}
                     disabled={(!newMessage.trim() && attachedFiles.length === 0 && !audioBlob) || sending}

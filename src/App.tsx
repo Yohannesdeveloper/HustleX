@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import ReactGA from "react-ga4";
 import { WebSocketProvider } from "./context/WebSocketContext";
 import PresenceBootstrap from "./components/PresenceBootstrap";
@@ -165,6 +165,19 @@ function AppContent() {
     ReactGA.send({ hitType: "pageview", page: path });
   }, [location]);
 
+  // Instant SPA navigation when clicking a Web Push notification
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === "NAVIGATE_TO" && event.data?.url) {
+        navigate(event.data.url);
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", onSwMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onSwMessage);
+  }, [navigate]);
+
   // Block render until we've determined the correct initial route
   if (!appReady) {
     return (
@@ -282,6 +295,7 @@ function AppContent() {
           <Route path="/applications-management" element={<PageLayout><ApplicationsManagementMongo /></PageLayout>} />
           <Route path="/my-applications" element={<FreelancerApplicationsManagement />} />
           <Route path="/chat" element={<ChatInterface />} />
+          <Route path="/messages" element={<Navigate to="/chat" replace />} />
             </Routes>
           </RoleRouteGuard>
         } />

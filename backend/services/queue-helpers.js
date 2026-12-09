@@ -65,16 +65,82 @@ async function sendBulkEmails(emails) {
 // ================================
 // Notification Queue Helpers
 // ================================
-async function sendNotification({ userId, type, message, data }) {
+async function sendNotification({ userId, type, title, message, data }) {
   const job = await notificationQueue.add({
     userId,
     type,
+    title,
     message,
     data,
   });
 
   console.log(`🔔 Notification queued for user ${userId}: ${type}`);
   return job;
+}
+
+/**
+ * Queue (or directly send if Redis queue is disabled) a Web Push notification
+ * for a newly persisted chat message.
+ */
+async function enqueueMessagePushNotification(messageData) {
+  if (!messageData) return null;
+
+  const receiverId = String(
+    messageData.receiverId?._id || messageData.receiverId || ""
+  );
+  const senderId = String(
+    messageData.senderId?._id || messageData.senderId || ""
+  );
+  if (!receiverId || receiverId === senderId) return null;
+
+  const senderProfile = messageData.sender?.profile || messageData.senderId?.profile;
+  const senderName =
+    [senderProfile?.firstName, senderProfile?.lastName]
+      .filter(Boolean)
+      .join(" ")
+      .trim() ||
+    messageData.sender?.email ||
+    "New Message";
+
+  let body = (messageData.message || "").trim();
+  if (!body) {
+    if (messageData.messageType === "voice") {
+      body = "Sent a voice message";
+    } else if (Array.isArray(messageData.files) && messageData.files.length > 0) {
+      body = "Sent an attachment";
+    } else {
+      body = "Sent you a message";
+    }
+  } else if (body.length > 120) {
+    body = `${body.slice(0, 117)}...`;
+  }
+
+  const chatUrl = senderId ? `/chat?userId=${senderId}` : "/chat";
+
+  const payload = {
+    userId: receiverId,
+    type: "new_message",
+    title: senderName,
+    message: body,
+    data: {
+      conversationId: messageData.conversationId,
+      senderId,
+      url: chatUrl,
+    },
+  };
+
+  if (isQueueEnabled() && isMessageQueueConnected()) {
+    return sendNotification(payload);
+  }
+
+  const { sendPushToUser } = require("./push");
+  return sendPushToUser(receiverId, {
+    title: senderName,
+    body,
+    url: chatUrl,
+    tag: `msg-${messageData.conversationId || senderId}`,
+    data: payload.data,
+  });
 }
 
 async function broadcastNotification({ type, message, data, userIds }) {
@@ -253,6 +319,7 @@ module.exports = {
   enqueueChatMessageAsync,
   isMessageAsyncEnabled,
   persistChatMessageQueued,
+  enqueueMessagePushNotification,
   trackEvent,
   getQueueStatus,
   pauseQueue,

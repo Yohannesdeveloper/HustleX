@@ -19,6 +19,10 @@
     "production": "node -e \"process.env.NODE_ENV='production'; require('./server.js')\"",
     "worker": "node workers/queue-worker.js",
     "worker:dev": "nodemon workers/queue-worker.js",
+    "service:auth": "node microservices/service-runner.js auth-service",
+    "service:jobs": "node microservices/service-runner.js job-service",
+    "service:chat": "node microservices/service-runner.js chat-service",
+    "service:notifications": "node microservices/service-runner.js notification-service",
     "scale:indexes": "node scripts/optimize-indexes.js",
     "scale:redis": "node scripts/start-redis.js",
     "scale:redis:docker": "docker compose up -d redis",
@@ -68,6 +72,7 @@
     "redis": "^5.12.1",
     "socket.io": "^4.8.1",
     "socket.io-client": "^4.8.1",
+    "web-push": "^4.0.0",
     "winston": "^3.19.0",
     "winston-daily-rotate-file": "^5.0.0",
     "xss-clean": "^0.1.4"

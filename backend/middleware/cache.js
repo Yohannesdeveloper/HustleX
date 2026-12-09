@@ -74,42 +74,31 @@ function initializeRedis() {
   }
 }
 
-// Get cache (L1 → L2 fallback)
+// Get cache (Redis shared source of truth when connected; L1 memory fallback when Redis is off)
 async function getCache(key) {
   try {
-    // Try L1 cache first (fastest)
-    const memoryResult = memoryCache.get(key);
-    if (memoryResult) {
-      return memoryResult;
-    }
-
-    // Try L2 cache (Redis)
-    if (redisClient) {
+    if (redisClient && redisClient.status === "ready") {
       const redisResult = await redisClient.get(key);
-      if (redisResult) {
-        const parsed = JSON.parse(redisResult);
-        memoryCache.set(key, parsed); // Store in L1 for next time
-        return parsed;
-      }
+      return redisResult ? JSON.parse(redisResult) : null;
     }
 
-    return null;
+    const memoryResult = memoryCache.get(key);
+    return memoryResult || null;
   } catch (error) {
     console.error("Cache GET error:", error.message);
     return null;
   }
 }
 
-// Set cache (L1 + L2)
+// Set cache (Redis when connected; L1 memory fallback when Redis is off)
 async function setCache(key, value, ttl = 300) {
   try {
-    // Store in L1 cache
-    memoryCache.set(key, value);
-
-    // Store in L2 cache (Redis)
-    if (redisClient) {
+    if (redisClient && redisClient.status === "ready") {
       await redisClient.setex(key, ttl, JSON.stringify(value));
+      return;
     }
+
+    memoryCache.set(key, value);
   } catch (error) {
     console.error("Cache SET error:", error.message);
   }

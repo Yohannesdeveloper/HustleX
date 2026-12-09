@@ -1,0 +1,8 @@
+node_modules
+backend
+dist
+.git
+.env
+*.log
+port.json
+public/port.json

@@ -8,7 +8,9 @@
 require("dotenv").config({ path: require("path").join(__dirname, "..", ".env") });
 
 const connectDB = require("../config/database");
+const { initializeRedis } = require("../middleware/cache");
 connectDB();
+initializeRedis();
 
 const {
   emailQueue,
@@ -18,8 +20,10 @@ const {
   messageQueue,
 } = require("../services/queues");
 const { persistChatMessage } = require("../services/message-persist");
+const { enqueueMessagePushNotification } = require("../services/queue-helpers");
+const { sendPushToUser } = require("../services/push");
 const { deliverMail, isEmailConfigured } = require("../services/mail");
-const { getIO } = require("../services/realtime");
+const { emitToRooms, closeRealtimeClients } = require("../services/realtime");
 
 console.log("🚀 HustleX queue worker starting...");
 
@@ -34,17 +38,24 @@ emailQueue.process(async (job) => {
 });
 
 notificationQueue.process(async (job) => {
-  const { userId, type, message, data } = job.data;
-  const io = getIO();
-  if (io) {
-    io.to(`user:${userId}`).emit("notification", {
-      type,
-      message,
-      data,
-      timestamp: new Date().toISOString(),
-    });
-  }
-  return { success: true, userId };
+  const { userId, type, title, message, data } = job.data;
+  await emitToRooms(`user:${userId}`, "notification", {
+    type,
+    title,
+    message,
+    data,
+    timestamp: new Date().toISOString(),
+  });
+
+  const pushResult = await sendPushToUser(userId, {
+    title: title || "HustleX",
+    body: message,
+    url: data?.url || "/chat",
+    tag: data?.conversationId ? `msg-${data.conversationId}` : `notif-${type || "general"}`,
+    data,
+  });
+
+  return { success: true, userId, pushResult };
 });
 
 jobQueue.process(async (job) => {
@@ -74,14 +85,13 @@ analyticsQueue.process(async (job) => {
 messageQueue.process(20, async (job) => {
   const { clientMessageId, ...payload } = job.data;
   const messageData = await persistChatMessage(payload);
-  const io = getIO();
-  if (io) {
-    const enriched = { ...messageData, clientMessageId: clientMessageId || null };
-    const receiverId = String(payload.receiverId);
-    const senderId = String(payload.senderId);
-    io.to(`user:${receiverId}`).emit("newMessage", enriched);
-    io.to(`user:${senderId}`).emit("newMessage", enriched);
-  }
+  const enriched = { ...messageData, clientMessageId: clientMessageId || null };
+  const receiverId = String(payload.receiverId);
+  const senderId = String(payload.senderId);
+  await emitToRooms([`user:${receiverId}`, `user:${senderId}`], "newMessage", enriched);
+  await enqueueMessagePushNotification(messageData).catch((err) => {
+    console.warn("Push notification enqueue failed:", err.message);
+  });
   return messageData;
 });
 
@@ -99,6 +109,7 @@ async function shutdown() {
     jobQueue.close(),
     analyticsQueue.close(),
     messageQueue.close(),
+    closeRealtimeClients(),
   ]);
   process.exit(0);
 }

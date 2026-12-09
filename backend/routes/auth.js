@@ -344,7 +344,7 @@ router.post(
       // Check if user has a company profile (for client role)
       let hasCompanyProfile = false;
       if (user.currentRole === "client") {
-        const company = await Company.findOne({ userId: user._id });
+        const company = await Company.findOne({ userId: user._id }).select("_id").lean();
         hasCompanyProfile = !!company;
       }
 

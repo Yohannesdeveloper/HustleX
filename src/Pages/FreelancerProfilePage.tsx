@@ -28,6 +28,7 @@ import {
 import apiService from "../services/api";
 import SEO from "../components/SEO";
 import StatusIndicator from "../components/StatusIndicator";
+import { renderTextWithPickerEmojis } from "../utils/appleEmoji";
 
 const FreelancerProfilePage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -318,7 +319,7 @@ const FreelancerProfilePage: React.FC = () => {
                 </div>
 
                 <h1 className="text-3xl font-extrabold flex items-center justify-center gap-2 tracking-tight">
-                  {fullName}
+                  {renderTextWithPickerEmojis(fullName, 26)}
                   {isProfileComplete && (
                     <motion.span
                       animate={{ scale: [1, 1.15, 1] }}
@@ -332,7 +333,7 @@ const FreelancerProfilePage: React.FC = () => {
                 </h1>
 
                 <p className="text-cyan-400 font-bold text-xs mt-3.5 tracking-wider uppercase px-4 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 inline-block">
-                  {primarySkill}
+                  {renderTextWithPickerEmojis(primarySkill, 16)}
                 </p>
 
                 <div className="flex items-center justify-center gap-2 mt-4 text-slate-400 dark:text-slate-500 text-sm font-semibold">
@@ -551,7 +552,7 @@ const FreelancerProfilePage: React.FC = () => {
                       <div className="absolute -left-4 top-0 bottom-0 w-1 bg-gradient-to-b from-cyan-500 to-blue-600 rounded-full" />
                       <p className={`pl-5 leading-relaxed text-base font-semibold whitespace-pre-line ${darkMode ? "text-slate-300" : "text-slate-600"
                         }`}>
-                        {bio}
+                        {renderTextWithPickerEmojis(bio, 18)}
                       </p>
                     </div>
                   </div>
@@ -793,9 +794,6 @@ const FreelancerProfilePage: React.FC = () => {
                 {fullName.charAt(0).toUpperCase()}
               </div>
             )}
-            <div className="absolute -bottom-1 -right-1 scale-90 bg-slate-950 p-0.5 rounded-full border border-slate-850">
-              <StatusIndicator status={freelancer.status || "available"} size="sm" />
-            </div>
           </div>
           <div className="truncate text-left">
             <p className="text-xs font-black text-white truncate">{fullName}</p>

@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
 const User = require("../models/User");
 
 const auth = async (req, res, next) => {
@@ -19,6 +20,12 @@ const auth = async (req, res, next) => {
       decoded.userId
     );
 
+    if (mongoose.connection.readyState !== 1) {
+      return res
+        .status(503)
+        .json({ message: "Database temporarily unavailable" });
+    }
+
     const user = await User.findById(decoded.userId).select("-password");
 
     if (!user) {
@@ -38,7 +45,16 @@ const auth = async (req, res, next) => {
     next();
   } catch (error) {
     console.log("Auth middleware - Error:", error.message);
-    res.status(401).json({ message: "Token is not valid" });
+    if (
+      error.name === "JsonWebTokenError" ||
+      error.name === "TokenExpiredError" ||
+      error.name === "NotBeforeError"
+    ) {
+      return res.status(401).json({ message: "Token is not valid" });
+    }
+    return res
+      .status(503)
+      .json({ message: "Authentication service temporarily unavailable" });
   }
 };
 

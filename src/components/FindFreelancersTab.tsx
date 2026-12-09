@@ -42,24 +42,37 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
   setSharedFreelancers
 }) => {
   const resetFindFreelancers = false;
-  const shouldClearCacheOnMount = true;
+  const shouldClearCacheOnMount = false;
   const darkMode = useAppSelector((s) => s.theme.darkMode);
   const { user, addRole: addRoleToAccount } = useAuth();
   const navigate = useNavigate();
-  // Use shared state if provided, otherwise use local state
-  const [localFreelancers, setLocalFreelancers] = useState<FreelancerWithStatus[]>([]);
-  const freelancers = sharedFreelancers || localFreelancers;
+  // Use shared state if provided, otherwise hydrate synchronously from localStorage cache
+  const [localFreelancers, setLocalFreelancers] = useState<FreelancerWithStatus[]>(() => {
+    if (sharedFreelancers && sharedFreelancers.length > 0) return [];
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed?.data) && parsed.data.length > 0) {
+          return parsed.data;
+        }
+      }
+    } catch {
+      // ignore cache parse errors
+    }
+    return [];
+  });
+  const freelancers = sharedFreelancers && sharedFreelancers.length > 0 ? sharedFreelancers : localFreelancers;
   const [currentPage, setCurrentPage] = useState(1);
   const listContainerRef = useRef<HTMLDivElement>(null);
 
   const setFreelancers = (newFreelancers: FreelancerWithStatus[]) => {
     if (setSharedFreelancers) {
       setSharedFreelancers(newFreelancers);
-    } else {
-      setLocalFreelancers(newFreelancers);
     }
+    setLocalFreelancers(newFreelancers);
   };
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => freelancers.length === 0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isRoleError, setIsRoleError] = useState(false);
   const [addingRole, setAddingRole] = useState(false);
@@ -109,12 +122,12 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
       return false;
     };
 
-    // Try to load from cache first
-    const cacheLoaded = loadCachedFreelancers();
+    // Try to load from cache first (if not already hydrated)
+    const cacheLoaded = freelancers.length > 0 || loadCachedFreelancers();
 
-    // Always fetch fresh data, but cache provides instant display
+    // Always fetch fresh data in background, but cache provides instant display
     if (!hasFetchedRef.current) {
-      fetchFreelancers();
+      fetchFreelancers(3, cacheLoaded);
       hasFetchedRef.current = true;
     }
   }, []);
@@ -149,9 +162,11 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
     }
   };
 
-  const fetchFreelancers = async (retries = 3) => {
+  const fetchFreelancers = async (retries = 3, silentRefresh = false) => {
     try {
-      setLoading(true);
+      if (!silentRefresh && freelancers.length === 0) {
+        setLoading(true);
+      }
       setLoadError(null);
       setIsRoleError(false);
       const data = await apiService.getFreelancersWithStatus();

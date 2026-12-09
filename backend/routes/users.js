@@ -151,6 +151,7 @@ router.delete("/freelancers/:id", auth, async (req, res) => {
       return res.status(404).json({ message: "Freelancer not found" });
     }
     await invalidatePattern("cache:/api/users/freelancers*");
+    await invalidatePattern("cache:/api/users/clients*");
     res.json({ message: "Freelancer deleted successfully", freelancer: freelancer._id });
   } catch (error) {
     console.error("Error deleting freelancer:", error);

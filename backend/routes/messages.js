@@ -90,7 +90,10 @@ router.get("/conversation/:conversationId", auth, async (req, res) => {
       conversationId = [userId1, userId2].sort().join("_");
     }
 
-    const filter = { conversationId };
+    const filter = {
+      conversationId,
+      $or: [{ senderId: userId }, { receiverId: userId }],
+    };
 
     const [messages, total] = await Promise.all([
       Message.find(filter)

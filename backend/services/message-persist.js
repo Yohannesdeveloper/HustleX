@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const Message = require("../models/Message");
+require("../models/User");
 
 function createClientMessageId() {
   return `temp_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
@@ -61,7 +62,7 @@ async function persistChatMessage(data) {
   });
 
   await newMessage.save();
-  await newMessage.populate("senderId", "email profile");
+  await newMessage.populate("senderId", "email profile roles role currentRole");
 
   const messageObj = newMessage.toObject();
   return {

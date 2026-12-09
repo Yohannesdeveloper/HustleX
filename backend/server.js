@@ -212,6 +212,7 @@ app.use("/api/chatbot", chatbotRoutes);
 app.use("/api/statistics", statisticsRoutes);
 app.use("/api/pricing", pricingRoutes);
 app.use("/api/recommendations", require("./routes/recommendations"));
+app.use("/api/gateway", require("./routes/gateway"));
 app.use("/", seoRoutes);
 
 // Prometheus metrics (K8s / monitoring)
@@ -717,6 +718,7 @@ io.on("connection", (socket) => {
         isMessageAsyncEnabled,
         enqueueChatMessageAsync,
         persistChatMessageQueued,
+        enqueueMessagePushNotification,
       } = require("./services/queue-helpers");
 
       const clientMessageId = data.clientMessageId || createClientMessageId();
@@ -743,6 +745,9 @@ io.on("connection", (socket) => {
 
       io.to(`user:${receiverId}`).emit("newMessage", messageData);
       io.to(`user:${socket.userId || senderId}`).emit("newMessage", messageData);
+      enqueueMessagePushNotification(messageData).catch((err) => {
+        console.warn("Push notification enqueue failed:", err.message);
+      });
       recordSocketMessage();
     } catch (error) {
       console.error("Error sending message:", error);
@@ -888,6 +893,8 @@ app.get("/api/port", (req, res) => {
     const socketRedis = await initSocketRedis();
     if (socketRedis.ready) {
       io.adapter(createAdapter(socketRedis.pubClient, socketRedis.subClient));
+      const { startRealtimeRedisBridge } = require("./services/realtime");
+      await startRealtimeRedisBridge(io, socketRedis.subClient);
     }
 
     PORT = await findAvailablePort(desiredPort);

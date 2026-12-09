@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import apiService from "../services/api";
 import SEO from "../components/SEO";
+import { renderTextWithPickerEmojis } from "../utils/appleEmoji";
 
 const ClientProfilePage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -204,7 +205,7 @@ const ClientProfilePage: React.FC = () => {
                   )}
                 </div>
 
-                <h1 className="text-2xl font-bold">{companyName}</h1>
+                <h1 className="text-2xl font-bold">{renderTextWithPickerEmojis(companyName, 24)}</h1>
                 <p className="text-indigo-500 font-semibold mt-1 flex items-center gap-1.5">
                   <Building className="w-4 h-4" /> {industry}
                 </p>
