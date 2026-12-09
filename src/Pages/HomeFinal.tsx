@@ -271,19 +271,19 @@ const Home = () => {
     },
     {
       icon: Shield,
-      title: "Cybersecurity & IT",
+      title: t.categories.cybersecurityAndIT,
       count: "250+",
       accent: "from-cyan-600 to-slate-700",
     },
     {
       icon: GraduationCap,
-      title: "Education & Tutoring",
+      title: t.categories.educationAndTutoring,
       count: "450+",
       accent: "from-indigo-500 to-blue-600",
     },
     {
       icon: Camera,
-      title: "Photography & Visuals",
+      title: t.categories.photographyAndVisuals,
       count: "350+",
       accent: "from-cyan-500 to-indigo-500",
     },
@@ -1014,38 +1014,53 @@ const Home = () => {
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                   <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-12 sm:mb-14 text-center">
-                    <FoldText
-                      text={`${t.testimonials.title.split(" ")[0]} ${t.testimonials.title.split(" ")[1]}`}
-                      splitBy="char"
-                      trigger="scroll"
-                      duration={0.45}
-                      stagger={0.018}
-                      foldAngle={100}
-                      creaseShading={0.65}
-                      hoverRefold={true}
-                      refoldRadius={80}
-                      refoldAngle={30}
-                      fontSize="inherit"
-                      fontWeight="inherit"
-                      className={darkMode ? "text-white" : "text-slate-900"}
-                      style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
-                    />{" "}
-                    <FoldText
-                      text={t.testimonials.title.split(" ").slice(2).join(" ")}
-                      splitBy="char"
-                      trigger="scroll"
-                      duration={0.45}
-                      stagger={0.018}
-                      foldAngle={100}
-                      creaseShading={0.65}
-                      hoverRefold={true}
-                      refoldRadius={80}
-                      refoldAngle={30}
-                      fontSize="inherit"
-                      fontWeight="inherit"
-                      className="text-cyan-500"
-                      style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
-                    />
+                    {(() => {
+                      const words = t.testimonials.title.trim().split(/\s+/);
+                      const splitAt = words.length > 2 ? 2 : 1;
+                      const firstPart = words.slice(0, splitAt).join(" ");
+                      const secondPart = words.slice(splitAt).join(" ");
+                      return (
+                        <>
+                          <FoldText
+                            text={firstPart}
+                            splitBy="char"
+                            trigger="scroll"
+                            duration={0.45}
+                            stagger={0.018}
+                            foldAngle={100}
+                            creaseShading={0.65}
+                            hoverRefold={true}
+                            refoldRadius={80}
+                            refoldAngle={30}
+                            fontSize="inherit"
+                            fontWeight="inherit"
+                            className={darkMode ? "text-white" : "text-slate-900"}
+                            style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                          />
+                          {secondPart && (
+                            <>
+                              {" "}
+                              <FoldText
+                                text={secondPart}
+                                splitBy="char"
+                                trigger="scroll"
+                                duration={0.45}
+                                stagger={0.018}
+                                foldAngle={100}
+                                creaseShading={0.65}
+                                hoverRefold={true}
+                                refoldRadius={80}
+                                refoldAngle={30}
+                                fontSize="inherit"
+                                fontWeight="inherit"
+                                className="text-cyan-500"
+                                style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                              />
+                            </>
+                          )}
+                        </>
+                      );
+                    })()}
                   </h2>
 
                   {(() => {
@@ -1062,6 +1077,7 @@ const Home = () => {
                           name: item.name,
                           role: item.role,
                           quote: item.quote,
+                          rating: [5, 4.5, 4][idx] ?? 4.5,
                           bg: [
                             "linear-gradient(135deg, #06b6d4, #2563eb)",
                             "linear-gradient(135deg, #0891b2, #0284c7)",
@@ -1073,6 +1089,7 @@ const Home = () => {
                         role: "Full-Stack Developer, Addis Ababa",
                         quote:
                           "HustleX connected me with three long-term Ethiopian fintech clients in my first month. Fast payouts via Telebirr make all the difference.",
+                        rating: 5,
                         bg: "linear-gradient(135deg, #06b6d4, #0284c7)",
                       },
                       {
@@ -1080,6 +1097,7 @@ const Home = () => {
                         role: "Product Manager, FinTech Startup",
                         quote:
                           "We hired two senior UI/UX designers on HustleX within 48 hours. The quality of local talent here is unmatched.",
+                        rating: 4.5,
                         bg: "linear-gradient(135deg, #0ea5e9, #4f46e5)",
                       },
                       {
@@ -1087,6 +1105,7 @@ const Home = () => {
                         role: "Mobile App Engineer",
                         quote:
                           "Having a platform built specifically for Ethiopia means transparent ETB pricing, local payment gateways, and serious clients.",
+                        rating: 3.5,
                         bg: "linear-gradient(135deg, #0891b2, #0284c7)",
                       },
                       {
@@ -1094,6 +1113,7 @@ const Home = () => {
                         role: "Brand & Graphic Designer",
                         quote:
                           "My portfolio on HustleX brings steady inquiries every week. Clients appreciate clear milestones and verified profiles.",
+                        rating: 4.5,
                         bg: "linear-gradient(135deg, #06b6d4, #0d9488)",
                       },
                       {
@@ -1101,6 +1121,7 @@ const Home = () => {
                         role: "HR Lead, Tech Consultancy",
                         quote:
                           "Posting roles and reviewing matched freelancers saves our recruiting team days of screening every single week.",
+                        rating: 5,
                         bg: "linear-gradient(135deg, #059669, #0891b2)",
                       },
                       {
@@ -1108,6 +1129,7 @@ const Home = () => {
                         role: "Digital Marketing Specialist",
                         quote:
                           "From social media campaigns to SEO audits, HustleX helped me turn freelance gigs into recurring monthly retainers.",
+                        rating: 4,
                         bg: "linear-gradient(135deg, #0284c7, #2563eb)",
                       },
                       {
@@ -1115,6 +1137,7 @@ const Home = () => {
                         role: "Data & BI Analyst",
                         quote:
                           "The AI job matching surfaces projects that actually fit my stack. No more sifting through irrelevant listings.",
+                        rating: 4.5,
                         bg: "linear-gradient(135deg, #6366f1, #06b6d4)",
                       },
                       {
@@ -1122,6 +1145,7 @@ const Home = () => {
                         role: "Operations Director, E-Commerce",
                         quote:
                           "We scaled our customer support and content team through HustleX without overhead. Reliable and easy to manage.",
+                        rating: 3.5,
                         bg: "linear-gradient(135deg, #14b8a6, #0891b2)",
                       },
                       {
@@ -1129,6 +1153,7 @@ const Home = () => {
                         role: "Video Editor & Motion Designer",
                         quote:
                           "Clients on HustleX value creative work and pay on time. Best freelance marketplace I have used in East Africa.",
+                        rating: 5,
                         bg: "linear-gradient(135deg, #0ea5e9, #2563eb)",
                       },
                     ].slice(0, 12);
@@ -1164,13 +1189,33 @@ const Home = () => {
                                       >
                                         <Quote className="w-4 h-4" />
                                       </div>
-                                      <div className="flex gap-0.5 text-amber-400">
-                                        {Array.from({ length: 5 }).map((_, s) => (
-                                          <Star
-                                            key={s}
-                                            className="w-3.5 h-3.5 fill-amber-400"
-                                          />
-                                        ))}
+                                      <div className="flex items-center gap-0.5 text-amber-400" aria-label={`${testimonial.rating} out of 5 stars`}>
+                                        {Array.from({ length: 5 }).map((_, s) => {
+                                          if (s + 1 <= testimonial.rating) {
+                                            return (
+                                              <Star
+                                                key={s}
+                                                className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
+                                              />
+                                            );
+                                          }
+                                          if (s < testimonial.rating) {
+                                            return (
+                                              <span key={s} className="relative inline-block w-3.5 h-3.5">
+                                                <Star className="w-3.5 h-3.5 text-amber-400/30" />
+                                                <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
+                                                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                                                </span>
+                                              </span>
+                                            );
+                                          }
+                                          return (
+                                            <Star
+                                              key={s}
+                                              className="w-3.5 h-3.5 text-amber-400/30"
+                                            />
+                                          );
+                                        })}
                                       </div>
                                     </div>
                                     <p
@@ -1233,25 +1278,59 @@ const Home = () => {
                       <HelpCircle className="w-4 h-4 text-cyan-500" />
                       <span>FAQ</span>
                     </div>
-                    <h2
-                      className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4 ${darkMode ? "text-white" : "text-slate-900"
-                        }`}
-                    >
-                      <FoldText
-                        text={t.aboutUs.gotQuestions}
-                        splitBy="char"
-                        trigger="scroll"
-                        duration={0.45}
-                        stagger={0.018}
-                        foldAngle={100}
-                        creaseShading={0.65}
-                        hoverRefold={true}
-                        refoldRadius={80}
-                        refoldAngle={30}
-                        fontSize="inherit"
-                        fontWeight="inherit"
-                        style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
-                      />
+                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
+                      {(() => {
+                        const qIdx = t.aboutUs.gotQuestions.indexOf("?");
+                        const firstPart =
+                          qIdx !== -1
+                            ? t.aboutUs.gotQuestions.slice(0, qIdx + 1)
+                            : t.aboutUs.gotQuestions;
+                        const secondPart =
+                          qIdx !== -1
+                            ? t.aboutUs.gotQuestions.slice(qIdx + 1).trim()
+                            : "";
+                        return (
+                          <>
+                            <FoldText
+                              text={firstPart}
+                              splitBy="char"
+                              trigger="scroll"
+                              duration={0.45}
+                              stagger={0.018}
+                              foldAngle={100}
+                              creaseShading={0.65}
+                              hoverRefold={true}
+                              refoldRadius={80}
+                              refoldAngle={30}
+                              fontSize="inherit"
+                              fontWeight="inherit"
+                              className={darkMode ? "text-white" : "text-slate-900"}
+                              style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                            />
+                            {secondPart && (
+                              <>
+                                {" "}
+                                <FoldText
+                                  text={secondPart}
+                                  splitBy="char"
+                                  trigger="scroll"
+                                  duration={0.45}
+                                  stagger={0.018}
+                                  foldAngle={100}
+                                  creaseShading={0.65}
+                                  hoverRefold={true}
+                                  refoldRadius={80}
+                                  refoldAngle={30}
+                                  fontSize="inherit"
+                                  fontWeight="inherit"
+                                  className="text-cyan-500"
+                                  style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
+                                />
+                              </>
+                            )}
+                          </>
+                        );
+                      })()}
                     </h2>
                     <p
                       className={`text-sm sm:text-base md:text-lg max-w-2xl mx-auto ${darkMode ? "text-slate-300" : "text-slate-600"

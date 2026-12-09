@@ -20,7 +20,7 @@ function loadPreloadedState(): {
     const authRaw = localStorage.getItem(AUTH_PERSIST_KEY);
 
     const jobs = raw ? JSON.parse(raw) : [];
-    const darkMode = darkRaw ? JSON.parse(darkRaw) : false;
+    const darkMode = darkRaw ? JSON.parse(darkRaw) : true;
     const language = ((languageRaw && ["en", "am", "ti", "om"].includes(languageRaw)) ? languageRaw : "en") as Language;
 
     // Restore auth session — only if a token also exists in localStorage
@@ -46,7 +46,7 @@ function loadPreloadedState(): {
   } catch {
     return {
       jobs: { jobs: [] },
-      theme: { darkMode: false },
+      theme: { darkMode: true },
       language: { language: "en" as Language },
       auth: { user: null, isAuthenticated: false, loading: false },
     };

@@ -87,6 +87,9 @@ export interface Translations {
     lifestyleAndHealth: string;
     financeAndLegal: string;
     engineeringAndArch: string;
+    cybersecurityAndIT: string;
+    educationAndTutoring: string;
+    photographyAndVisuals: string;
   };
 
   // Testimonials
@@ -666,6 +669,9 @@ const translations: Record<Language, Translations> = {
       lifestyleAndHealth: "Lifestyle & Health",
       financeAndLegal: "Finance & Legal",
       engineeringAndArch: "Engineering & Architecture",
+      cybersecurityAndIT: "Cybersecurity & IT",
+      educationAndTutoring: "Education & Tutoring",
+      photographyAndVisuals: "Photography & Visuals",
     },
     testimonials: {
       title: "What Our Users Say",
@@ -1219,6 +1225,9 @@ const translations: Record<Language, Translations> = {
       lifestyleAndHealth: "የአኗኗር ዘይቤ እና ጤና",
       financeAndLegal: "ፋይናንስ እና ህግ",
       engineeringAndArch: "መሐንዲስነት እና አርክቴክቸር",
+      cybersecurityAndIT: "ሳይበር ደህንነት እና አይቲ",
+      educationAndTutoring: "ትምህርት እና ማስተማር",
+      photographyAndVisuals: "ፎቶግራፍ እና ምስሎች",
     },
     testimonials: {
       title: "የተጠቃሚዎቻችን አስተያየት",
@@ -1774,6 +1783,9 @@ const translations: Record<Language, Translations> = {
       lifestyleAndHealth: "ኣነባብራን ጥዕናን",
       financeAndLegal: "ፋይናንስን ሕግን",
       engineeringAndArch: "ምህንድስናን አርክቴክቸርን",
+      cybersecurityAndIT: "ሳይበር ድሕነትን ኣይቲን",
+      educationAndTutoring: "ትምህርትን ምምሃርን",
+      photographyAndVisuals: "ፎቶግራፍን ምስልታትን",
     },
     testimonials: {
       title: "ተጠቀምቲ እንታይ ይብሉ?",
@@ -2327,6 +2339,9 @@ const translations: Record<Language, Translations> = {
       lifestyleAndHealth: "Haala Jireenyaa fi Fayyaa",
       financeAndLegal: "Faayinaansii fi Seera",
       engineeringAndArch: "Injinariingii fi Arkiteektar",
+      cybersecurityAndIT: "Nageenya Saayibarii fi IT",
+      educationAndTutoring: "Barnoota fi Qajeelcha",
+      photographyAndVisuals: "Suuraa fi Mul'ata",
     },
     testimonials: {
       title: "Yaada Fayyadamtoota Keenyaa",

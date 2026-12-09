@@ -80,8 +80,11 @@ const HomeNavbar: React.FC = () => {
     <AnimatePresence>
       {isLoaded && (
         <motion.header
-          className={`fixed top-0 left-0 right-0 z-40 min-h-[52px] ${darkMode ? "border-black/30 bg-black/95" : "border-black/10 bg-white/95"
-            } border-b shadow-2xl backdrop-blur-sm`}
+          className={`fixed top-0 left-0 right-0 z-40 min-h-[52px] border-b backdrop-blur-xl backdrop-saturate-150 transition-colors duration-300 ${
+            darkMode
+              ? "border-white/15 bg-white/[0.03] shadow-[0_8px_32px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.12)]"
+              : "border-black/[0.08] bg-white/[0.08] shadow-[0_8px_32px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.45)]"
+          }`}
           initial={false}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
