@@ -39,12 +39,12 @@ export default defineConfig({
     host: 'localhost',
     proxy: {
       '/api': {
-        target: `http://localhost:${getBackendPort()}`, // Auto-detected port
+        target: `http://127.0.0.1:${getBackendPort()}`, // Auto-detected port
         changeOrigin: true,
         secure: false,
       },
       '/uploads': {
-        target: `http://localhost:${getBackendPort()}`,
+        target: `http://127.0.0.1:${getBackendPort()}`,
         changeOrigin: true,
         secure: false,
       },

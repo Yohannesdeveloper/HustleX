@@ -7,6 +7,7 @@ import { fetchFreelancerDirectory } from "../utils/freelancerDirectory";
 import { useAuth } from "../store/hooks";
 import apiService from "../services/api";
 import { isClientMode } from "../utils/activeRole";
+import { isAdminAccount } from "../utils/admin";
 import { Sparkles, MessageCircle } from "lucide-react";
 
 const ChatInterface: React.FC = () => {
@@ -15,7 +16,7 @@ const ChatInterface: React.FC = () => {
   const [sharedFreelancers, setSharedFreelancers] = useState<FreelancerWithStatus[]>([]);
   const [freelancersLoading, setFreelancersLoading] = useState(true);
 
-  const isClient = isClientMode(user);
+  const isClient = isClientMode(user) || isAdminAccount(user);
 
   useEffect(() => {
     let cancelled = false;

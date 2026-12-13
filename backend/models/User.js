@@ -94,6 +94,25 @@ const userSchema = new mongoose.Schema(
       // Profile completion tracking
       isProfileComplete: { type: Boolean, default: false },
       profileCompletedAt: Date,
+      completedWorks: { type: Number, default: 0 },
+      specialBadge: { type: String, enum: ["green", "yellow", "red", "blue", "pink", "black", null], default: null },
+      feedbacks: {
+        type: [
+          {
+            applicationId: { type: mongoose.Schema.Types.ObjectId, ref: "Application" },
+            jobId: { type: mongoose.Schema.Types.ObjectId, ref: "Job" },
+            jobTitle: { type: String, trim: true },
+            clientId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+            clientName: { type: String, trim: true },
+            companyName: { type: String, trim: true },
+            comment: { type: String, required: true, trim: true, maxlength: 2000 },
+            rating: { type: Number, min: 1, max: 5, default: null },
+            createdAt: { type: Date, default: Date.now },
+            updatedAt: { type: Date, default: Date.now },
+          },
+        ],
+        default: [],
+      },
     },
     profileDraft: {
       type: mongoose.Schema.Types.Mixed,
@@ -229,7 +248,7 @@ userSchema.set('toJSON', { virtuals: true });
 userSchema.set('toObject', { virtuals: true });
 
 // Compare password method
-userSchema.methods.comparePassword = async function (candidatePassword) {      
+userSchema.methods.comparePassword = async function (candidatePassword) {
   if (!this.password) {
     return false;
   }

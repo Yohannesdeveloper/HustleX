@@ -843,6 +843,15 @@ const EditJobMongo: React.FC = () => {
                 onChange={(e) => setDeadline(e.target.value)}
                 type="date"
                 required
+                min={(() => {
+                  const d = new Date();
+                  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+                })()}
+                max={(() => {
+                  const d = new Date();
+                  d.setDate(d.getDate() + 30);
+                  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+                })()}
                 className={`w-full p-4 rounded-xl border ${darkMode
                   ? "bg-black/50 border-gray-700/50 text-white"
                   : "bg-white/10 border-gray-300/50 text-black"

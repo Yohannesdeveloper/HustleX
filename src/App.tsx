@@ -41,6 +41,7 @@ import JobAdmin from "./Pages/JobAdmin";
 import SubscriptionAdmin from "./Pages/SubscriptionAdmin";
 import JobModeration from "./Pages/JobModeration";
 import AdminDashboard from "./Pages/AdminDashboard";
+import FreelancerAdmin from "./Pages/FreelancerAdmin";
 
 import FreelancerProfileWizard from "./components/FreelancerProfileWizard";
 import ClientProfileWizard from "./components/ClientProfileWizard";
@@ -261,6 +262,14 @@ function AppContent() {
           <Route path="/admin/blog" element={<BlogAdmin />} />
           <Route path="/admin/job" element={<JobAdmin />} />
           <Route path="/admin/subscriptions" element={<SubscriptionAdmin />} />
+          <Route
+            path="/admin/freelancers"
+            element={
+              <ProtectedRoute requireRole="admin">
+                <FreelancerAdmin />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/jobs/moderation" element={<JobModeration />} />
           <Route path="/blog/post" element={
             <ProtectedRoute requireRole="admin">

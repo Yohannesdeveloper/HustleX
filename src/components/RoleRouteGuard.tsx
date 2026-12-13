@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../store/hooks";
 import { getActiveRole, dashboardPathForRole, isFreelancerProfileComplete, getPendingJobRedirect, setPendingJobRedirect, freelancerProfileSetupPath, needsFreelancerProfileSetup } from "../utils/activeRole";
+import { isAdminAccount } from "../utils/admin";
 
 /**
  * Keeps users on the dashboard that matches their active role.
@@ -111,12 +112,13 @@ const RoleRouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) =
     return <>{children}</>;
   }
 
+  const isAdmin = isAdminAccount(user);
   const path = location.pathname;
   const onHiringDashboard = path === "/dashboard/hiring" || path.startsWith("/dashboard/hiring/");
   const onFreelancerDashboard =
     path === "/dashboard/freelancer" || path.startsWith("/dashboard/freelancer/");
 
-  if (onHiringDashboard && activeRole !== "client") {
+  if (!isAdmin && onHiringDashboard && activeRole !== "client") {
     const target = dashboardPathForRole(activeRole);
     if (target) {
       console.log('[RoleRouteGuard] REDIRECT dashboard mismatch →', target);
@@ -124,7 +126,7 @@ const RoleRouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) =
     }
   }
 
-  if (onFreelancerDashboard && activeRole !== "freelancer") {
+  if (!isAdmin && onFreelancerDashboard && activeRole !== "freelancer") {
     const target = dashboardPathForRole(activeRole);
     if (target) {
       console.log('[RoleRouteGuard] REDIRECT dashboard mismatch →', target);

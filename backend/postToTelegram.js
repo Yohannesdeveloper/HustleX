@@ -1,5 +1,6 @@
 const axios = require("axios");
 const Company = require("./models/Company");
+const User = require("./models/User");
 
 function normalizeChatId(chatId) {
   if (!chatId) return null;
@@ -20,7 +21,12 @@ function getTargetChatIds() {
     .map((s) => normalizeChatId(s))
     .filter(Boolean);
 
-  return Array.from(new Set([...fromPrimary, ...fromExtra]));
+  const fromChannel = (process.env.TELEGRAM_CHANNEL_ID || "")
+    .split(",")
+    .map((s) => normalizeChatId(s))
+    .filter(Boolean);
+
+  return Array.from(new Set([...fromPrimary, ...fromExtra, ...fromChannel]));
 }
 
 async function sendTelegramMessage({ botToken, chatId, message, inlineKeyboard = null }) {
@@ -38,7 +44,8 @@ async function sendTelegramMessage({ botToken, chatId, message, inlineKeyboard =
     };
   }
 
-  console.log(`[sendTelegramMessage] SENDING to ${chatId}:`, JSON.stringify({ url, payload }));
+  const safeUrl = url.replace(/\/bot[^/]+\//, "/bot****/");
+  console.log(`[sendTelegramMessage] SENDING to ${chatId}:`, JSON.stringify({ url: safeUrl, payload }));
   try {
     const res = await axios.post(url, payload);
     console.log(`[sendTelegramMessage] OK ${chatId}:`, JSON.stringify(res.data));
@@ -77,12 +84,7 @@ async function postJobToTelegram(job) {
 
   if (!botToken) {
     console.warn("Telegram: TELEGRAM_BOT_TOKEN not set; skipping post.");
-    return;
-  }
-
-  if (chatIds.length === 0) {
-    console.warn("Telegram: TELEGRAM_CHAT_ID not set; skipping post.");
-    return;
+    return { ok: false, skipped: true, error: "TELEGRAM_BOT_TOKEN is not set" };
   }
 
   // Determine the public-facing URL for Telegram inline keyboard links.
@@ -132,7 +134,7 @@ async function postJobToTelegram(job) {
     `📍 <b>Location:</b> ${escapeHtml(job?.city || "Not specified")}`,
     "",
     `💰 <b>Budget:</b> ${escapeHtml(job?.budget || "Not specified")}`,
-    job?.jobLink ? `🔗 <b>External Link:</b> <a href="${job.jobLink}">${escapeHtml(job.jobLink)}</a>` : null,
+    job?.jobLink ? `🔗 <b>External Link:</b> <a href="${escapeHtml(job.jobLink)}">${escapeHtml(job.jobLink)}</a>` : null,
     "",
     "—",
     '<a href="https://www.hustlexet.com">www.hustlexet.com</a> | <a href="https://t.me/HustleXet">@HustleXet</a> | <a href="https://t.me/HustleXsupport">@HustleXsupport</a> | <a href="https://t.me/HustleXet_bot">@HustleXet_bot</a>',
@@ -159,6 +161,10 @@ async function postJobToTelegram(job) {
   }
   console.log("  ╚═══════════════════════════════════════════════════╝");
 
+  if (chatIds.length === 0) {
+    console.warn("Telegram: TELEGRAM_CHAT_ID not set; will only notify linked bot users.");
+  }
+
   const results = await Promise.allSettled(
     chatIds.map((chatId) => {
       const isChannel = String(chatId).startsWith("-100") || String(chatId).startsWith("@");
@@ -182,10 +188,56 @@ async function postJobToTelegram(job) {
       .filter((r) => r.status === "rejected")
       .map((r, idx) => ({ chatId: chatIds[idx], detail: r.reason?.response?.data || r.reason?.message || r.reason }));
     errors.forEach((e) => console.error(`Telegram: failed to post job ${jobId} to chat ${e.chatId}.`, e.detail));
-    if (okCount === 0) {
-      throw new Error(errors.map((e) => JSON.stringify(e.detail)).join("; "));
-    }
   }
+
+  // Also broadcast directly to all users who have linked @HustleXet_bot (private DMs)
+  let botSent = 0;
+  let botFailed = 0;
+  try {
+    const existingSet = new Set(chatIds.map(String));
+    const usersWithTg = await User.find({ "telegram.id": { $exists: true, $ne: null } })
+      .select("telegram.id")
+      .lean();
+    const userChatIds = Array.from(
+      new Set(
+        usersWithTg
+          .map((u) => normalizeChatId(u?.telegram?.id))
+          .filter((id) => id && !existingSet.has(id))
+      )
+    );
+
+    if (userChatIds.length > 0) {
+      const dmKeyboard = [[{ text: "🚀 Apply for this job", web_app: { url: applyRedirectUrl } }]];
+      const BATCH_SIZE = 20;
+      for (let i = 0; i < userChatIds.length; i += BATCH_SIZE) {
+        const batch = userChatIds.slice(i, i + BATCH_SIZE);
+        const batchResults = await Promise.allSettled(
+          batch.map((uid) => sendTelegramMessage({ botToken, chatId: uid, message, inlineKeyboard: dmKeyboard }))
+        );
+        for (const r of batchResults) {
+          if (r.status === "fulfilled") botSent += 1;
+          else botFailed += 1;
+        }
+        if (i + BATCH_SIZE < userChatIds.length) {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+      }
+      console.log(`Telegram bot DM broadcast for job ${jobId}: sent=${botSent}, failed=${botFailed} (of ${userChatIds.length} user(s)).`);
+    } else {
+      console.log(`Telegram bot DM broadcast for job ${jobId}: no additional linked users found.`);
+    }
+  } catch (err) {
+    console.warn("Telegram bot DM broadcast skipped due to error:", err?.message || err);
+  }
+
+  if (okCount === 0 && botSent === 0 && chatIds.length > 0 && failCount === chatIds.length) {
+    const errors = results
+      .filter((r) => r.status === "rejected")
+      .map((r) => JSON.stringify(r.reason?.response?.data || r.reason?.message || r.reason));
+    throw new Error(errors.join("; "));
+  }
+
+  return { ok: okCount > 0 || botSent > 0 || (chatIds.length === 0 && botFailed === 0), sent: okCount, failed: failCount, botSent, botFailed };
 }
 
 module.exports = postJobToTelegram;

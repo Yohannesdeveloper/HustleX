@@ -2,39 +2,83 @@ const dns = require("dns");
 const https = require("https");
 const mongoose = require("mongoose");
 
-// Some ISP/router DNS resolvers refuse SRV lookups from Node (querySrv ECONNREFUSED).
-// Public DNS avoids mongodb+srv:// connection failures on Windows when UDP 53 is open.
+// Some ISP/router DNS resolvers (or Windows falling back to 127.0.0.1) refuse
+// SRV lookups from Node (querySrv ECONNREFUSED). Use explicit DNS_SERVERS when
+// configured, or fall back to public DNS when Node only has loopback resolvers.
+const PUBLIC_DNS_SERVERS = ["8.8.8.8", "8.8.4.4", "1.1.1.1"];
 if (process.env.DNS_SERVERS) {
   const dnsServers = process.env.DNS_SERVERS.split(",").map((s) => s.trim()).filter(Boolean);
   if (dnsServers.length) dns.setServers(dnsServers);
+} else {
+  const currentServers = dns.getServers();
+  const isLoopbackOnly =
+    currentServers.length === 0 ||
+    currentServers.every((s) => s === "127.0.0.1" || s === "::1");
+  if (isLoopbackOnly) {
+    dns.setServers(PUBLIC_DNS_SERVERS);
+  }
 }
 
 const fetchDohJson = (url) =>
   new Promise((resolve, reject) => {
-    const req = https.get(url, { timeout: 5000 }, (res) => {
-      let data = "";
-      res.on("data", (chunk) => { data += chunk; });
-      res.on("end", () => {
-        try {
-          resolve(JSON.parse(data));
-        } catch (err) {
-          reject(err);
-        }
-      });
-    });
+    const req = https.get(
+      url,
+      { timeout: 10000, family: 4, headers: { Accept: "application/dns-json" } },
+      (res) => {
+        let data = "";
+        res.on("data", (chunk) => { data += chunk; });
+        res.on("end", () => {
+          try {
+            resolve(JSON.parse(data));
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+    );
     req.on("error", reject);
     req.on("timeout", () => {
       req.destroy(new Error("DoH request timed out"));
     });
   });
 
+const DOH_PROVIDERS = [
+  (name, type) =>
+    `https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`,
+  (name, type) =>
+    `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`,
+  (name, type) =>
+    `https://8.8.8.8/resolve?name=${encodeURIComponent(name)}&type=${type}`,
+  (name, type) =>
+    `https://1.1.1.1/dns-query?name=${encodeURIComponent(name)}&type=${type}`,
+];
+
+const queryDoh = async (name, type) => {
+  try {
+    return await Promise.any(
+      DOH_PROVIDERS.map(async (buildUrl) => {
+        const json = await fetchDohJson(buildUrl(name, type));
+        if (json && Array.isArray(json.Answer) && json.Answer.length > 0) {
+          return json;
+        }
+        throw new Error(`No ${type} records returned for ${name}`);
+      })
+    );
+  } catch (err) {
+    throw err?.errors?.[0] || err || new Error(`DoH lookup failed for ${name}`);
+  }
+};
+
 // Fallback for networks where Node's UDP SRV lookup fails (ECONNREFUSED / ETIMEOUT)
 const resolveSrvViaDoh = async (srvUri) => {
   const parsed = new URL(srvUri);
   const host = parsed.hostname;
+  if (host.includes("..")) {
+    throw new Error(`Invalid MongoDB hostname (double dot): ${host}`);
+  }
   const [srvRes, txtRes] = await Promise.all([
-    fetchDohJson(`https://dns.google/resolve?name=${encodeURIComponent(`_mongodb._tcp.${host}`)}&type=SRV`),
-    fetchDohJson(`https://dns.google/resolve?name=${encodeURIComponent(host)}&type=TXT`).catch(() => null),
+    queryDoh(`_mongodb._tcp.${host}`, "SRV"),
+    queryDoh(host, "TXT").catch(() => null),
   ]);
 
   const hosts = (srvRes?.Answer || [])
@@ -76,12 +120,12 @@ const connectDB = async () => {
     const options = {
       useNewUrlParser: true,
       useUnifiedTopology: true,
-      serverSelectionTimeoutMS: 30000,
+      serverSelectionTimeoutMS: isProduction ? 30000 : 12000,
       socketTimeoutMS: 75000,
-      connectTimeoutMS: 30000,
+      connectTimeoutMS: isProduction ? 30000 : 12000,
       heartbeatFrequencyMS: 10000,
-      maxPoolSize: parseInt(process.env.MONGO_MAX_POOL_SIZE) || 100,
-      minPoolSize: parseInt(process.env.MONGO_MIN_POOL_SIZE) || 10,
+      maxPoolSize: parseInt(process.env.MONGO_MAX_POOL_SIZE) || (isProduction ? 100 : 25),
+      minPoolSize: parseInt(process.env.MONGO_MIN_POOL_SIZE) || (isProduction ? 10 : 2),
       // Limit simultaneous new connections to prevent thundering-herd on pod startup
       maxConnecting: 10,
       retryWrites: true,
@@ -174,5 +218,30 @@ const connectDB = async () => {
     }, 5000);
   }
 };
+
+/**
+ * Wait briefly for an in-progress Mongoose connection instead of failing immediately with 503
+ * during server startup or transient reconnects.
+ */
+const waitForConnection = (timeoutMs = 8000) => {
+  if (mongoose.connection.readyState === 1) {
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      mongoose.connection.off("connected", onConnected);
+      resolve(ok);
+    };
+    const onConnected = () => finish(true);
+    const timer = setTimeout(() => finish(mongoose.connection.readyState === 1), timeoutMs);
+    mongoose.connection.once("connected", onConnected);
+  });
+};
+
+connectDB.waitForConnection = waitForConnection;
 
 module.exports = connectDB;

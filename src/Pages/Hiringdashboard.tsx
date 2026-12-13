@@ -24,6 +24,7 @@ import {
   TrendingUp,
   Activity,
   MapPin,
+  Lock,
 } from "lucide-react";
 import ApplicationsManagementMongo from "./ApplicationsManagementMongo";
 import FloatingDarkModeToggle from "../components/FloatingDarkModeToggle";
@@ -101,6 +102,12 @@ const HiringDashboard: React.FC = () => {
   const [companyProfile, setCompanyProfile] = useState<any>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [companyLogo, setCompanyLogo] = useState<string | null>(null);
+  const [clientAccess, setClientAccess] = useState<{
+    unlocked: boolean;
+    hasApprovedJob: boolean;
+    hasPendingJob: boolean;
+    loaded: boolean;
+  }>({ unlocked: true, hasApprovedJob: true, hasPendingJob: false, loaded: false });
 
 
 
@@ -124,10 +131,23 @@ const HiringDashboard: React.FC = () => {
     }
   }, [location.state]);
 
-  // Fetch analytics data once when user is available (for potential overview metrics)
+  // Fetch analytics data and client job access once when user is available
   useEffect(() => {
     if (user) {
       fetchAnalyticsData();
+      apiService
+        .getClientAccess()
+        .then((access) => {
+          setClientAccess({
+            unlocked: Boolean(access.unlocked),
+            hasApprovedJob: Boolean(access.hasApprovedJob),
+            hasPendingJob: Boolean(access.hasPendingJob),
+            loaded: true,
+          });
+        })
+        .catch(() => {
+          setClientAccess((prev) => ({ ...prev, loaded: true }));
+        });
     }
   }, [user]);
 
@@ -271,25 +291,18 @@ const HiringDashboard: React.FC = () => {
 
     setAnalyticsLoading(true);
     try {
-      // Fetch user's jobs and marketplace jobs for city market rates
-      const [userJobs, marketplaceRes] = await Promise.all([
+      // Fetch user's jobs, marketplace jobs, and all applications for user's jobs in parallel
+      // (single query instead of N+1 per-job requests, also pre-warms Applications tab cache)
+      const [userJobs, marketplaceRes, allApplications] = await Promise.all([
         apiService.getMyJobs(),
         apiService.getJobs({ limit: 500 }).catch(() => ({ jobs: [] })),
+        apiService.getMyJobsApplications().catch(() => []),
       ]);
       const allMarketplaceJobs = Array.isArray((marketplaceRes as any)?.jobs)
         ? (marketplaceRes as any).jobs
         : Array.isArray(marketplaceRes)
           ? marketplaceRes
           : [];
-
-      // Fetch applications for user's jobs
-      const applicationsPromises = userJobs.map((job: any) =>
-        apiService.getJobApplications(job._id)
-      );
-      const applicationsResponses = await Promise.all(applicationsPromises);
-      const allApplications = applicationsResponses.flatMap(
-        (response: any) => response || []
-      );
 
       // Calculate analytics
       const totalJobs = userJobs.length;
@@ -318,8 +331,11 @@ const HiringDashboard: React.FC = () => {
       const avgDaysToHire =
         hiredApplications.length > 0
           ? hiredApplications.reduce((sum, app) => {
-              const hireDate = new Date(app.updatedAt);
-              const postDate = new Date(app.job?.createdAt || app.createdAt);
+              const hireDate = new Date(app.updatedAt!);
+              const jobCreatedAt =
+                typeof app.job === "object" && app.job !== null ? app.job.createdAt : undefined;
+              const postDateRaw = jobCreatedAt || app.createdAt || app.appliedAt;
+              const postDate = new Date(postDateRaw);
               const days = Math.ceil(
                 (hireDate.getTime() - postDate.getTime()) /
                   (1000 * 60 * 60 * 24)
@@ -340,7 +356,9 @@ const HiringDashboard: React.FC = () => {
 
       // Add application counts to categories
       allApplications.forEach((app) => {
-        const category = app.job?.category || "Other";
+        const category =
+          (typeof app.job === "object" && app.job !== null ? app.job.category : undefined) ||
+          "Other";
         if (categoryStats[category]) {
           categoryStats[category].applications += 1;
           if (app.status === "hired") {
@@ -371,7 +389,9 @@ const HiringDashboard: React.FC = () => {
         });
 
         const monthApplications = allApplications.filter((app) => {
-          const appDate = new Date(app.createdAt);
+          const rawDate = app.createdAt || app.appliedAt;
+          if (!rawDate) return false;
+          const appDate = new Date(rawDate);
           return (
             appDate.getMonth() === monthDate.getMonth() &&
             appDate.getFullYear() === monthDate.getFullYear()
@@ -396,8 +416,8 @@ const HiringDashboard: React.FC = () => {
       const responseTime =
         respondedApplications.length > 0
           ? respondedApplications.reduce((sum, app) => {
-              const responseDate = new Date(app.updatedAt);
-              const submitDate = new Date(app.createdAt);
+              const responseDate = new Date(app.updatedAt!);
+              const submitDate = new Date(app.createdAt!);
               const hours =
                 (responseDate.getTime() - submitDate.getTime()) /
                 (1000 * 60 * 60);
@@ -466,7 +486,7 @@ const HiringDashboard: React.FC = () => {
             }`}
             style={{ height: "calc(100vh - 60px)" }}
           >
-            <FindFreelancersTab />
+            <FindFreelancersTab onGoToJobs={() => setActiveTab("jobs")} />
           </div>
         );
       case "jobs":
@@ -1048,6 +1068,9 @@ const HiringDashboard: React.FC = () => {
                  )}
                  <span className="hidden sm:inline">{tab.label}</span>
                  <span className="sm:hidden">{tab.label.split(" ")[0]}</span>
+                 {tab.id === "freelancers" && clientAccess.loaded && !clientAccess.unlocked && (
+                   <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                 )}
                </motion.button>
              ))}
             </div>

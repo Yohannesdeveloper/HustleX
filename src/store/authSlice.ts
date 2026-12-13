@@ -49,6 +49,7 @@ const syncPersistedRole = async (user: User): Promise<User> => {
     
     if (
       persistedRole &&
+      !user.roles.includes("admin") &&
       user.roles.includes(persistedRole) &&
       user.currentRole !== persistedRole &&
       // Don't try to switch to admin via API (since API doesn't support it)
@@ -255,10 +256,10 @@ const authSlice = createSlice({
       state.user = action.payload;
       state.isAuthenticated = true;
       state.loading = false;
-      if (action.payload?.roles?.includes("admin")) {
-        persistActiveRole("admin");
-      } else if (action.payload?.currentRole) {
+      if (action.payload?.currentRole) {
         persistActiveRole(action.payload.currentRole as ActiveRole);
+      } else if (action.payload?.roles?.includes("admin")) {
+        persistActiveRole("admin");
       }
     },
   },
@@ -273,10 +274,10 @@ const authSlice = createSlice({
         state.isAuthenticated = !!action.payload;
         state.loading = false;
         state.authInitialized = true;
-        if (action.payload?.roles?.includes("admin")) {
-          persistActiveRole("admin");
-        } else if (action.payload?.currentRole) {
+        if (action.payload?.currentRole) {
           persistActiveRole(action.payload.currentRole as ActiveRole);
+        } else if (action.payload?.roles?.includes("admin")) {
+          persistActiveRole("admin");
         }
       })
       .addCase(checkAuth.rejected, (state, action) => {
@@ -295,10 +296,10 @@ const authSlice = createSlice({
         state.user = action.payload;
         state.isAuthenticated = true;
         state.loading = false;
-        if (action.payload?.roles?.includes("admin")) {
-          persistActiveRole("admin");
-        } else if (action.payload?.currentRole) {
+        if (action.payload?.currentRole) {
           persistActiveRole(action.payload.currentRole as ActiveRole);
+        } else if (action.payload?.roles?.includes("admin")) {
+          persistActiveRole("admin");
         }
       })
       .addCase(login.rejected, (state) => {

@@ -186,6 +186,13 @@ const AdminDashboard: React.FC = () => {
       badge: "Billing",
     },
     {
+      title: "Freelancer Management",
+      description: "Browse registered freelancer accounts and delete accounts when needed.",
+      icon: <Users className="w-5 h-5" />,
+      path: "/admin/freelancers",
+      badge: "Users",
+    },
+    {
       title: "View All Blogs",
       description: "Browse and inspect all live blog posts as visitors see them.",
       icon: <BookOpen className="w-5 h-5" />,

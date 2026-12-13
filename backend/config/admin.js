@@ -26,7 +26,7 @@ async function ensureAdminRole(user) {
     user.roles.push("admin");
     changed = true;
   }
-  if (user.currentRole !== "admin") {
+  if (!user.currentRole) {
     user.currentRole = "admin";
     changed = true;
   }
@@ -39,10 +39,13 @@ async function ensureAdminRole(user) {
 }
 
 function getEffectiveRole(user) {
+  if (user?.currentRole) {
+    return user.currentRole;
+  }
   if (user?.roles?.includes("admin")) {
     return "admin";
   }
-  return user?.currentRole;
+  return undefined;
 }
 
 function toAuthUserPayload(user, extras = {}) {

@@ -91,33 +91,43 @@ export async function detectBackendPort(basePort = 5000): Promise<number> {
     new Set([basePort, 5000, 5001, 5002, 5003, 5004, 5005, 5006, 5007, 5008, 3000, 3001])
   );
 
-  // 2️⃣ Try API endpoint
-  for (const port of commonPorts) {
-    const data = await fetchJson<{ port: number }>(`http://localhost:${port}/api/port`);
-    if (data?.port) {
-      cachePort(data.port);
-      return data.port;
-    }
+  // 2️⃣ Probe /api/port across candidate ports in parallel (fast)
+  try {
+    const port = await Promise.any(
+      commonPorts.map(async (p) => {
+        const data = await fetchJson<{ port: number }>(`http://localhost:${p}/api/port`, 800);
+        if (data?.port) return data.port;
+        throw new Error("no port");
+      })
+    );
+    cachePort(port);
+    return port;
+  } catch {
+    // continue to port.json / health fallback
   }
 
   // 3️⃣ Try port.json
-  const fileData = await fetchJson<{ port: number }>('/port.json');
+  const fileData = await fetchJson<{ port: number }>('/port.json', 800);
   if (fileData?.port) {
     cachePort(fileData.port);
     return fileData.port;
   }
 
-  // 4️⃣ Try health check
-  for (const port of commonPorts) {
-    try {
-      const resp = await fetch(`http://localhost:${port}/api/health`, { signal: AbortSignal.timeout(1000) });
-      if (resp.ok || resp.status === 429) {
-        cachePort(port);
-        return port;
-      }
-    } catch {
-      continue;
-    }
+  // 4️⃣ Probe /api/health across candidate ports in parallel
+  try {
+    const port = await Promise.any(
+      commonPorts.map(async (p) => {
+        const resp = await fetch(`http://localhost:${p}/api/health`, {
+          signal: AbortSignal.timeout(800),
+        });
+        if (resp.ok || resp.status === 429) return p;
+        throw new Error("unhealthy");
+      })
+    );
+    cachePort(port);
+    return port;
+  } catch {
+    // fallback
   }
 
   // 5️⃣ Fallback

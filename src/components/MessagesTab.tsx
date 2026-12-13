@@ -4,7 +4,7 @@ import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useWebSocket } from "../context/WebSocketContext";
-import { Send, MessageSquare, X, Smile, CheckCircle2, Paperclip, Mic, MicOff, Video, Phone, FileText, Image, File, Trash2, Play, Pause, Square, Music, Film, Archive, Code, Database, FileSpreadsheet, Presentation, MoreVertical, Copy, Forward, Reply, Pencil, Download, Pin, User, ChevronLeft, ArrowLeft } from "lucide-react";
+import { Send, MessageSquare, X, Smile, CheckCircle2, Paperclip, Mic, MicOff, Video, Phone, FileText, Image, File, Trash2, Play, Pause, Square, Music, Film, Archive, Code, Database, FileSpreadsheet, Presentation, MoreVertical, Copy, Forward, Reply, Pencil, Download, Pin, User, ChevronLeft, ArrowLeft, Lock, Briefcase } from "lucide-react";
 import {
   isPushSupported,
   subscribeToPushNotifications,
@@ -411,7 +411,8 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const { socket, connected, joinUser, sendMessage, onMessage, offMessage, watchPresence, unwatchPresence, onPresence, offPresence } = useWebSocket();
+  const ws = useWebSocket();
+  const { socket, connected, joinUser, sendMessage, onMessage, offMessage, onMessageError, offMessageError, watchPresence, unwatchPresence, onPresence, offPresence } = ws;
   const [conversations, setConversations] = useState<Conversation[]>(() => {
     if (!user?._id) return [];
     try {
@@ -598,6 +599,21 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
 
   const [browseFreelancers, setBrowseFreelancers] = useState<FreelancerWithStatus[]>([]);
   const [browseLoadError, setBrowseLoadError] = useState<string | null>(null);
+  const [browseJobRequired, setBrowseJobRequired] = useState<{ locked: boolean; hasPendingJob: boolean }>({
+    locked: false,
+    hasPendingJob: false,
+  });
+  const [sendBlockError, setSendBlockError] = useState<{
+    message: string;
+    code?: string;
+    hasPendingJob?: boolean;
+  } | null>(null);
+  const [threadLock, setThreadLock] = useState<{
+    locked: boolean;
+    code?: string;
+    message?: string;
+    hasPendingJob?: boolean;
+  }>({ locked: false });
 
   const loadMessagingDirectory = async (): Promise<FreelancerWithStatus[]> => {
     if (availableFreelancers.length > 0) {
@@ -634,9 +650,28 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
         setBrowseFreelancers([]);
         onFreelancersLoaded?.(list);
         setBrowseLoadError(null);
+        setBrowseJobRequired({ locked: false, hasPendingJob: false });
       } catch (error: unknown) {
         if (!cancelled) {
-          const err = error as { response?: { data?: { message?: string }; status?: number }; message?: string };
+          const err = error as {
+            response?: { data?: { message?: string; code?: string; hasPendingJob?: boolean }; status?: number };
+            message?: string;
+          };
+          const isJobGate =
+            err?.response?.status === 403 && err?.response?.data?.code === "JOB_REQUIRED";
+          if (isJobGate) {
+            try {
+              localStorage.removeItem("freelancers_cache");
+            } catch {
+              // ignore storage errors
+            }
+            setBrowseJobRequired({
+              locked: true,
+              hasPendingJob: Boolean(err?.response?.data?.hasPendingJob),
+            });
+          } else {
+            setBrowseJobRequired({ locked: false, hasPendingJob: false });
+          }
           setBrowseLoadError(
             err?.response?.data?.message ||
             (err?.response?.status === 403
@@ -1243,11 +1278,56 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     onMessage(handleNewMessage);
     console.log("✅ WebSocket message listener registered");
 
+    const handleSocketMessageError = (payload: any) => {
+      if (!payload) return;
+      const errMsg = payload.error || payload.message || "Unable to send message.";
+      if (["JOB_REQUIRED", "INVITE_REQUIRED", "JOB_CLOSED"].includes(payload.code)) {
+        setThreadLock({
+          locked: true,
+          code: payload.code,
+          message: errMsg,
+          hasPendingJob: Boolean(payload.hasPendingJob),
+        });
+      }
+      setSendBlockError({
+        message: errMsg,
+        code: payload.code,
+        hasPendingJob: Boolean(payload.hasPendingJob),
+      });
+
+      const failedClientId = payload.clientMessageId;
+      if (failedClientId) {
+        setMessages((prev) =>
+          prev.filter((m) => (m._id || m.id) !== failedClientId && m.clientMessageId !== failedClientId)
+        );
+        const currentUser = userRef.current;
+        const currentSel = selectedConversationRef.current;
+        if (currentUser?._id && currentSel?.freelancerId) {
+          const convKey = getNormalizedConversationKey(currentUser._id, currentSel.freelancerId);
+          const stored = getStoredMessages(convKey).filter(
+            (m) => m.id !== failedClientId && m._id !== failedClientId
+          );
+          try {
+            localStorage.setItem(convKey, JSON.stringify(stored));
+          } catch {
+            // ignore storage errors
+          }
+        }
+      }
+    };
+    onMessageError(handleSocketMessageError);
+
     return () => {
       offMessage(handleNewMessage);
+      offMessageError(handleSocketMessageError);
       console.log("🔌 WebSocket message listener removed");
     };
-  }, [user?._id, onMessage, offMessage]); // Removed selectedConversation from dependencies!
+  }, [user?._id, onMessage, offMessage, onMessageError, offMessageError]); // Removed selectedConversation from dependencies!
+
+  useEffect(() => {
+    setSendBlockError(null);
+    setThreadLock({ locked: false });
+  }, [selectedConversation?.freelancerId]);
 
   // Scroll to bottom when messages change
   useEffect(() => {
@@ -1690,7 +1770,24 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
         });
       setMessages(cachedMessages);
 
-      // 2. Sync latest messages from API in the background
+      // 2. Sync latest messages from API in the background and check send permission
+      apiService
+        .getCanSendMessage(selectedConversation.freelancerId)
+        .then((perm) => {
+          if (cancelled) return;
+          if (perm && perm.allowed === false) {
+            setThreadLock({
+              locked: true,
+              code: perm.code,
+              message: perm.message,
+              hasPendingJob: Boolean(perm.hasPendingJob),
+            });
+          } else {
+            setThreadLock({ locked: false });
+          }
+        })
+        .catch(() => {});
+
       try {
         const backendConversationId = conversationKey.replace("conversation_", "");
         const apiMessages = await apiService.getConversationMessages(backendConversationId) as StoredMessage[];
@@ -1790,6 +1887,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   }, [messages, selectedConversation, user?._id]);
 
   const handleSendMessage = async () => {
+    if (threadLock.locked) return;
     // Check if there's anything to send
     const hasText = newMessage.trim().length > 0;
     const hasVoice = audioBlob !== null;
@@ -1952,28 +2050,26 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       receiverName: selectedConversation.freelancerName,
     });
 
-    // Send via WebSocket if connected
-    if (connected && socket) {
-      // Use backend conversationId format: sorted IDs joined with underscore
-      const backendConversationId = [user._id, selectedConversation.freelancerId].sort().join("_");
-      console.log("Sending message via WebSocket:", {
-        senderId: user._id,
-        receiverId: selectedConversation.freelancerId,
-        conversationId: backendConversationId,
-        messageType,
-      });
-      sendMessage({
-        senderId: user._id,
-        receiverId: selectedConversation.freelancerId,
-        message: displayMessage,
-        messageType,
-        voiceData: voiceDataUrl,
-        voiceDuration: recordingTime,
-        files: fileAttachments,
-        conversationId: backendConversationId,
-        clientMessageId: tempMessageId,
-      });
-    }
+    // Always call sendMessage — WebSocketContext reads live socketRef directly
+    // (avoiding stale `connected`/`socket` destructured closures).
+    const backendConversationId = [user._id, selectedConversation.freelancerId].sort().join("_");
+    console.log("Sending message via WebSocket:", {
+      senderId: user._id,
+      receiverId: selectedConversation.freelancerId,
+      conversationId: backendConversationId,
+      messageType,
+    });
+    sendMessage({
+      senderId: user._id,
+      receiverId: selectedConversation.freelancerId,
+      message: displayMessage,
+      messageType,
+      voiceData: voiceDataUrl,
+      voiceDuration: recordingTime,
+      files: fileAttachments,
+      conversationId: backendConversationId,
+      clientMessageId: tempMessageId,
+    });
 
     // Clear reply state after sending
     if (replyToMessage) {
@@ -2357,7 +2453,11 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   };
 
   const startVideoCall = async (targetUserId: string, targetName: string) => {
-    if (!socket || !user?._id) return;
+    const activeSocket = ws.socket;
+    if (!activeSocket || !user?._id) {
+      alert("Call connection is not ready yet. Please refresh the page and try again.");
+      return;
+    }
 
     setIsCaller(true);
     setVideoCallActive(true);
@@ -2371,7 +2471,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       stream.getTracks().forEach((track) => pc.addTrack(track, stream));
 
       // Just invite the callee; offer will be sent after they accept
-      socket.emit("callUser", {
+      activeSocket.emit("callUser", {
         targetUserId,
         from: user._id,
         callerInfo: { name: `${user.profile?.firstName || ""} ${user.profile?.lastName || ""}`.trim() || user.email },
@@ -2407,7 +2507,8 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   const acceptIncomingCall = async () => {
     stopRingtone();
     if (callTimeoutRef.current) { clearTimeout(callTimeoutRef.current); callTimeoutRef.current = null; }
-    if (!incomingCall || !socket || !user?._id) return;
+    const activeSocket = ws.socket;
+    if (!incomingCall || !activeSocket || !user?._id) return;
     const { callerId } = incomingCall;
 
     setCallTargetName(incomingCall.callerInfo.name);
@@ -2422,7 +2523,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
 
       stream.getTracks().forEach((track) => pc.addTrack(track, stream));
 
-      socket.emit("acceptCall", { fromUserId: callerId, userId: user._id });
+      activeSocket.emit("acceptCall", { fromUserId: callerId, userId: user._id });
     } catch (err: any) {
       console.error("Accept call failed:", err);
       cleanupCall();
@@ -2434,8 +2535,9 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   const declineIncomingCall = () => {
     stopRingtone();
     if (callTimeoutRef.current) { clearTimeout(callTimeoutRef.current); callTimeoutRef.current = null; }
-    if (!incomingCall || !socket) return;
-    socket.emit("declineCall", { fromUserId: incomingCall.callerId });
+    const activeSocket = ws.socket;
+    if (!incomingCall || !activeSocket) return;
+    activeSocket.emit("declineCall", { fromUserId: incomingCall.callerId });
     setIncomingCall(null);
   };
 
@@ -2461,8 +2563,9 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
 
   const hangUpCall = () => {
     const targetId = callTargetIdRef.current;
-    if (socket && targetId) {
-      socket.emit("endCall", { targetUserId: targetId });
+    const activeSocket = ws.socket;
+    if (activeSocket && targetId) {
+      activeSocket.emit("endCall", { targetUserId: targetId });
     }
     cleanupCall();
   };
@@ -2719,7 +2822,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       .filter(Boolean)
       .join("\n");
     if (text) {
-      navigator.clipboard.writeText(text).catch(() => {});
+      navigator.clipboard.writeText(text).catch(() => { });
     }
     setSelectedMessageIds([]);
   };
@@ -2857,6 +2960,20 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [messageMenuOpen, chatHeaderMenuOpen]);
+
+  // Live timer for WebRTC video calls
+  useEffect(() => {
+    if (!videoCallActive || isCallConnecting) {
+      if (!videoCallActive) {
+        setCallDuration(0);
+      }
+      return;
+    }
+    const interval = setInterval(() => {
+      setCallDuration((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [videoCallActive, isCallConnecting]);
 
   // Cleanup video call on unmount or modal close
   useEffect(() => {
@@ -3097,8 +3214,23 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                 <p className={`text-sm font-body ${darkMode ? "text-gray-400" : "text-gray-600"}`}>{isClient ? "Loading freelancers..." : "Loading clients..."}</p>
               ) : browseLoadError ? (
                 <div className="space-y-3">
-                  <p className={`text-sm font-body ${darkMode ? "text-red-400" : "text-red-600"}`}>{browseLoadError}</p>
-                  {onGoToFindFreelancers && (
+                  <p className={`text-sm font-body ${darkMode ? (browseJobRequired.locked ? "text-amber-300" : "text-red-400") : (browseJobRequired.locked ? "text-amber-700" : "text-red-600")}`}>
+                    {browseLoadError}
+                  </p>
+                  {browseJobRequired.locked ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        browseJobRequired.hasPendingJob
+                          ? navigate("/hiring-dashboard", { state: { tab: "jobs" } })
+                          : navigate("/post-job")
+                      }
+                      className="w-full py-2.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold font-body hover:from-cyan-400 hover:to-blue-500 shadow-lg shadow-cyan-500/20 inline-flex items-center justify-center gap-2"
+                    >
+                      <Briefcase className="w-4 h-4" />
+                      <span>{browseJobRequired.hasPendingJob ? "View My Jobs" : "Post a Job"}</span>
+                    </button>
+                  ) : onGoToFindFreelancers ? (
                     <button
                       type="button"
                       onClick={onGoToFindFreelancers}
@@ -3106,7 +3238,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                     >
                       Open Find Freelancers
                     </button>
-                  )}
+                  ) : null}
                 </div>
               ) : browseFreelancers.length === 0 ? (
                 <div className="space-y-3 text-center">
@@ -3438,20 +3570,18 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
               {/* Multi-Select Action Bar */}
               {selectedMessageIds.length > 0 && (
                 <div
-                  className={`mx-3 mt-2 px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 backdrop-blur-xl z-20 ${
-                    darkMode
-                      ? "bg-cyan-500/15 border-cyan-500/35 text-white"
-                      : "bg-cyan-50 border-cyan-300 text-slate-900"
-                  }`}
+                  className={`mx-3 mt-2 px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 backdrop-blur-xl z-20 ${darkMode
+                    ? "bg-cyan-500/15 border-cyan-500/35 text-white"
+                    : "bg-cyan-50 border-cyan-300 text-slate-900"
+                    }`}
                 >
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setSelectedMessageIds([])}
                       title="Clear selection"
-                      className={`p-1 rounded-lg transition-colors ${
-                        darkMode ? "hover:bg-white/10 text-gray-300" : "hover:bg-cyan-100 text-slate-700"
-                      }`}
+                      className={`p-1 rounded-lg transition-colors ${darkMode ? "hover:bg-white/10 text-gray-300" : "hover:bg-cyan-100 text-slate-700"
+                        }`}
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -3465,9 +3595,8 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                         type="button"
                         onClick={handleReplySelectedMessage}
                         title="Reply"
-                        className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
-                          darkMode ? "hover:bg-white/10 text-cyan-300" : "hover:bg-cyan-100 text-cyan-800"
-                        }`}
+                        className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${darkMode ? "hover:bg-white/10 text-cyan-300" : "hover:bg-cyan-100 text-cyan-800"
+                          }`}
                       >
                         <Reply className="w-3.5 h-3.5" />
                         <span>Reply</span>
@@ -3477,9 +3606,8 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                       type="button"
                       onClick={handleCopySelectedMessages}
                       title="Copy"
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
-                        darkMode ? "hover:bg-white/10 text-gray-200" : "hover:bg-cyan-100 text-slate-800"
-                      }`}
+                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${darkMode ? "hover:bg-white/10 text-gray-200" : "hover:bg-cyan-100 text-slate-800"
+                        }`}
                     >
                       <Copy className="w-3.5 h-3.5" />
                       <span>Copy</span>
@@ -3488,9 +3616,8 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                       type="button"
                       onClick={handleForwardSelectedMessages}
                       title="Forward"
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
-                        darkMode ? "hover:bg-white/10 text-gray-200" : "hover:bg-cyan-100 text-slate-800"
-                      }`}
+                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${darkMode ? "hover:bg-white/10 text-gray-200" : "hover:bg-cyan-100 text-slate-800"
+                        }`}
                     >
                       <Forward className="w-3.5 h-3.5" />
                       <span>Forward</span>
@@ -3499,9 +3626,8 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                       type="button"
                       onClick={handlePinSelectedMessages}
                       title="Pin"
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
-                        darkMode ? "hover:bg-white/10 text-yellow-300" : "hover:bg-yellow-100 text-yellow-800"
-                      }`}
+                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${darkMode ? "hover:bg-white/10 text-yellow-300" : "hover:bg-yellow-100 text-yellow-800"
+                        }`}
                     >
                       <Pin className="w-3.5 h-3.5" />
                       <span>Pin</span>
@@ -3510,9 +3636,8 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                       type="button"
                       onClick={handleDeleteSelectedMessages}
                       title="Delete"
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
-                        darkMode ? "hover:bg-red-500/20 text-red-400" : "hover:bg-red-100 text-red-600"
-                      }`}
+                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${darkMode ? "hover:bg-red-500/20 text-red-400" : "hover:bg-red-100 text-red-600"
+                        }`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete</span>
@@ -3769,31 +3894,29 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                         initial={{ opacity: 0, y: 20, scale: 0.9 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ delay: index * 0.02 }}
-                        onClick={(e) => {
+                        onClick={(e: React.MouseEvent<HTMLDivElement>) => {
                           const target = e.target as HTMLElement;
                           if (target.closest("button, a, audio, video, input, [role='button']")) return;
                           const selection = window.getSelection()?.toString();
                           if (selection && selection.length > 0) return;
                           toggleSelectMessage(messageId);
                         }}
-                        className={`flex ${isOwnMessage ? "justify-end" : "justify-start"} items-end gap-1.5 cursor-pointer rounded-xl px-2 py-0.5 transition-colors ${
-                          isSelected
-                            ? darkMode
-                              ? "bg-cyan-500/15 ring-1 ring-cyan-400/40"
-                              : "bg-cyan-100/80 ring-1 ring-cyan-400/50"
-                            : ""
-                        }`}
+                        className={`flex ${isOwnMessage ? "justify-end" : "justify-start"} items-end gap-1.5 cursor-pointer rounded-xl px-2 py-0.5 transition-colors ${isSelected
+                          ? darkMode
+                            ? "bg-cyan-500/15 ring-1 ring-cyan-400/40"
+                            : "bg-cyan-100/80 ring-1 ring-cyan-400/50"
+                          : ""
+                          }`}
                       >
                         {selectedMessageIds.length > 0 && (
                           <div className={`flex-shrink-0 self-center mr-1 ${isOwnMessage ? "order-first" : ""}`}>
                             <div
-                              className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                                isSelected
-                                  ? "bg-cyan-500 border-cyan-500 text-white"
-                                  : darkMode
+                              className={`w-4 h-4 rounded-full border flex items-center justify-center ${isSelected
+                                ? "bg-cyan-500 border-cyan-500 text-white"
+                                : darkMode
                                   ? "border-gray-500"
                                   : "border-gray-400"
-                              }`}
+                                }`}
                             >
                               {isSelected && <CheckCircle2 className="w-3 h-3" />}
                             </div>
@@ -4142,6 +4265,43 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                     </motion.button>
                   </motion.div>
                 )}
+                {sendBlockError && (
+                  <div
+                    className={`mb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-xs ${
+                      darkMode
+                        ? "bg-amber-500/15 border-amber-500/35 text-amber-200"
+                        : "bg-amber-50 border-amber-300 text-amber-800"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Lock className="w-4 h-4 shrink-0 text-amber-400" />
+                      <span>{sendBlockError.message}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {sendBlockError.code === "JOB_REQUIRED" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            sendBlockError.hasPendingJob
+                              ? navigate("/hiring-dashboard", { state: { tab: "jobs" } })
+                              : navigate("/post-job")
+                          }
+                          className="px-3 py-1 rounded-lg font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-white"
+                        >
+                          {sendBlockError.hasPendingJob ? "View My Jobs" : "Post a Job"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSendBlockError(null)}
+                        className="p-1 opacity-70 hover:opacity-100"
+                        aria-label="Dismiss message error"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
                 {replyToMessage && (
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
@@ -4363,6 +4523,48 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                   )}
                 </AnimatePresence>
 
+                {threadLock.locked ? (
+                  <div
+                    className={`rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                      darkMode
+                        ? "bg-amber-500/10 border-amber-500/30 text-amber-200"
+                        : "bg-amber-50 border-amber-200 text-amber-900"
+                    }`}
+                  >
+                    <div className="flex items-start sm:items-center gap-2.5 text-xs sm:text-sm">
+                      <Lock className="w-4 h-4 shrink-0 text-amber-400 mt-0.5 sm:mt-0" />
+                      <span>
+                        {threadLock.message ||
+                          "This conversation is read-only. Post a new job to continue messaging."}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (threadLock.code === "INVITE_REQUIRED") {
+                          if (onGoToFindFreelancers) {
+                            onGoToFindFreelancers();
+                          } else {
+                            navigate("/hiring-dashboard", { state: { tab: "freelancers" } });
+                          }
+                          return;
+                        }
+                        if (threadLock.hasPendingJob) {
+                          navigate("/hiring-dashboard", { state: { tab: "jobs" } });
+                          return;
+                        }
+                        navigate("/post-job");
+                      }}
+                      className="px-4 py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-white shrink-0"
+                    >
+                      {threadLock.code === "INVITE_REQUIRED"
+                        ? "Invite from Find Freelancers"
+                        : threadLock.hasPendingJob
+                          ? "View My Jobs"
+                          : "Post a New Job"}
+                    </button>
+                  </div>
+                ) : (
                 <div className="flex items-center gap-2 relative">
                   {/* Hidden File Input - Accepts ALL file types with no limits */}
                   <input
@@ -4561,6 +4763,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                     )}
                   </motion.button>
                 </div>
+                )}
               </motion.div>
             </motion.div>
           ) : (
@@ -4623,8 +4826,10 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
             <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-b from-black/70 to-transparent absolute top-0 left-0 right-0 z-10">
               <div>
                 <p className="text-white font-semibold text-lg">{callTargetName}</p>
-                <p className="text-gray-300 text-sm">
-                  {isCallConnecting ? "Connecting..." : "In Call"}
+                <p className="text-gray-300 text-sm tabular-nums">
+                  {isCallConnecting
+                    ? "Connecting..."
+                    : `In Call • ${formatCallDuration(callDuration)}`}
                 </p>
               </div>
               <motion.button
@@ -4656,6 +4861,13 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                 className="w-full h-full object-cover"
               />
             </div>
+
+            {/* Bottom Call Timer */}
+            {!isCallConnecting && (
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 px-4 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white text-sm font-mono tabular-nums shadow-lg">
+                {formatCallDuration(callDuration)}
+              </div>
+            )}
 
             {/* Connecting overlay */}
             {isCallConnecting && (

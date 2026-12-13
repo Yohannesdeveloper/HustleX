@@ -208,7 +208,7 @@ const PreviewJob: React.FC = () => {
                     className={`bg-gradient-to-r from-cyan-500 to-blue-500 px-6 py-3 rounded-2xl font-bold text-lg shadow-cyan-500/25 font-inter ${darkMode ? "text-white" : "text-black"
                       }`}
                   >
-                    {jobData.budget} ETB
+                    {jobData.budget}
                   </div>
                 </div>
 
@@ -325,9 +325,9 @@ const PreviewJob: React.FC = () => {
                   <Target className="w-6 h-6" />
                   Job Description
                 </h2>
-                <div className="prose max-w-none">
+                <div className="prose max-w-none min-w-0 overflow-hidden">
                   <p
-                    className={`leading-relaxed text-lg whitespace-pre-line font-inter ${darkMode ? "text-gray-300" : "text-gray-700"
+                    className={`leading-relaxed text-lg whitespace-pre-line break-words [overflow-wrap:anywhere] font-inter ${darkMode ? "text-gray-300" : "text-gray-700"
                       }`}
                   >
                     {jobData.description}
@@ -368,6 +368,67 @@ const PreviewJob: React.FC = () => {
                   </div>
                 </motion.div>
               )}
+
+              {/* Telegram Footer */}
+              <motion.div
+                className={`${darkMode
+                  ? "bg-black/40 border-cyan-500/20"
+                  : "bg-white/40 border-cyan-500/10"
+                  } backdrop-blur-xl border rounded-3xl p-6 shadow-[0_4px_6px_rgba(0,0,0,0.3)]`}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.3 }}
+              >
+                <div className="flex flex-col gap-2">
+                  <p
+                    className={`text-sm font-medium font-inter ${darkMode ? "text-gray-400" : "text-gray-500"
+                      }`}
+                  >
+                    From HustleX
+                  </p>
+                  <div className="flex flex-wrap gap-2 text-sm">
+                    <a
+                      href="https://www.hustlexet.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`font-inter ${darkMode ? "text-cyan-400 hover:text-cyan-300" : "text-cyan-600 hover:text-cyan-500"
+                        }`}
+                    >
+                      www.hustlexet.com
+                    </a>
+                    <span className={darkMode ? "text-gray-500" : "text-gray-400"}>|</span>
+                    <a
+                      href="https://t.me/HustleXet"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`font-inter ${darkMode ? "text-cyan-400 hover:text-cyan-300" : "text-cyan-600 hover:text-cyan-500"
+                        }`}
+                    >
+                      @HustleXet
+                    </a>
+                    <span className={darkMode ? "text-gray-500" : "text-gray-400"}>|</span>
+                    <a
+                      href="https://t.me/HustleXsupport"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`font-inter ${darkMode ? "text-cyan-400 hover:text-cyan-300" : "text-cyan-600 hover:text-cyan-500"
+                        }`}
+                    >
+                      @HustleXsupport
+                    </a>
+                    <span className={darkMode ? "text-gray-500" : "text-gray-400"}>|</span>
+                    <a
+                      href="https://t.me/HustleXet_bot"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`font-inter ${darkMode ? "text-cyan-400 hover:text-cyan-300" : "text-cyan-600 hover:text-cyan-500"
+                        }`}
+                    >
+                      @HustleXet_bot
+                    </a>
+                  </div>
+                </div>
+              </motion.div>
             </div>
 
             {/* Sidebar */}

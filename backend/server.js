@@ -709,6 +709,24 @@ io.on("connection", (socket) => {
   socket.on("sendMessage", async (data) => {
     try {
       const { senderId, receiverId } = data;
+      const effectiveSenderId = socket.userId || senderId;
+      const { canSendDirectMessage } = require("./lib/clientAccess");
+      const accessCheck = await canSendDirectMessage(
+        effectiveSenderId,
+        receiverId,
+        data.conversationId
+      );
+      if (!accessCheck.allowed) {
+        socket.emit("messageError", {
+          error: accessCheck.message,
+          code: accessCheck.code,
+          hasPendingJob: Boolean(accessCheck.hasPendingJob),
+          clientMessageId: data.clientMessageId,
+          conversationId: data.conversationId,
+        });
+        return;
+      }
+
       const {
         persistChatMessage,
         buildOptimisticMessage,

@@ -1,5 +1,19 @@
 // src/types.ts
 
+export interface FreelancerFeedback {
+  _id?: string;
+  applicationId?: string;
+  jobId?: string;
+  jobTitle?: string;
+  clientId?: string;
+  clientName?: string;
+  companyName?: string;
+  comment: string;
+  rating?: number | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 // Standard user object
 export interface User {
   _id: string; // MongoDB ID
@@ -8,6 +22,7 @@ export interface User {
   currentRole: string; // Current active role
   role: string; // For backward compatibility
   hasCompanyProfile?: boolean; // For client profile completion check
+  completedWorks?: number; // Number of achieved/delivered works (for achievement badges)
   profile?: {
     // Basic Information
     firstName?: string;
@@ -21,6 +36,7 @@ export interface User {
     bio?: string;
 
     // Skills & Expertise
+    category?: string;
     skills?: string[];
     primarySkill?: string;
     experienceLevel?: string;
@@ -57,6 +73,10 @@ export interface User {
     // Profile completion tracking
     isProfileComplete?: boolean;
     profileCompletedAt?: string;
+    completedWorks?: number;
+    specialBadge?: "green" | "yellow" | "red" | "blue" | "pink" | "black" | null;
+    feedbacks?: FreelancerFeedback[];
+    averageRating?: number; // Computed average rating from feedbacks
   };
   id?: string; // Optional alias for frontend convenience
 }
@@ -66,6 +86,8 @@ export interface FreelancerWithStatus extends User {
   status?: "online" | "offline" | "available" | "busy";
   lastActive?: string;
   isActive?: boolean;
+  engagementStatus?: "engaged" | "invited" | "none";
+  contactUnlocked?: boolean;
   portfolio?: {
     url: string;
     projects?: PortfolioProject[];
@@ -141,7 +163,7 @@ export interface Job {
 // Application entity
 export interface Application {
   _id: string;
-  job: string;
+  job: string | Partial<Job>;
   jobId: string;
   userId: string;
   jobTitle: string;
@@ -152,6 +174,8 @@ export interface Application {
   cvUrl: string;
   portfolioUrl?: string;
   appliedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
   status: "pending" | "in_review" | "hired" | "rejected";
   notes?: string;
 }

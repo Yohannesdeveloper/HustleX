@@ -4,7 +4,7 @@ import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import { X, Send, User } from "lucide-react";
 import { FreelancerWithStatus } from "../types";
-import apiService from "../services/api";
+import { useWebSocket } from "../context/WebSocketContext";
 
 interface MessageModalProps {
   freelancer: FreelancerWithStatus;
@@ -19,6 +19,7 @@ const MessageModal: React.FC<MessageModalProps> = ({
 }) => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
   const { user } = useAuth();
+  const { sendMessage, joinUser } = useWebSocket();
   const [message, setMessage] = useState(initialMessage);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -31,29 +32,33 @@ const MessageModal: React.FC<MessageModalProps> = ({
 
     setSending(true);
     try {
-      // For now, we'll use email to send the message
-      // In the future, this can be replaced with a proper messaging API
-      const emailData = {
-        to: freelancer.email,
-        subject: `Message from ${user?.profile?.firstName || user?.email} - HustleX`,
-        body: message,
-        isHtml: false,
-      };
+      const trimmed = message.trim();
+      const conversationId = [user?._id, freelancer._id].sort().join("_");
+      const clientMessageId = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-      // Try to send via contact API or show success message
-      // Since there's no direct messaging API, we'll show a success message
-      // and store the message locally for future implementation
-      
-      // Store message in localStorage for conversation history using normalized sorted key
-      const conversationKey = `conversation_${[user?._id, freelancer._id].sort().join("_")}`;
+      // Send over WebSocket so the message persists in MongoDB and delivers in real time
+      if (user?._id && freelancer._id) {
+        joinUser(user._id);
+        sendMessage({
+          senderId: user._id,
+          receiverId: freelancer._id,
+          message: trimmed,
+          conversationId,
+          messageType: "text",
+          clientMessageId,
+        });
+      }
+
+      // Also mirror in localStorage for immediate local conversation history
+      const conversationKey = `conversation_${conversationId}`;
       const existingMessages = JSON.parse(
         localStorage.getItem(conversationKey) || "[]"
       );
       const newMessage = {
-        id: Date.now().toString(),
+        id: clientMessageId,
         senderId: user?._id,
         receiverId: freelancer._id,
-        message: message.trim(),
+        message: trimmed,
         timestamp: new Date().toISOString(),
         createdAt: new Date().toISOString(),
         senderName: `${user?.profile?.firstName || ""} ${user?.profile?.lastName || ""}`.trim() || user?.email,

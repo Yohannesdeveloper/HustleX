@@ -647,233 +647,357 @@ However, make sure you can deliver quality work on time for all projects. Overco
     <>
       <HelpCenterSEO />
       <div className={`relative min-h-screen ${darkMode ? "bg-black" : "bg-white"}`}>
-      <AnimatePresence>
-        {isLoaded && (
-          <>
-            {/* Hero Section */}
-            <motion.section
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              className={`pt-20 pb-12 px-6 ${darkMode ? "bg-gradient-to-b from-black to-gray-900" : "bg-gradient-to-b from-white to-gray-50"}`}
-            >
-              <div className="max-w-7xl mx-auto text-center">
-                <div>
-                  <h1 className={`text-5xl sm:text-6xl md:text-7xl font-extrabold mb-6 ${darkMode ? "text-white" : "text-black"}`}>
-                    {t.helpCenter.title}
-                  </h1>
-                  <p className={`text-lg sm:text-xl ${darkMode ? "text-white/80" : "text-black/70"} max-w-3xl mx-auto mb-8`}>
-                    {t.helpCenter.subtitle}
-                  </p>
-                </div>
-
-                {/* Enhanced Search Bar */}
-                <div
-                  className="mt-8 max-w-3xl mx-auto"
-                >
-                  <div
-                    className={`flex items-center gap-4 rounded-2xl p-4 border-2 shadow-lg ${darkMode
-                      ? "bg-black/60 border-cyan-500/30 focus-within:border-cyan-500"
-                      : "bg-white border-cyan-200 focus-within:border-cyan-500"
-                      } transition-colors`}
-                  >
-                    <FaSearch className={`text-xl ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                    <input
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Search articles, FAQs, or topics..."
-                      className={`flex-1 outline-none bg-transparent text-lg ${darkMode
-                        ? "text-white placeholder:text-white/50"
-                        : "text-black placeholder:text-black/50"
-                        }`}
-                    />
-                    {query && (
-                      <button
-                        onClick={() => setQuery("")}
-                        className={`px-3 py-1 rounded-lg ${darkMode ? "hover:bg-white/10" : "hover:bg-black/5"}`}
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                  <p className={`text-sm mt-3 ${darkMode ? "text-white/60" : "text-black/60"}`}>
-                    {filteredArticles.length + filteredFAQs.length} results found
-                  </p>
-                </div>
-              </div>
-            </motion.section>
-
-            {/* Category Filter */}
-            {query && (
+        <AnimatePresence>
+          {isLoaded && (
+            <>
+              {/* Hero Section */}
               <motion.section
-                initial={{ opacity: 0, y: -10 }}
+                initial={false}
                 animate={{ opacity: 1, y: 0 }}
-                className="px-6 py-4"
+                className={`pt-20 pb-12 px-6 ${darkMode ? "bg-gradient-to-b from-black to-gray-900" : "bg-gradient-to-b from-white to-gray-50"}`}
               >
-                <div className="max-w-7xl mx-auto flex flex-wrap gap-3">
-                  <button
-                    onClick={() => setSelectedCategory(null)}
-                    className={`px-4 py-2 rounded-full text-sm font-medium transition ${!selectedCategory
-                      ? "bg-cyan-600 text-white"
-                      : darkMode
-                        ? "bg-white/10 text-white hover:bg-white/20"
-                        : "bg-black/10 text-black hover:bg-black/20"
-                      }`}
+                <div className="max-w-7xl mx-auto text-center">
+                  <div>
+                    <h1 className={`text-5xl sm:text-6xl md:text-7xl font-extrabold mb-6 ${darkMode ? "text-white" : "text-black"}`}>
+                      {t.helpCenter.title}
+                    </h1>
+                    <p className={`text-lg sm:text-xl ${darkMode ? "text-white/80" : "text-black/70"} max-w-3xl mx-auto mb-8`}>
+                      {t.helpCenter.subtitle}
+                    </p>
+                  </div>
+
+                  {/* Enhanced Search Bar */}
+                  <div
+                    className="mt-8 max-w-3xl mx-auto"
                   >
-                    All Categories
-                  </button>
-                  {categories.map((cat) => (
+                    <div
+                      className={`flex items-center gap-4 rounded-2xl p-4 border-2 shadow-lg ${darkMode
+                        ? "bg-black/60 border-cyan-500/30 focus-within:border-cyan-500"
+                        : "bg-white border-cyan-200 focus-within:border-cyan-500"
+                        } transition-colors`}
+                    >
+                      <FaSearch className={`text-xl ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
+                      <input
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder="Search articles, FAQs, or topics..."
+                        className={`flex-1 outline-none bg-transparent text-lg ${darkMode
+                          ? "text-white placeholder:text-white/50"
+                          : "text-black placeholder:text-black/50"
+                          }`}
+                      />
+                      {query && (
+                        <button
+                          onClick={() => setQuery("")}
+                          className={`px-3 py-1 rounded-lg ${darkMode ? "hover:bg-white/10" : "hover:bg-black/5"}`}
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <p className={`text-sm mt-3 ${darkMode ? "text-white/60" : "text-black/60"}`}>
+                      {filteredArticles.length + filteredFAQs.length} results found
+                    </p>
+                  </div>
+                </div>
+              </motion.section>
+
+              {/* Category Filter */}
+              {query && (
+                <motion.section
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="px-6 py-4"
+                >
+                  <div className="max-w-7xl mx-auto flex flex-wrap gap-3">
                     <button
-                      key={cat.id}
-                      onClick={() => setSelectedCategory(cat.id)}
-                      className={`px-4 py-2 rounded-full text-sm font-medium transition ${selectedCategory === cat.id
+                      onClick={() => setSelectedCategory(null)}
+                      className={`px-4 py-2 rounded-full text-sm font-medium transition ${!selectedCategory
                         ? "bg-cyan-600 text-white"
                         : darkMode
                           ? "bg-white/10 text-white hover:bg-white/20"
                           : "bg-black/10 text-black hover:bg-black/20"
                         }`}
                     >
-                      {cat.title}
+                      All Categories
                     </button>
-                  ))}
-                </div>
-              </motion.section>
-            )}
+                    {categories.map((cat) => (
+                      <button
+                        key={cat.id}
+                        onClick={() => setSelectedCategory(cat.id)}
+                        className={`px-4 py-2 rounded-full text-sm font-medium transition ${selectedCategory === cat.id
+                          ? "bg-cyan-600 text-white"
+                          : darkMode
+                            ? "bg-white/10 text-white hover:bg-white/20"
+                            : "bg-black/10 text-black hover:bg-black/20"
+                          }`}
+                      >
+                        {cat.title}
+                      </button>
+                    ))}
+                  </div>
+                </motion.section>
+              )}
 
-            {/* Categories Grid */}
-            {!query && !selectedCategory && (
+              {/* Categories Grid */}
+              {!query && !selectedCategory && (
+                <section
+                  className="px-6 py-12"
+                >
+                  <div className="max-w-7xl mx-auto">
+                    <h2 className={`text-3xl sm:text-4xl font-bold mb-8 text-center ${darkMode ? "text-white" : "text-black"}`}>
+                      Browse by Category
+                    </h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {categories.map((cat) => (
+                        <div
+                          key={cat.id}
+                          onClick={() => {
+                            setSelectedCategory(cat.id);
+                            setQuery("");
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                          className={`p-6 rounded-2xl border cursor-pointer group transition-all ${darkMode
+                            ? "bg-black/50 border-white/10 hover:border-cyan-500/50 hover:bg-black/70"
+                            : "bg-white border-black/10 hover:border-cyan-500/50 hover:bg-gray-50"
+                            } shadow-lg hover:shadow-xl`}
+                        >
+                          <div
+                            className={`w-14 h-14 rounded-xl flex items-center justify-center mb-4 bg-gradient-to-br ${cat.color} text-white text-xl group-hover:scale-110 transition-transform`}
+                          >
+                            {cat.icon}
+                          </div>
+                          <h3 className={`font-bold text-xl mb-2 ${darkMode ? "text-white" : "text-black"}`}>
+                            {cat.title}
+                          </h3>
+                          <p className={`${darkMode ? "text-white/70" : "text-black/70"}`}>{cat.desc}</p>
+                          <div className="mt-4 flex items-center gap-2 text-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span className="text-sm font-medium">Explore</span>
+                            <FaArrowRight className="text-xs" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {/* Search Results - Articles */}
+              {(query || selectedCategory) && filteredArticles.length > 0 && (
+                <motion.section
+                  initial={false}
+                  animate={{ opacity: 1 }}
+                  className="px-6 py-8"
+                >
+                  {selectedCategory && !query && (
+                    <div className="max-w-7xl mx-auto mb-8">
+                      <button
+                        onClick={() => setSelectedCategory(null)}
+                        className={`flex items-center gap-2 mb-4 text-sm font-medium ${darkMode ? "text-cyan-400 hover:text-cyan-300" : "text-cyan-600 hover:text-cyan-700"
+                          }`}
+                      >
+                        <FaArrowRight className="rotate-180" /> Back to Categories
+                      </button>
+                      <div className="flex items-center gap-3">
+                        <div className={`p-3 rounded-lg ${darkMode ? "bg-white/10" : "bg-black/5"}`}>
+                          {categories.find(c => c.id === selectedCategory)?.icon}
+                        </div>
+                        <div>
+                          <h2 className={`text-3xl font-bold ${darkMode ? "text-white" : "text-black"}`}>
+                            {categories.find(c => c.id === selectedCategory)?.title}
+                          </h2>
+                          <p className={`${darkMode ? "text-white/70" : "text-black/70"}`}>
+                            {categories.find(c => c.id === selectedCategory)?.desc}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  <div className="max-w-7xl mx-auto">
+                    <h2 className={`text-2xl sm:text-3xl font-bold mb-6 ${darkMode ? "text-white" : "text-black"}`}>
+                      Articles ({filteredArticles.length})
+                    </h2>
+                    <div className="space-y-4">
+                      {filteredArticles.map((article) => (
+                        <motion.div
+                          key={article.id}
+                          initial={{ y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className={`rounded-xl border overflow-hidden ${darkMode
+                            ? "bg-black/50 border-white/10"
+                            : "bg-white border-black/10"
+                            } shadow-lg`}
+                        >
+                          <div
+                            className={`p-6 cursor-pointer ${darkMode ? "hover:bg-white/5" : "hover:bg-black/5"
+                              } transition-colors`}
+                            onClick={() => toggleArticle(article.id)}
+                          >
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-3 mb-2">
+                                  <FaBookOpen className={`${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
+                                  <span
+                                    className={`px-3 py-1 rounded-full text-xs font-medium ${darkMode
+                                      ? "bg-cyan-500/20 text-cyan-400"
+                                      : "bg-cyan-100 text-cyan-700"
+                                      }`}
+                                  >
+                                    {
+                                      categories.find((c) => c.id === article.category)
+                                        ?.title
+                                    }
+                                  </span>
+                                </div>
+                                <h3 className={`text-xl font-bold mb-2 ${darkMode ? "text-white" : "text-black"}`}>
+                                  {article.title}
+                                </h3>
+                                <div className="flex items-center gap-4 text-sm">
+                                  <span className={`${darkMode ? "text-white/60" : "text-black/60"}`}>
+                                    <FaClock className="inline mr-1" />
+                                    {article.views} {t.helpCenter.views}
+                                  </span>
+                                  <span className={`${darkMode ? "text-white/60" : "text-black/60"}`}>
+                                    <FaCheckCircle className="inline mr-1" />
+                                    {article.helpful} helpful
+                                  </span>
+                                </div>
+                              </div>
+                              <button className={`p-2 rounded-lg ${darkMode ? "hover:bg-white/10" : "hover:bg-black/10"}`}>
+                                {expandedArticle === article.id ? (
+                                  <FaChevronUp className={darkMode ? "text-white" : "text-black"} />
+                                ) : (
+                                  <FaChevronDown className={darkMode ? "text-white" : "text-black"} />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                          <AnimatePresence>
+                            {expandedArticle === article.id && (
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: "auto", opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.3 }}
+                                className="overflow-hidden"
+                              >
+                                <div
+                                  className={`px-6 pb-6 border-t ${darkMode ? "border-white/10 bg-black/30" : "border-black/10 bg-gray-50"
+                                    }`}
+                                >
+                                  <div className={`mt-4 ${darkMode ? "text-white/90" : "text-black/90"} leading-relaxed whitespace-pre-line`}>
+                                    {article.content}
+                                  </div>
+                                  <div className="flex flex-wrap gap-2 mt-4">
+                                    {article.tags.map((tag) => (
+                                      <span
+                                        key={tag}
+                                        className={`px-3 py-1 rounded-full text-xs ${darkMode
+                                          ? "bg-white/10 text-white/80"
+                                          : "bg-black/10 text-black/80"
+                                          }`}
+                                      >
+                                        #{tag}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </motion.div>
+                      ))}
+                    </div>
+                  </div>
+                </motion.section>
+              )}
+
+              {/* Popular Articles (when no search and no category selected) */}
+              {!query && !selectedCategory && (
+                <section
+                  className="px-6 py-12"
+                >
+                  <div className="max-w-7xl mx-auto">
+                    <h2 className={`text-3xl sm:text-4xl font-bold mb-8 ${darkMode ? "text-white" : "text-black"}`}>
+                      {t.helpCenter.popularArticles}
+                    </h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {articles.slice(0, 4).map((article) => (
+                        <div
+                          key={article.id}
+                          onClick={() => toggleArticle(article.id)}
+                          className={`p-6 rounded-xl border cursor-pointer transition-all ${darkMode
+                            ? "bg-black/50 border-white/10 hover:border-cyan-500/50 hover:bg-black/70"
+                            : "bg-white border-black/10 hover:border-cyan-500/50 hover:bg-gray-50"
+                            } shadow-lg hover:shadow-xl`}
+                        >
+                          <div className="flex items-start gap-4">
+                            <div
+                              className={`w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${darkMode ? "bg-cyan-500/20 text-cyan-400" : "bg-cyan-100 text-cyan-600"
+                                }`}
+                            >
+                              <FaBookOpen />
+                            </div>
+                            <div className="flex-1">
+                              <h3 className={`font-bold text-lg mb-2 ${darkMode ? "text-white" : "text-black"}`}>
+                                {article.title}
+                              </h3>
+                              <div className="flex items-center gap-4 text-sm">
+                                <span className={`${darkMode ? "text-white/60" : "text-black/60"}`}>
+                                  <FaStar className="inline mr-1 text-yellow-500" />
+                                  Popular
+                                </span>
+                                <span className={`${darkMode ? "text-white/60" : "text-black/60"}`}>
+                                  {article.views} {t.helpCenter.views}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {/* FAQs Section */}
               <section
                 className="px-6 py-12"
               >
                 <div className="max-w-7xl mx-auto">
-                  <h2 className={`text-3xl sm:text-4xl font-bold mb-8 text-center ${darkMode ? "text-white" : "text-black"}`}>
-                    Browse by Category
-                  </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {categories.map((cat) => (
-                      <div
-                        key={cat.id}
-                        onClick={() => {
-                          setSelectedCategory(cat.id);
-                          setQuery("");
-                          window.scrollTo({ top: 0, behavior: "smooth" });
-                        }}
-                        className={`p-6 rounded-2xl border cursor-pointer group transition-all ${darkMode
-                          ? "bg-black/50 border-white/10 hover:border-cyan-500/50 hover:bg-black/70"
-                          : "bg-white border-black/10 hover:border-cyan-500/50 hover:bg-gray-50"
-                          } shadow-lg hover:shadow-xl`}
-                      >
-                        <div
-                          className={`w-14 h-14 rounded-xl flex items-center justify-center mb-4 bg-gradient-to-br ${cat.color} text-white text-xl group-hover:scale-110 transition-transform`}
-                        >
-                          {cat.icon}
-                        </div>
-                        <h3 className={`font-bold text-xl mb-2 ${darkMode ? "text-white" : "text-black"}`}>
-                          {cat.title}
-                        </h3>
-                        <p className={`${darkMode ? "text-white/70" : "text-black/70"}`}>{cat.desc}</p>
-                        <div className="mt-4 flex items-center gap-2 text-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <span className="text-sm font-medium">Explore</span>
-                          <FaArrowRight className="text-xs" />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {/* Search Results - Articles */}
-            {(query || selectedCategory) && filteredArticles.length > 0 && (
-              <motion.section
-                initial={false}
-                animate={{ opacity: 1 }}
-                className="px-6 py-8"
-              >
-                {selectedCategory && !query && (
-                  <div className="max-w-7xl mx-auto mb-8">
-                    <button
-                      onClick={() => setSelectedCategory(null)}
-                      className={`flex items-center gap-2 mb-4 text-sm font-medium ${darkMode ? "text-cyan-400 hover:text-cyan-300" : "text-cyan-600 hover:text-cyan-700"
-                        }`}
-                    >
-                      <FaArrowRight className="rotate-180" /> Back to Categories
-                    </button>
-                    <div className="flex items-center gap-3">
-                      <div className={`p-3 rounded-lg ${darkMode ? "bg-white/10" : "bg-black/5"}`}>
-                        {categories.find(c => c.id === selectedCategory)?.icon}
-                      </div>
-                      <div>
-                        <h2 className={`text-3xl font-bold ${darkMode ? "text-white" : "text-black"}`}>
-                          {categories.find(c => c.id === selectedCategory)?.title}
-                        </h2>
-                        <p className={`${darkMode ? "text-white/70" : "text-black/70"}`}>
-                          {categories.find(c => c.id === selectedCategory)?.desc}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                <div className="max-w-7xl mx-auto">
-                  <h2 className={`text-2xl sm:text-3xl font-bold mb-6 ${darkMode ? "text-white" : "text-black"}`}>
-                    Articles ({filteredArticles.length})
+                  <h2 className={`text-3xl sm:text-4xl font-bold mb-8 ${darkMode ? "text-white" : "text-black"}`}>
+                    {(query || selectedCategory) ? `${t.helpCenter.frequentlyAskedQuestions} (${filteredFAQs.length})` : t.helpCenter.frequentlyAskedQuestions}
                   </h2>
                   <div className="space-y-4">
-                    {filteredArticles.map((article) => (
-                      <motion.div
-                        key={article.id}
-                        initial={{ y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
+                    {((query || selectedCategory) ? filteredFAQs : faqs).map((faq) => (
+                      <div
+                        key={faq.id}
                         className={`rounded-xl border overflow-hidden ${darkMode
                           ? "bg-black/50 border-white/10"
                           : "bg-white border-black/10"
                           } shadow-lg`}
                       >
-                        <div
-                          className={`p-6 cursor-pointer ${darkMode ? "hover:bg-white/5" : "hover:bg-black/5"
+                        <button
+                          onClick={() => toggleFAQ(faq.id)}
+                          className={`w-full p-6 text-left flex items-center justify-between gap-4 ${darkMode ? "hover:bg-white/5" : "hover:bg-black/5"
                             } transition-colors`}
-                          onClick={() => toggleArticle(article.id)}
                         >
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-3 mb-2">
-                                <FaBookOpen className={`${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                                <span
-                                  className={`px-3 py-1 rounded-full text-xs font-medium ${darkMode
-                                    ? "bg-cyan-500/20 text-cyan-400"
-                                    : "bg-cyan-100 text-cyan-700"
-                                    }`}
-                                >
-                                  {
-                                    categories.find((c) => c.id === article.category)
-                                      ?.title
-                                  }
-                                </span>
-                              </div>
-                              <h3 className={`text-xl font-bold mb-2 ${darkMode ? "text-white" : "text-black"}`}>
-                                {article.title}
-                              </h3>
-                              <div className="flex items-center gap-4 text-sm">
-                                <span className={`${darkMode ? "text-white/60" : "text-black/60"}`}>
-                                  <FaClock className="inline mr-1" />
-                                  {article.views} {t.helpCenter.views}
-                                </span>
-                                <span className={`${darkMode ? "text-white/60" : "text-black/60"}`}>
-                                  <FaCheckCircle className="inline mr-1" />
-                                  {article.helpful} helpful
-                                </span>
-                              </div>
-                            </div>
-                            <button className={`p-2 rounded-lg ${darkMode ? "hover:bg-white/10" : "hover:bg-black/10"}`}>
-                              {expandedArticle === article.id ? (
-                                <FaChevronUp className={darkMode ? "text-white" : "text-black"} />
-                              ) : (
-                                <FaChevronDown className={darkMode ? "text-white" : "text-black"} />
-                              )}
-                            </button>
+                          <div className="flex items-start gap-4 flex-1">
+                            <FaQuestionCircle
+                              className={`text-xl mt-1 flex-shrink-0 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`}
+                            />
+                            <h3 className={`font-bold text-lg ${darkMode ? "text-white" : "text-black"}`}>
+                              {faq.question}
+                            </h3>
                           </div>
-                        </div>
+                          {expandedFAQ === faq.id ? (
+                            <FaChevronUp className={`flex-shrink-0 ${darkMode ? "text-white" : "text-black"}`} />
+                          ) : (
+                            <FaChevronDown className={`flex-shrink-0 ${darkMode ? "text-white" : "text-black"}`} />
+                          )}
+                        </button>
                         <AnimatePresence>
-                          {expandedArticle === article.id && (
+                          {expandedFAQ === faq.id && (
                             <motion.div
                               initial={{ height: 0, opacity: 0 }}
                               animate={{ height: "auto", opacity: 1 }}
@@ -882,215 +1006,91 @@ However, make sure you can deliver quality work on time for all projects. Overco
                               className="overflow-hidden"
                             >
                               <div
-                                className={`px-6 pb-6 border-t ${darkMode ? "border-white/10 bg-black/30" : "border-black/10 bg-gray-50"
+                                className={`px-6 pb-6 pl-14 border-t ${darkMode ? "border-white/10 bg-black/30" : "border-black/10 bg-gray-50"
                                   }`}
                               >
-                                <div className={`mt-4 ${darkMode ? "text-white/90" : "text-black/90"} leading-relaxed whitespace-pre-line`}>
-                                  {article.content}
-                                </div>
-                                <div className="flex flex-wrap gap-2 mt-4">
-                                  {article.tags.map((tag) => (
-                                    <span
-                                      key={tag}
-                                      className={`px-3 py-1 rounded-full text-xs ${darkMode
-                                        ? "bg-white/10 text-white/80"
-                                        : "bg-black/10 text-black/80"
-                                        }`}
-                                    >
-                                      #{tag}
-                                    </span>
-                                  ))}
-                                </div>
+                                <p className={`${darkMode ? "text-white/90" : "text-black/90"} leading-relaxed whitespace-pre-line`}>
+                                  {faq.answer}
+                                </p>
                               </div>
                             </motion.div>
                           )}
                         </AnimatePresence>
-                      </motion.div>
-                    ))}
-                  </div>
-                </div>
-              </motion.section>
-            )}
-
-            {/* Popular Articles (when no search and no category selected) */}
-            {!query && !selectedCategory && (
-              <section
-                className="px-6 py-12"
-              >
-                <div className="max-w-7xl mx-auto">
-                  <h2 className={`text-3xl sm:text-4xl font-bold mb-8 ${darkMode ? "text-white" : "text-black"}`}>
-                    {t.helpCenter.popularArticles}
-                  </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {articles.slice(0, 4).map((article) => (
-                      <div
-                        key={article.id}
-                        onClick={() => toggleArticle(article.id)}
-                        className={`p-6 rounded-xl border cursor-pointer transition-all ${darkMode
-                          ? "bg-black/50 border-white/10 hover:border-cyan-500/50 hover:bg-black/70"
-                          : "bg-white border-black/10 hover:border-cyan-500/50 hover:bg-gray-50"
-                          } shadow-lg hover:shadow-xl`}
-                      >
-                        <div className="flex items-start gap-4">
-                          <div
-                            className={`w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${darkMode ? "bg-cyan-500/20 text-cyan-400" : "bg-cyan-100 text-cyan-600"
-                              }`}
-                          >
-                            <FaBookOpen />
-                          </div>
-                          <div className="flex-1">
-                            <h3 className={`font-bold text-lg mb-2 ${darkMode ? "text-white" : "text-black"}`}>
-                              {article.title}
-                            </h3>
-                            <div className="flex items-center gap-4 text-sm">
-                              <span className={`${darkMode ? "text-white/60" : "text-black/60"}`}>
-                                <FaStar className="inline mr-1 text-yellow-500" />
-                                Popular
-                              </span>
-                              <span className={`${darkMode ? "text-white/60" : "text-black/60"}`}>
-                                {article.views} {t.helpCenter.views}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
                       </div>
                     ))}
                   </div>
                 </div>
               </section>
-            )}
 
-            {/* FAQs Section */}
-            <section
-              className="px-6 py-12"
-            >
-              <div className="max-w-7xl mx-auto">
-                <h2 className={`text-3xl sm:text-4xl font-bold mb-8 ${darkMode ? "text-white" : "text-black"}`}>
-                  {(query || selectedCategory) ? `${t.helpCenter.frequentlyAskedQuestions} (${filteredFAQs.length})` : t.helpCenter.frequentlyAskedQuestions}
-                </h2>
-                <div className="space-y-4">
-                  {((query || selectedCategory) ? filteredFAQs : faqs).map((faq) => (
-                    <div
-                      key={faq.id}
-                      className={`rounded-xl border overflow-hidden ${darkMode
-                        ? "bg-black/50 border-white/10"
-                        : "bg-white border-black/10"
-                        } shadow-lg`}
-                    >
-                      <button
-                        onClick={() => toggleFAQ(faq.id)}
-                        className={`w-full p-6 text-left flex items-center justify-between gap-4 ${darkMode ? "hover:bg-white/5" : "hover:bg-black/5"
-                          } transition-colors`}
-                      >
-                        <div className="flex items-start gap-4 flex-1">
-                          <FaQuestionCircle
-                            className={`text-xl mt-1 flex-shrink-0 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`}
-                          />
-                          <h3 className={`font-bold text-lg ${darkMode ? "text-white" : "text-black"}`}>
-                            {faq.question}
-                          </h3>
+
+              {/* Contact Support Section */}
+              <section
+                className="px-6 pb-16"
+              >
+                <div className="max-w-7xl mx-auto">
+                  <div
+                    className={`p-8 sm:p-12 rounded-2xl border text-center ${darkMode
+                      ? "bg-gradient-to-br from-cyan-900/20 to-blue-900/20 border-white/10"
+                      : "bg-gradient-to-br from-cyan-50 to-blue-50 border-black/10"
+                      } shadow-xl`}
+                  >
+                    <div>
+                      <FaLifeRing className={`text-5xl mx-auto mb-4 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
+                      <h3 className={`text-3xl sm:text-4xl font-bold mb-4 ${darkMode ? "text-white" : "text-black"}`}>
+                        Still need help?
+                      </h3>
+                      <p className={`text-lg ${darkMode ? "text-white/80" : "text-black/70"} mb-8 max-w-2xl mx-auto`}>
+                        Our support team is here to help you 24/7. Contact us through any of these channels.
+                      </p>
+                      <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => navigate("/contact-us")}
+                          className="px-8 py-4 rounded-full font-semibold bg-cyan-600 hover:bg-cyan-700 text-white inline-flex items-center justify-center gap-3 shadow-lg"
+                        >
+                          <FaEnvelope /> Contact Support
+                        </motion.button>
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => navigate("/faq")}
+                          className={`px-8 py-4 rounded-full font-semibold inline-flex items-center justify-center gap-3 shadow-lg ${darkMode
+                            ? "bg-white/10 hover:bg-white/20 text-white border-2 border-white/20"
+                            : "bg-black/10 hover:bg-black/20 text-black border-2 border-black/20"
+                            } transition`}
+                        >
+                          <FaQuestionCircle /> View FAQ
+                        </motion.button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-3xl mx-auto">
+                        <div className={`p-4 rounded-xl ${darkMode ? "bg-white/5" : "bg-white/80"}`}>
+                          <FaEnvelope className={`text-2xl mb-2 mx-auto ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
+                          <p className={`font-semibold mb-1 ${darkMode ? "text-white" : "text-black"}`}>Email</p>
+                          <p className={`text-sm ${darkMode ? "text-white/70" : "text-black/70"}`}>
+                            support@hustlex.com
+                          </p>
                         </div>
-                        {expandedFAQ === faq.id ? (
-                          <FaChevronUp className={`flex-shrink-0 ${darkMode ? "text-white" : "text-black"}`} />
-                        ) : (
-                          <FaChevronDown className={`flex-shrink-0 ${darkMode ? "text-white" : "text-black"}`} />
-                        )}
-                      </button>
-                      <AnimatePresence>
-                        {expandedFAQ === faq.id && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.3 }}
-                            className="overflow-hidden"
-                          >
-                            <div
-                              className={`px-6 pb-6 pl-14 border-t ${darkMode ? "border-white/10 bg-black/30" : "border-black/10 bg-gray-50"
-                                }`}
-                            >
-                              <p className={`${darkMode ? "text-white/90" : "text-black/90"} leading-relaxed whitespace-pre-line`}>
-                                {faq.answer}
-                              </p>
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-
-
-            {/* Contact Support Section */}
-            <section
-              className="px-6 pb-16"
-            >
-              <div className="max-w-7xl mx-auto">
-                <div
-                  className={`p-8 sm:p-12 rounded-2xl border text-center ${darkMode
-                    ? "bg-gradient-to-br from-cyan-900/20 to-blue-900/20 border-white/10"
-                    : "bg-gradient-to-br from-cyan-50 to-blue-50 border-black/10"
-                    } shadow-xl`}
-                >
-                  <div>
-                    <FaLifeRing className={`text-5xl mx-auto mb-4 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                    <h3 className={`text-3xl sm:text-4xl font-bold mb-4 ${darkMode ? "text-white" : "text-black"}`}>
-                      Still need help?
-                    </h3>
-                    <p className={`text-lg ${darkMode ? "text-white/80" : "text-black/70"} mb-8 max-w-2xl mx-auto`}>
-                      Our support team is here to help you 24/7. Contact us through any of these channels.
-                    </p>
-                    <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
-                      <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        onClick={() => navigate("/contact-us")}
-                        className="px-8 py-4 rounded-full font-semibold bg-cyan-600 hover:bg-cyan-700 text-white inline-flex items-center justify-center gap-3 shadow-lg"
-                      >
-                        <FaEnvelope /> Contact Support
-                      </motion.button>
-                      <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        onClick={() => navigate("/faq")}
-                        className={`px-8 py-4 rounded-full font-semibold inline-flex items-center justify-center gap-3 shadow-lg ${darkMode
-                          ? "bg-white/10 hover:bg-white/20 text-white border-2 border-white/20"
-                          : "bg-black/10 hover:bg-black/20 text-black border-2 border-black/20"
-                          } transition`}
-                      >
-                        <FaQuestionCircle /> View FAQ
-                      </motion.button>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-3xl mx-auto">
-                      <div className={`p-4 rounded-xl ${darkMode ? "bg-white/5" : "bg-white/80"}`}>
-                        <FaEnvelope className={`text-2xl mb-2 mx-auto ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                        <p className={`font-semibold mb-1 ${darkMode ? "text-white" : "text-black"}`}>Email</p>
-                        <p className={`text-sm ${darkMode ? "text-white/70" : "text-black/70"}`}>
-                          support@hustlex.com
-                        </p>
-                      </div>
-                      <div className={`p-4 rounded-xl ${darkMode ? "bg-white/5" : "bg-white/80"}`}>
-                        <FaClock className={`text-2xl mb-2 mx-auto ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                        <p className={`font-semibold mb-1 ${darkMode ? "text-white" : "text-black"}`}>Response Time</p>
-                        <p className={`text-sm ${darkMode ? "text-white/70" : "text-black/70"}`}>
-                          Within 24 hours
-                        </p>
-                      </div>
-                      <div className={`p-4 rounded-xl ${darkMode ? "bg-white/5" : "bg-white/80"}`}>
-                        <FaCheckCircle className={`text-2xl mb-2 mx-auto ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                        <p className={`font-semibold mb-1 ${darkMode ? "text-white" : "text-black"}`}>Available</p>
-                        <p className={`text-sm ${darkMode ? "text-white/70" : "text-black/70"}`}>24/7 Support</p>
+                        <div className={`p-4 rounded-xl ${darkMode ? "bg-white/5" : "bg-white/80"}`}>
+                          <FaClock className={`text-2xl mb-2 mx-auto ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
+                          <p className={`font-semibold mb-1 ${darkMode ? "text-white" : "text-black"}`}>Response Time</p>
+                          <p className={`text-sm ${darkMode ? "text-white/70" : "text-black/70"}`}>
+                            Within 24 hours
+                          </p>
+                        </div>
+                        <div className={`p-4 rounded-xl ${darkMode ? "bg-white/5" : "bg-white/80"}`}>
+                          <FaCheckCircle className={`text-2xl mb-2 mx-auto ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
+                          <p className={`font-semibold mb-1 ${darkMode ? "text-white" : "text-black"}`}>Available</p>
+                          <p className={`text-sm ${darkMode ? "text-white/70" : "text-black/70"}`}>24/7 Support</p>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </section>
-          </>
-        )}
-      </AnimatePresence>
+              </section>
+            </>
+          )}
+        </AnimatePresence>
       </div>
     </>
   );

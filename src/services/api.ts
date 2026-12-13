@@ -21,6 +21,7 @@ class ApiService {
   private cacheTimeout: number = 30000; // Cache requests for 30 seconds to prevent poll storms
   private portDetectionPromise: Promise<void> | null = null;
   private inflightRequests: Map<string, Promise<any>> = new Map();
+  private dataCache: Map<string, { data: any; timestamp: number }> = new Map();
 
   constructor() {
     // Initialize with sync version (uses cache or default)
@@ -63,10 +64,23 @@ class ApiService {
           this.clearToken();
         }
 
-        // Handle 429 (Too Many Requests) with exponential backoff
+        // Retry idempotent GET requests once on transient 503 (e.g. backend/DB reconnecting)
+        const config = error?.config;
+        if (
+          error?.response?.status === 503 &&
+          config &&
+          String(config.method || "").toLowerCase() === "get" &&
+          !config._retried503
+        ) {
+          config._retried503 = true;
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          return axios(config);
+        }
+
+        // Handle 429 (Too Many Requests) with bounded backoff
         if (error?.response?.status === 429) {
           const retryAfter = error.response.headers['retry-after'] || 1;
-          const delay = Math.min(parseInt(retryAfter) * 1000, 30000); // Max 30 seconds
+          const delay = Math.min(parseInt(retryAfter) * 1000, 3000); // Cap retry wait so UI doesn't freeze
 
           console.warn(`Rate limited. Retrying after ${delay}ms...`);
           await new Promise(resolve => setTimeout(resolve, delay));
@@ -351,6 +365,10 @@ class ApiService {
   }
 
   setToken(token: string) {
+    if (this.token !== token) {
+      this.dataCache.clear();
+      this.inflightRequests.clear();
+    }
     this.token = token;
     localStorage.setItem("token", token);
     axios.defaults.headers.common["Authorization"] = `Bearer ${this.token}`;
@@ -358,6 +376,8 @@ class ApiService {
 
   clearToken() {
     this.token = null;
+    this.dataCache.clear();
+    this.inflightRequests.clear();
     localStorage.removeItem("token");
     delete axios.defaults.headers.common["Authorization"];
   }
@@ -606,16 +626,83 @@ class ApiService {
     return response.data as Application[];
   }
 
-  async getMyJobsApplications(): Promise<Application[]> {
-    const response = await axios.get(
-      `${this.baseUrl}/applications/my-jobs-applications`
-    );
-    return response.data as Application[];
+  peekMyJobsApplications(): Application[] | null {
+    const entry = this.dataCache.get("myJobsApplications");
+    if (!entry) return null;
+    if (Date.now() - entry.timestamp > 5 * 60 * 1000) return null;
+    return entry.data as Application[];
   }
 
-  async getMyApplications(): Promise<Application[]> {
-    const response = await axios.get(`${this.baseUrl}/applications/my-applications`);
-    return response.data as Application[];
+  peekMyApplications(): Application[] | null {
+    const entry = this.dataCache.get("myApplications");
+    if (!entry) return null;
+    if (Date.now() - entry.timestamp > 5 * 60 * 1000) return null;
+    return entry.data as Application[];
+  }
+
+  peekMyJobInvitations(): any[] | null {
+    const entry = this.dataCache.get("myJobInvitations");
+    if (!entry) return null;
+    if (Date.now() - entry.timestamp > 5 * 60 * 1000) return null;
+    return entry.data as any[];
+  }
+
+  invalidateApplicationsCache(): void {
+    this.dataCache.delete("myJobsApplications");
+    this.dataCache.delete("myApplications");
+    this.dataCache.delete("myJobInvitations");
+  }
+
+  async getMyJobsApplications(forceRefresh = false): Promise<Application[]> {
+    const cacheKey = "myJobsApplications";
+    if (!forceRefresh) {
+      const cached = this.dataCache.get(cacheKey);
+      if (cached && Date.now() - cached.timestamp < 15000) {
+        return cached.data as Application[];
+      }
+    }
+
+    const existing = this.inflightRequests.get(cacheKey);
+    if (existing) return existing;
+
+    const req = this.withPortRetry(async (base) => {
+      const response = await axios.get(
+        `${base}/applications/my-jobs-applications`
+      );
+      const data = response.data as Application[];
+      this.dataCache.set(cacheKey, { data, timestamp: Date.now() });
+      return data;
+    }).finally(() => {
+      this.inflightRequests.delete(cacheKey);
+    });
+
+    this.inflightRequests.set(cacheKey, req);
+    return req;
+  }
+
+  async getMyApplications(forceRefresh = false): Promise<Application[]> {
+    const cacheKey = "myApplications";
+    if (!forceRefresh) {
+      const cached = this.dataCache.get(cacheKey);
+      if (cached && Date.now() - cached.timestamp < 15000) {
+        return cached.data as Application[];
+      }
+    }
+
+    const existing = this.inflightRequests.get(cacheKey);
+    if (existing) return existing;
+
+    const req = this.withPortRetry(async (base) => {
+      const response = await axios.get(`${base}/applications/my-applications`);
+      const data = response.data as Application[];
+      this.dataCache.set(cacheKey, { data, timestamp: Date.now() });
+      return data;
+    }).finally(() => {
+      this.inflightRequests.delete(cacheKey);
+    });
+
+    this.inflightRequests.set(cacheKey, req);
+    return req;
   }
 
   async submitApplication(data: {
@@ -633,6 +720,7 @@ class ApiService {
       message: string;
       application: Application;
     };
+    this.invalidateApplicationsCache();
     return payload.application;
   }
 
@@ -645,6 +733,7 @@ class ApiService {
       status,
       notes,
     });
+    this.invalidateApplicationsCache();
   }
 
   async checkApplication(jobId: string): Promise<ApplicationResponse> {
@@ -734,8 +823,14 @@ class ApiService {
         const isLocalhost =
           parsed.hostname === "localhost" ||
           parsed.hostname === "127.0.0.1";
-        if (isLocalhost && parsed.pathname.startsWith("/uploads/") && typeof window !== "undefined") {
-          return `${window.location.origin}${parsed.pathname}`;
+        if (isLocalhost && parsed.pathname.startsWith("/uploads/")) {
+          const backendOrigin = this.baseUrl.replace(/\/api\/?$/, "");
+          if (backendOrigin && /^https?:\/\//i.test(backendOrigin)) {
+            return `${backendOrigin}${parsed.pathname}`;
+          }
+          if (typeof window !== "undefined") {
+            return `${window.location.origin}${parsed.pathname}`;
+          }
         }
       } catch {
         // fall through
@@ -744,10 +839,17 @@ class ApiService {
       return normalized;
     }
 
-    // Relative path — resolve against window.location.origin so:
-    // - In dev (localhost:5173): Vite proxies /uploads/* → backend
-    // - In production: same origin serves /uploads/* directly
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    // Relative path:
+    // - Use backend origin (strips trailing /api) when available so /uploads/*
+    //   loads directly from the API server even if the dev proxy drops a request
+    // - In production, falls back cleanly to window.location.origin
+    const backendOrigin = this.baseUrl.replace(/\/api\/?$/, "");
+    const origin =
+      backendOrigin && /^https?:\/\//i.test(backendOrigin)
+        ? backendOrigin
+        : typeof window !== "undefined"
+          ? window.location.origin
+          : "";
     const urlPath = normalized.startsWith("/") ? normalized : `/${normalized}`;
     return origin ? `${origin}${urlPath}` : urlPath;
   }
@@ -1398,7 +1500,7 @@ class ApiService {
   }
 
 
-  // Delete a freelancer
+  // Delete a freelancer (admin only)
   async deleteFreelancer(freelancerId: string): Promise<{
     message: string;
     freelancer: string;
@@ -1407,17 +1509,299 @@ class ApiService {
     if (!token) {
       throw new Error("Authentication required");
     }
-    const response = await axios.delete(`${this.baseUrl}/users/freelancers/${freelancerId}`);
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${token}`,
+    };
+    const response = await this.withPortRetry(async (base) =>
+      axios.delete(`${base}/users/freelancers/${freelancerId}`, { headers })
+    );
     return response.data as {
       message: string;
       freelancer: string;
     };
   }
 
+  // Get public list of freelancers (safe fields only, for homepage browsing)
+  async getPublicFreelancers(search?: string, limit = 12): Promise<any> {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    params.set("limit", String(limit));
+    const response = await axios.get(`${this.baseUrl}/users/public/freelancers?${params.toString()}`);
+    return response.data;
+  }
+
+  // Check whether the current client has an approved posted job (or pending review)
+  async getClientAccess(): Promise<{
+    unlocked: boolean;
+    isAdmin: boolean;
+    hasApprovedJob: boolean;
+    hasPendingJob: boolean;
+    openJobCount?: number;
+  }> {
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    const response = await this.withPortRetry(async (base) =>
+      axios.get(`${base}/users/client-access`, { headers })
+    );
+    return response.data as {
+      unlocked: boolean;
+      isAdmin: boolean;
+      hasApprovedJob: boolean;
+      hasPendingJob: boolean;
+      openJobCount?: number;
+    };
+  }
+
+  // Get client's open approved jobs with invite limits
+  async getOpenJobsForInvite(): Promise<{
+    jobs: Array<{
+      _id: string;
+      title: string;
+      category?: string;
+      budget?: string;
+      deadline?: string;
+      vacancies: number;
+      hiredCount: number;
+      invitesSent: number;
+      inviteLimit: number;
+      remainingInvites: number;
+    }>;
+    invitesPerVacancy: number;
+  }> {
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await this.withPortRetry(async (base) =>
+      axios.get(`${base}/jobs/open-for-invite`, { headers })
+    );
+    return response.data as any;
+  }
+
+  // Invite a freelancer to apply to one of the client's open jobs
+  async sendJobInvite(
+    jobId: string,
+    freelancerId: string,
+    note?: string
+  ): Promise<{ message: string; invite: any; remainingInvites: number }> {
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await this.withPortRetry(async (base) =>
+      axios.post(`${base}/jobs/${jobId}/invite`, { freelancerId, note }, { headers })
+    );
+    return response.data as any;
+  }
+
+  // Get incoming job invitations for the logged-in freelancer
+  async getMyJobInvitations(forceRefresh = false): Promise<any[]> {
+    const cacheKey = "myJobInvitations";
+    if (!forceRefresh) {
+      const cached = this.dataCache.get(cacheKey);
+      if (cached && Date.now() - cached.timestamp < 15000) {
+        return cached.data as any[];
+      }
+    }
+
+    const existing = this.inflightRequests.get(cacheKey);
+    if (existing) return existing;
+
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const req = this.withPortRetry(async (base) =>
+      axios.get(`${base}/jobs/invitations/mine`, { headers })
+    )
+      .then((response) => {
+        const list = (response.data as { invitations?: any[] })?.invitations || [];
+        this.dataCache.set(cacheKey, { data: list, timestamp: Date.now() });
+        return list;
+      })
+      .finally(() => {
+        this.inflightRequests.delete(cacheKey);
+      });
+
+    this.inflightRequests.set(cacheKey, req);
+    return req;
+  }
+
+  // Freelancer accepts or declines a job invitation
+  async respondToJobInvite(
+    inviteId: string,
+    action: "accept" | "decline",
+    coverLetter?: string
+  ): Promise<{
+    message: string;
+    invite: any;
+    application?: any;
+    clientId?: string;
+    jobId?: string;
+  }> {
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await this.withPortRetry(async (base) =>
+      axios.put(
+        `${base}/jobs/invitations/${inviteId}/respond`,
+        { action, coverLetter },
+        { headers }
+      )
+    );
+    this.invalidateApplicationsCache();
+    return response.data as any;
+  }
+
+  // Add a new client feedback entry for an applicant (or edit an existing one when feedbackId is provided)
+  async submitApplicationFeedback(
+    applicationId: string,
+    comment: string,
+    rating?: number | null,
+    feedbackId?: string | null
+  ): Promise<{ message: string; feedback: any; feedbacks?: any[]; application: any }> {
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await this.withPortRetry(async (base) =>
+      axios.post(
+        `${base}/applications/${applicationId}/feedback`,
+        {
+          comment,
+          rating: rating ?? null,
+          ...(feedbackId ? { feedbackId } : {}),
+        },
+        { headers }
+      )
+    );
+    this.invalidateApplicationsCache();
+    return response.data as any;
+  }
+
+  // Edit a specific feedback entry linked to an application
+  async updateApplicationFeedback(
+    applicationId: string,
+    feedbackId: string,
+    comment: string,
+    rating?: number | null
+  ): Promise<{ message: string; feedback: any; feedbacks: any[]; application: any }> {
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await this.withPortRetry(async (base) =>
+      axios.put(
+        `${base}/applications/${applicationId}/feedback/${feedbackId}`,
+        { comment, rating: rating ?? null },
+        { headers }
+      )
+    );
+    this.invalidateApplicationsCache();
+    return response.data as any;
+  }
+
+  // Delete a specific feedback entry linked to an application
+  async deleteApplicationFeedback(
+    applicationId: string,
+    feedbackId: string
+  ): Promise<{ message: string; deletedId: string; feedbacks: any[]; application: any }> {
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await this.withPortRetry(async (base) =>
+      axios.delete(
+        `${base}/applications/${applicationId}/feedback/${feedbackId}`,
+        { headers }
+      )
+    );
+    this.invalidateApplicationsCache();
+    return response.data as any;
+  }
+
+  // Add a feedback entry directly on a freelancer's profile
+  async addProfileFeedback(
+    freelancerId: string,
+    comment: string,
+    rating?: number | null,
+    jobTitle?: string
+  ): Promise<{ message: string; feedback: any; feedbacks: any[] }> {
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await this.withPortRetry(async (base) =>
+      axios.post(
+        `${base}/users/${freelancerId}/feedbacks`,
+        {
+          comment,
+          rating: rating ?? null,
+          ...(jobTitle?.trim() ? { jobTitle: jobTitle.trim() } : {}),
+        },
+        { headers }
+      )
+    );
+    this.invalidateApplicationsCache();
+    return response.data as any;
+  }
+
+  // Edit a feedback entry directly on a freelancer's profile
+  async updateProfileFeedback(
+    freelancerId: string,
+    feedbackId: string,
+    comment: string,
+    rating?: number | null
+  ): Promise<{ message: string; feedback: any; feedbacks: any[] }> {
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await this.withPortRetry(async (base) =>
+      axios.put(
+        `${base}/users/${freelancerId}/feedbacks/${feedbackId}`,
+        { comment, rating: rating ?? null },
+        { headers }
+      )
+    );
+    this.invalidateApplicationsCache();
+    return response.data as any;
+  }
+
+  // Delete a feedback entry directly from a freelancer's profile
+  async deleteProfileFeedback(
+    freelancerId: string,
+    feedbackId: string
+  ): Promise<{ message: string; deletedId: string; feedbacks: any[] }> {
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await this.withPortRetry(async (base) =>
+      axios.delete(
+        `${base}/users/${freelancerId}/feedbacks/${feedbackId}`,
+        { headers }
+      )
+    );
+    this.invalidateApplicationsCache();
+    return response.data as any;
+  }
+
+  // Check whether current user is allowed to send messages to a peer
+  async getCanSendMessage(peerId: string): Promise<{
+    allowed: boolean;
+    code?: string;
+    message?: string;
+    hasPendingJob?: boolean;
+  }> {
+    const token = localStorage.getItem("token") || this.token;
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await this.withPortRetry(async (base) =>
+      axios.get(`${base}/messages/can-send/${peerId}`, { headers })
+    );
+    return response.data as any;
+  }
+
   // Get public profile of user (freelancer or client) by ID or slug (public endpoint)
   async getPublicProfile(idOrSlug: string): Promise<any> {
+    const token = localStorage.getItem("token") || this.token;
     const response = await axios.get(`${this.baseUrl}/users/public/profile/${idOrSlug}`, {
-      headers: this.token ? { Authorization: `Bearer ${this.token}` } : {}
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
     });
     return response.data;
   }

@@ -77,11 +77,12 @@ const StatusIndicator: React.FC<StatusIndicatorProps> = ({
       {showLabel && (
         <span className={`text-sm font-medium ${labelClassName}`}>{config.label}</span>
       )}
-      {lastActive && (
-        <span className={`text-xs opacity-70 ${lastActiveClassName}`}>
-          {lastActive}
-        </span>
-      )}
+      {lastActive &&
+        lastActive.trim().toLowerCase() !== config.label.toLowerCase() && (
+          <span className={`text-xs opacity-70 ${lastActiveClassName}`}>
+            {lastActive}
+          </span>
+        )}
     </div>
   );
 };

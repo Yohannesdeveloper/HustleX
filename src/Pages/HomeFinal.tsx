@@ -16,6 +16,9 @@ import { AnimatedCounter } from "../components/ui/AnimatedCounter";
 import { MagneticButton } from "../components/ui/MagneticButton";
 import { HeroSearchBar } from "../components/home/HeroSearchBar";
 import FoldText from "../components/FoldText";
+import { AchievementBadge } from "../components/AchievementBadge";
+import StarRating from "../components/StarRating";
+import apiService from "../services/api";
 
 // Images
 import heroBackground from "../Images/Herobg.png";
@@ -65,6 +68,21 @@ import {
   Rocket,
   Quote,
   Lock,
+  MapPin,
+  X,
+  Calculator,
+  HardHat,
+  Hotel,
+  Utensils,
+  Truck,
+  Factory,
+  Sprout,
+  Wrench,
+  Sparkles,
+  Scissors,
+  HandHeart,
+  Landmark,
+  Dumbbell,
 } from "lucide-react";
 
 // Brand social icons
@@ -83,6 +101,41 @@ const Home = () => {
   const t = useTranslation();
   const { isAuthenticated, user } = useAuth();
   const [isLoaded, setIsLoaded] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [categoryFreelancersCache, setCategoryFreelancersCache] = useState<Record<string, any[]>>({});
+  const [categoryLoading, setCategoryLoading] = useState(false);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+
+  const handleToggleCategory = async (categoryTitle: string) => {
+    if (activeCategory === categoryTitle) {
+      setActiveCategory(null);
+      return;
+    }
+
+    setActiveCategory(categoryTitle);
+    setCategoryError(null);
+
+    if (categoryFreelancersCache[categoryTitle]) {
+      return;
+    }
+
+    try {
+      setCategoryLoading(true);
+      const data = await apiService.getPublicFreelancers(categoryTitle, 12);
+      const list = Array.isArray(data?.freelancers) ? data.freelancers : [];
+      setCategoryFreelancersCache((prev) => ({
+        ...prev,
+        [categoryTitle]: list,
+      }));
+    } catch (err) {
+      console.error(`Error loading ${categoryTitle} freelancers:`, err);
+      setCategoryError("Unable to load freelancers right now. Please try again.");
+    } finally {
+      setCategoryLoading(false);
+    }
+  };
+
+  const activeFreelancers = activeCategory ? categoryFreelancersCache[activeCategory] || [] : [];
   const [openFaqIndices, setOpenFaqIndices] = useState<number[]>([0]);
 
   useEffect(() => {
@@ -167,126 +220,36 @@ const Home = () => {
   ];
 
   const categories = [
-    {
-      icon: Code2,
-      title: t.categories.development,
-      count: "1,200+",
-      accent: "from-cyan-500 to-blue-600",
-    },
-    {
-      icon: PenTool,
-      title: t.categories.design,
-      count: "800+",
-      accent: "from-sky-500 to-indigo-600",
-    },
-    {
-      icon: Megaphone,
-      title: t.categories.marketing,
-      count: "650+",
-      accent: "from-cyan-400 to-teal-600",
-    },
-    {
-      icon: Smartphone,
-      title: t.categories.mobile,
-      count: "450+",
-      accent: "from-emerald-500 to-cyan-600",
-    },
-    {
-      icon: FileText,
-      title: t.categories.writing,
-      count: "1,000+",
-      accent: "from-blue-500 to-cyan-500",
-    },
-    {
-      icon: Languages,
-      title: t.categories.translation,
-      count: "300+",
-      accent: "from-cyan-500 to-sky-600",
-    },
-    {
-      icon: Building2,
-      title: t.categories.business,
-      count: "900+",
-      accent: "from-slate-500 to-cyan-600",
-    },
-    {
-      icon: UserCheck,
-      title: t.categories.consulting,
-      count: "700+",
-      accent: "from-indigo-500 to-cyan-500",
-    },
-    {
-      icon: Globe2,
-      title: "Localization",
-      count: "250+",
-      accent: "from-teal-500 to-cyan-600",
-    },
-    {
-      icon: Layers,
-      title: t.categories.adminSupport,
-      count: "500+",
-      accent: "from-sky-500 to-blue-600",
-    },
-    {
-      icon: Bot,
-      title: t.categories.aiAndData,
-      count: "400+",
-      accent: "from-cyan-400 to-blue-600",
-    },
-    {
-      icon: Video,
-      title: t.categories.videoAndAudio,
-      count: "350+",
-      accent: "from-blue-500 to-indigo-600",
-    },
-    {
-      icon: ShoppingCart,
-      title: t.categories.ecommerce,
-      count: "900+",
-      accent: "from-cyan-500 to-emerald-500",
-    },
-    {
-      icon: Headphones,
-      title: t.categories.customerSupport,
-      count: "600+",
-      accent: "from-teal-500 to-emerald-600",
-    },
-    {
-      icon: HeartPulse,
-      title: t.categories.lifestyleAndHealth,
-      count: "200+",
-      accent: "from-cyan-500 to-sky-500",
-    },
-    {
-      icon: Scale,
-      title: t.categories.financeAndLegal,
-      count: "400+",
-      accent: "from-slate-600 to-blue-700",
-    },
-    {
-      icon: Compass,
-      title: t.categories.engineeringAndArch,
-      count: "300+",
-      accent: "from-sky-600 to-cyan-600",
-    },
-    {
-      icon: Shield,
-      title: t.categories.cybersecurityAndIT,
-      count: "250+",
-      accent: "from-cyan-600 to-slate-700",
-    },
-    {
-      icon: GraduationCap,
-      title: t.categories.educationAndTutoring,
-      count: "450+",
-      accent: "from-indigo-500 to-blue-600",
-    },
-    {
-      icon: Camera,
-      title: t.categories.photographyAndVisuals,
-      count: "350+",
-      accent: "from-cyan-500 to-indigo-500",
-    },
+    { icon: Code2, title: "Technology & Software", count: "Developer, IT Support, DevOps", accent: "from-cyan-500 to-blue-600" },
+    { icon: Bot, title: "Artificial Intelligence & Data Science", count: "AI Engineer, Data Analyst", accent: "from-cyan-400 to-blue-600" },
+    { icon: PenTool, title: "Design & Creative", count: "Graphic Designer, UI/UX Designer", accent: "from-sky-500 to-indigo-600" },
+    { icon: Megaphone, title: "Marketing & Advertising", count: "Digital Marketer, SEO Specialist", accent: "from-cyan-400 to-teal-600" },
+    { icon: TrendingUp, title: "Sales & Business Development", count: "Sales Agent, Account Manager", accent: "from-emerald-500 to-cyan-600" },
+    { icon: Calculator, title: "Accounting & Finance", count: "Accountant, Auditor, Banker", accent: "from-slate-500 to-blue-600" },
+    { icon: Building2, title: "Business & Management", count: "Manager, Business Analyst", accent: "from-slate-500 to-cyan-600" },
+    { icon: Users, title: "Human Resources & Recruitment", count: "HR Officer, Recruiter", accent: "from-indigo-500 to-cyan-500" },
+    { icon: Layers, title: "Administration & Office Support", count: "Receptionist, Secretary", accent: "from-sky-500 to-blue-600" },
+    { icon: Headphones, title: "Customer Service & Support", count: "Call Center Agent, Support Rep", accent: "from-teal-500 to-emerald-600" },
+    { icon: HeartPulse, title: "Healthcare & Medical", count: "Doctor, Nurse, Pharmacist", accent: "from-cyan-500 to-rose-500" },
+    { icon: GraduationCap, title: "Education & Training", count: "Teacher, Tutor, Lecturer", accent: "from-indigo-500 to-blue-600" },
+    { icon: Compass, title: "Engineering", count: "Civil, Mechanical, Electrical", accent: "from-sky-600 to-cyan-600" },
+    { icon: HardHat, title: "Construction & Architecture", count: "Architect, Contractor, Mason", accent: "from-amber-500 to-orange-600" },
+    { icon: Scale, title: "Legal & Compliance", count: "Lawyer, Legal Advisor", accent: "from-slate-600 to-blue-700" },
+    { icon: Video, title: "Media & Entertainment", count: "Photographer, Actor, Video Editor", accent: "from-blue-500 to-indigo-600" },
+    { icon: Languages, title: "Writing & Translation", count: "Copywriter, Translator, Editor", accent: "from-blue-500 to-cyan-500" },
+    { icon: Hotel, title: "Hospitality & Tourism", count: "Hotel Staff, Tour Guide", accent: "from-teal-500 to-cyan-600" },
+    { icon: Utensils, title: "Food & Beverage", count: "Chef, Waiter, Barista", accent: "from-orange-500 to-amber-500" },
+    { icon: Truck, title: "Transportation & Logistics", count: "Driver, Courier, Dispatcher", accent: "from-cyan-600 to-slate-600" },
+    { icon: Factory, title: "Manufacturing & Production", count: "Machine Operator, Factory Worker", accent: "from-slate-500 to-cyan-700" },
+    { icon: Sprout, title: "Agriculture & Livestock", count: "Farmer, Agronomist, Vet", accent: "from-emerald-500 to-green-600" },
+    { icon: ShoppingCart, title: "Retail & E-commerce", count: "Cashier, Store Manager", accent: "from-cyan-500 to-emerald-500" },
+    { icon: Wrench, title: "Skilled Trades & Maintenance", count: "Electrician, Plumber, Mechanic", accent: "from-amber-600 to-cyan-600" },
+    { icon: Sparkles, title: "Domestic & Personal Services", count: "Cleaner, Babysitter, Housekeeper", accent: "from-sky-400 to-indigo-500" },
+    { icon: Scissors, title: "Beauty, Fashion & Wellness", count: "Barber, Makeup Artist, Tailor", accent: "from-pink-500 to-purple-500" },
+    { icon: Shield, title: "Security & Safety", count: "Security Guard, Safety Officer", accent: "from-cyan-600 to-slate-700" },
+    { icon: HandHeart, title: "NGO & Humanitarian Services", count: "Project Officer, Social Worker", accent: "from-teal-500 to-emerald-500" },
+    { icon: Landmark, title: "Government & Public Services", count: "Civil Servant, Policy Officer", accent: "from-blue-600 to-slate-600" },
+    { icon: Dumbbell, title: "Sports & Fitness", count: "Coach, Personal Trainer", accent: "from-emerald-500 to-cyan-500" },
   ];
 
   const popularChips = [
@@ -831,16 +794,19 @@ const Home = () => {
                   <div className="grid gap-4 sm:gap-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                     {categories.map((category, idx) => {
                       const CatIcon = category.icon;
+                      const isActive = activeCategory === category.title;
                       return (
                         <SpotlightCard
                           key={idx}
                           darkMode={darkMode}
-                          onClick={() =>
-                            navigate(
-                              `/job-listings?search=${encodeURIComponent(category.title)}`
-                            )
-                          }
-                          className="p-5 flex flex-col justify-between"
+                          onClick={() => handleToggleCategory(category.title)}
+                          className={`p-5 flex flex-col justify-between ${
+                            isActive
+                              ? darkMode
+                                ? "ring-2 ring-cyan-400/70"
+                                : "ring-2 ring-cyan-500/70"
+                              : ""
+                          }`}
                         >
                           <div>
                             <div
@@ -859,14 +825,170 @@ const Home = () => {
                             </h3>
                           </div>
                           <p
-                            className={`text-xs sm:text-sm font-semibold bg-gradient-to-r ${category.accent} bg-clip-text text-transparent`}
+                            className={`text-xs font-medium bg-gradient-to-r ${category.accent} bg-clip-text text-transparent`}
                           >
-                            {category.count} {t.categories.freelancers}
+                            {category.count}
                           </p>
                         </SpotlightCard>
                       );
                     })}
                   </div>
+
+                  {/* Inline Category Freelancers Panel */}
+                  <AnimatePresence>
+                    {activeCategory && (
+                      <motion.div
+                        key={activeCategory}
+                        initial={{ opacity: 0, y: 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -12 }}
+                        transition={{ duration: 0.25 }}
+                        className={`mt-8 rounded-3xl border p-6 sm:p-8 ${
+                          darkMode
+                            ? "bg-slate-900/70 border-cyan-500/25"
+                            : "bg-white border-cyan-200 shadow-lg shadow-cyan-500/5"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-4 mb-6">
+                          <div>
+                            <h3 className={`text-xl sm:text-2xl font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
+                              {activeCategory} Freelancers
+                            </h3>
+                            <p className={`text-sm mt-0.5 ${darkMode ? "text-slate-400" : "text-slate-600"}`}>
+                              {isAuthenticated
+                                ? "Click View Profile to see full details."
+                                : "Sign in to view full freelancer profiles and start hiring."}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setActiveCategory(null)}
+                            aria-label="Close freelancers list"
+                            className={`p-2 rounded-xl border transition-colors ${
+                              darkMode
+                                ? "border-white/10 text-slate-300 hover:bg-white/10"
+                                : "border-slate-200 text-slate-600 hover:bg-slate-100"
+                            }`}
+                          >
+                            <X className="w-5 h-5" />
+                          </button>
+                        </div>
+
+                        {categoryLoading ? (
+                          <div className="flex items-center justify-center py-12">
+                            <div className="w-10 h-10 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin" />
+                          </div>
+                        ) : categoryError ? (
+                          <p className="text-center py-10 text-sm text-red-400">{categoryError}</p>
+                        ) : activeFreelancers.length === 0 ? (
+                          <p className={`text-center py-10 text-sm ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
+                            No freelancers listed in {activeCategory} yet.
+                          </p>
+                        ) : (
+                          <div className="grid gap-4 sm:gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                            {activeFreelancers.map((freelancer) => {
+                              const profile = freelancer.profile || {};
+                              const fullName =
+                                `${profile.firstName || ""} ${profile.lastName || ""}`.trim() ||
+                                "Freelancer";
+                              const avatarUrl = profile.avatar
+                                ? apiService.getFileUrl(profile.avatar)
+                                : null;
+                              const primarySkill = profile.primarySkill || "Developer";
+                              const location = profile.location || "Ethiopia";
+                              const skills: string[] = Array.isArray(profile.skills)
+                                ? profile.skills
+                                : [];
+                              const profilePath = `/freelancers/${freelancer.slug || freelancer._id}`;
+
+                              // Compute average rating from feedbacks - only count those with numeric ratings
+                              const feedbacks = Array.isArray(profile.feedbacks) ? profile.feedbacks : [];
+                              const ratedFeedbacks = feedbacks.filter((f: any) => typeof f.rating === 'number' && f.rating > 0);
+                              const averageRating = profile.averageRating ||
+                                (ratedFeedbacks.length > 0
+                                  ? ratedFeedbacks.reduce((sum: number, f: any) => sum + f.rating, 0) / ratedFeedbacks.length
+                                  : null);
+
+                              return (
+                                <div
+                                  key={freelancer._id}
+                                  className={`rounded-2xl border p-5 flex flex-col items-center text-center transition-all ${
+                                    darkMode
+                                      ? "bg-slate-950/60 border-white/10"
+                                      : "bg-slate-50/80 border-slate-200"
+                                  }`}
+                                >
+                                  <div className="flex flex-col items-center gap-1.5 mb-3">
+                                    {avatarUrl ? (
+                                      <img
+                                        src={avatarUrl}
+                                        alt={fullName}
+                                        className="w-16 h-16 rounded-2xl object-cover border-2 border-cyan-500/30"
+                                      />
+                                    ) : (
+                                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-500/20 border-2 border-cyan-500/30 flex items-center justify-center text-2xl font-bold text-cyan-400">
+                                        {fullName.charAt(0).toUpperCase()}
+                                      </div>
+                                    )}
+                                    <AchievementBadge
+                                      completedWorks={Number(profile.completedWorks || 0)}
+                                      specialBadge={profile.specialBadge}
+                                      fullName={fullName}
+                                      darkMode={darkMode}
+                                      size="md"
+                                    />
+                                  </div>
+
+                                  <h4 className={`font-bold text-base truncate max-w-full ${darkMode ? "text-white" : "text-slate-900"}`}>
+                                    {fullName}
+                                  </h4>
+                                  <p className={`text-xs font-semibold mt-0.5 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`}>
+                                    {primarySkill}
+                                  </p>
+                                  <div className="mt-1 mb-2">
+                                    <StarRating
+                                      rating={averageRating}
+                                      size={12}
+                                    />
+                                  </div>
+                                  <p className={`text-xs flex items-center gap-1 mt-1 mb-3 ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
+                                    <MapPin className="w-3 h-3" />
+                                    <span className="truncate">{location}</span>
+                                  </p>
+
+                                  {skills.length > 0 && (
+                                    <div className="flex flex-wrap justify-center gap-1 mb-4">
+                                      {skills.slice(0, 3).map((skill) => (
+                                        <span
+                                          key={skill}
+                                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                                            darkMode
+                                              ? "bg-cyan-500/10 text-cyan-300 border-cyan-500/20"
+                                              : "bg-cyan-50 text-cyan-700 border-cyan-200"
+                                          }`}
+                                        >
+                                          {skill}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => navigateWithAuth(profilePath)}
+                                    className="mt-auto w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-md shadow-cyan-500/20 transition-all"
+                                  >
+                                    {!isAuthenticated && <Lock className="w-3.5 h-3.5" />}
+                                    <span>{isAuthenticated ? "View Profile" : "Sign in to View Profile"}</span>
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </section>
 

@@ -294,7 +294,7 @@ router.post(
       user.currentRole = role;
       await user.save();
 
-      const hasCompanyProfile = !!(await Company.findOne({ owner: user._id }));
+      const hasCompanyProfile = !!(await Company.findOne({ userId: user._id }));
       res.json({ user: toAuthUserPayload(user, { hasCompanyProfile }) });
     } catch (error) {
       console.error("Select role error:", error);
@@ -714,7 +714,7 @@ router.get("/profile-draft", auth, async (req, res) => {
 // @desc    Switch current user role
 // @access  Private
 router.post("/switch-role", auth, [
-  body("role").isIn(["freelancer", "client"])
+  body("role").isIn(["freelancer", "client", "admin"])
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -723,10 +723,15 @@ router.post("/switch-role", auth, [
     }
 
     const { role } = req.body;
+    const isAdminUser = Array.isArray(req.user.roles) && req.user.roles.includes("admin");
 
-    // Check if user has this role
+    // Check if user has this role (admins may switch to client/freelancer/admin freely)
     if (!req.user.roles.includes(role)) {
-      return res.status(400).json({ message: "User does not have this role" });
+      if (isAdminUser) {
+        req.user.roles.push(role);
+      } else {
+        return res.status(400).json({ message: "User does not have this role" });
+      }
     }
 
     // Update current role
@@ -898,6 +903,7 @@ router.post("/freelancer-profile", async (req, res) => {
 
     // Skills & expertise
     setArrayIfPresent("skills", profileData.skills);
+    setIfPresent("category", profileData.category);
     setIfPresent("primarySkill", profileData.primarySkill);
     setIfPresent("experienceLevel", profileData.experienceLevel);
 
@@ -1026,6 +1032,7 @@ router.post("/profile/freelancer", auth, [
   body("education").optional({ values: "falsy" }).trim(),
   body("experience").optional({ values: "falsy" }).trim(),
   body("skills").optional().isArray(),
+  body("category").optional({ values: "falsy" }).trim(),
   body("primarySkill").optional({ values: "falsy" }).trim(),
   body("experienceLevel").optional({ values: "falsy" }).trim(),
   body("yearsOfExperience").optional({ values: "falsy" }).trim(),
@@ -1050,7 +1057,7 @@ router.post("/profile/freelancer", auth, [
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { firstName, lastName, email, phone, location, bio, education, experience, skills, primarySkill, experienceLevel, yearsOfExperience, portfolioUrl, certifications, availability, monthlyRate, currency, preferredJobTypes, workLocation, linkedinUrl, githubUrl, websiteUrl, cvUrl, avatar } = req.body;
+    const { firstName, lastName, email, phone, location, bio, education, experience, category, skills, primarySkill, experienceLevel, yearsOfExperience, portfolioUrl, certifications, availability, monthlyRate, currency, preferredJobTypes, workLocation, linkedinUrl, githubUrl, websiteUrl, cvUrl, avatar } = req.body;
 
     const profile = req.user.profile || {};
 
@@ -1085,6 +1092,11 @@ router.post("/profile/freelancer", auth, [
       profile.experience = experience;
     } else {
       delete profile.experience;
+    }
+    if (category) {
+      profile.category = category;
+    } else {
+      delete profile.category;
     }
     profile.skills = Array.isArray(skills) ? skills : (profile.skills || []);
     if (primarySkill) {

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import ReactCountryFlag from "react-country-flag";
 import { COUNTRIES } from "../constants/countries";
 
@@ -207,18 +207,59 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
   disabled = false,
 }) => {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const ref = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [selectedCountry, setSelectedCountry] = useState<CountryCode>(countryCodes[127]); // US
+
+  const filteredCountryCodes = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return countryCodes;
+    const digitsOnly = q.replace(/[^\d]/g, "");
+    const normalizedIso = q === "uk" ? "gb" : q;
+
+    return countryCodes.filter((c) => {
+      const name = c.country.toLowerCase();
+      const iso = getIsoCode(c.country).toLowerCase();
+      const dial = c.code.toLowerCase();
+      const dialDigits = c.code.replace(/[^\d]/g, "");
+
+      return (
+        name.includes(q) ||
+        iso.includes(normalizedIso) ||
+        dial.includes(q) ||
+        (digitsOnly.length > 0 && dialDigits.includes(digitsOnly))
+      );
+    }).sort((a, b) => {
+      const aExact =
+        getIsoCode(a.country).toLowerCase() === normalizedIso ||
+        a.code.replace(/[^\d]/g, "") === digitsOnly;
+      const bExact =
+        getIsoCode(b.country).toLowerCase() === normalizedIso ||
+        b.code.replace(/[^\d]/g, "") === digitsOnly;
+      if (aExact !== bExact) return aExact ? -1 : 1;
+      return a.country.localeCompare(b.country);
+    });
+  }, [query]);
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         setOpen(false);
+        setQuery("");
       }
     };
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
+
+  useEffect(() => {
+    if (open) {
+      setTimeout(() => searchRef.current?.focus(), 0);
+    } else {
+      setQuery("");
+    }
+  }, [open]);
 
   // Auto-detect from value
   const detected = countryCodes.find((c) => value.startsWith(c.code));
@@ -283,37 +324,62 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
 
           {open && (
             <div
-              className={`absolute left-0 mt-2 w-72 max-h-80 overflow-y-auto rounded-xl border shadow-xl z-30 backdrop-blur-xl ${
+              className={`absolute left-0 mt-2 w-72 rounded-xl border shadow-xl z-30 backdrop-blur-xl overflow-hidden ${
                 darkMode
                   ? "bg-gray-900/95 border-cyan-500/20"
                   : "bg-white/95 border-black/10"
               }`}
             >
-              {countryCodes.map((country) => (
-                <button
-                  key={country.code + country.country}
-                  type="button"
-                  onClick={() => handleCountryChange(country)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 transition-all text-left font-body ${
-                    effective.code === country.code
-                      ? darkMode
-                        ? "bg-cyan-500/15 text-cyan-300"
-                        : "bg-cyan-50/80 text-cyan-700"
-                      : darkMode
-                        ? "text-gray-300 hover:bg-white/[0.04]"
-                        : "text-gray-700 hover:bg-gray-50"
+              <div className={`p-2 border-b ${darkMode ? "border-cyan-500/20" : "border-gray-200"}`}>
+                <input
+                  ref={searchRef}
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search country, ET, or 251..."
+                  className={`w-full px-3 py-2 text-sm rounded-lg border outline-none font-body ${
+                    darkMode
+                      ? "bg-white/[0.06] border-cyan-500/25 text-white placeholder-gray-400 focus:border-cyan-400"
+                      : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:border-cyan-500"
                   }`}
-                >
-                  <ReactCountryFlag
-                    countryCode={getIsoCode(country.country)}
-                    svg
-                    style={{ width: '1.25em', height: '1.25em' }}
-                    className="shrink-0"
-                  />
-                  <span className="flex-1 text-sm">{country.country}</span>
-                  <span className="text-sm font-medium">{country.code}</span>
-                </button>
-              ))}
+                />
+              </div>
+              <div className="max-h-64 overflow-y-auto">
+                {filteredCountryCodes.length === 0 ? (
+                  <div className={`px-4 py-3 text-sm text-center ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+                    No matching countries
+                  </div>
+                ) : (
+                  filteredCountryCodes.map((country) => (
+                    <button
+                      key={country.code + country.country}
+                      type="button"
+                      onClick={() => handleCountryChange(country)}
+                      className={`w-full flex items-center gap-3 px-4 py-3 transition-all text-left font-body ${
+                        effective.code === country.code
+                          ? darkMode
+                            ? "bg-cyan-500/15 text-cyan-300"
+                            : "bg-cyan-50/80 text-cyan-700"
+                          : darkMode
+                            ? "text-gray-300 hover:bg-white/[0.04]"
+                            : "text-gray-700 hover:bg-gray-50"
+                      }`}
+                    >
+                      <ReactCountryFlag
+                        countryCode={getIsoCode(country.country)}
+                        svg
+                        style={{ width: '1.25em', height: '1.25em' }}
+                        className="shrink-0"
+                      />
+                      <span className="flex-1 text-sm">{country.country}</span>
+                      <span className={`text-xs ${darkMode ? "text-gray-500" : "text-gray-400"}`}>
+                        {getIsoCode(country.country)}
+                      </span>
+                      <span className="text-sm font-medium">{country.code}</span>
+                    </button>
+                  ))
+                )}
+              </div>
             </div>
           )}
         </div>

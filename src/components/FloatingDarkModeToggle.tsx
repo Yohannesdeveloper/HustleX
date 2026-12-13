@@ -9,6 +9,7 @@ import { MoreVertical, Loader2 } from "lucide-react";
 import { toggleTheme } from "../store/themeSlice";
 import { logout, switchRole, addRole } from "../store/authSlice";
 import { getActiveRole, persistActiveRole } from "../utils/activeRole";
+import { isAdminAccount } from "../utils/admin";
 
 const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ showProfileOption = true }) => {
   const dispatch = useAppDispatch();
@@ -26,6 +27,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
   const userRoles: string[] = user?.roles || (userRole ? [userRole] : []);
   const isFreelancer = userRole === "freelancer";
   const isClient = userRole === "client";
+  const isAdmin = isAdminAccount(user) || user?.role === "admin";
 
   // Determine if the user can switch or add roles
   const hasClientRole = userRoles.includes("client");
@@ -205,6 +207,37 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
                   {isAdding && <span className={`ml-1 text-[10px] font-normal ${darkMode ? "text-gray-400" : "text-gray-500"}`}>Mode</span>}
                 </span>
               </button>
+            )}
+
+            {isAuthenticated && isAdmin && (
+              <>
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    navigate("/dashboard/hiring");
+                  }}
+                  className={`cursor-pointer w-full flex items-center gap-4 px-6 py-4 text-sm font-semibold transition-colors ${darkMode
+                    ? "text-white hover:bg-white/5 border-t border-white/5"
+                    : "text-gray-800 hover:bg-black/5 border-t border-black/5"
+                    }`}
+                >
+                  <FaUserTie className={`w-3.5 h-3.5 flex-shrink-0 ${darkMode ? "text-violet-400" : "text-violet-600"}`} />
+                  HR Dashboard
+                </button>
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    navigate("/dashboard/freelancer");
+                  }}
+                  className={`cursor-pointer w-full flex items-center gap-4 px-6 py-4 text-sm font-semibold transition-colors ${darkMode
+                    ? "text-white hover:bg-white/5 border-t border-white/5"
+                    : "text-gray-800 hover:bg-black/5 border-t border-black/5"
+                    }`}
+                >
+                  <FaBriefcase className={`w-3.5 h-3.5 flex-shrink-0 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
+                  Freelancer Dashboard
+                </button>
+              </>
             )}
 
             {isAuthenticated && showProfileOption && (

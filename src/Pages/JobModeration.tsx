@@ -128,7 +128,7 @@ const JobModeration: React.FC = () => {
                     <span>• Budget: {String(job.budget)}</span>
                   </div>
                   {job.description && (
-                    <p className={`text-sm mt-2 line-clamp-2 ${darkMode ? "text-gray-400" : "text-slate-600"}`}>
+                    <p className={`text-sm mt-2 line-clamp-2 break-words [overflow-wrap:anywhere] ${darkMode ? "text-gray-400" : "text-slate-600"}`}>
                       {job.description.length > 150 ? `${job.description.substring(0, 150)}...` : job.description}
                     </p>
                   )}
@@ -176,9 +176,9 @@ const JobModeration: React.FC = () => {
                   >
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
                       {/* Job Details */}
-                      <div className="md:col-span-2 lg:col-span-3">
+                      <div className="md:col-span-2 lg:col-span-3 min-w-0 overflow-hidden">
                         {label("Description")}
-                        <p className={darkMode ? "text-white/90" : "text-black/80"}>{job.description || "-"}</p>
+                        <p className={`whitespace-pre-line break-words [overflow-wrap:anywhere] ${darkMode ? "text-white/90" : "text-black/80"}`}>{job.description || "-"}</p>
                       </div>
 
                       <div>

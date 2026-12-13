@@ -5,6 +5,8 @@ import { useAppSelector, useAppDispatch } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import { toggleTheme } from "../store/themeSlice";
 import apiService from "../services/api";
+import { AchievementBadge, AchievementBadgesCard } from "../components/AchievementBadge";
+import FreelancerFeedbackList from "../components/FreelancerFeedbackList";
 import {
   Briefcase,
   DollarSign,
@@ -810,9 +812,7 @@ const FreelancerDashboard: React.FC = () => {
         );
       case "profile": {
         const p = user?.profile || {} as any;
-        const avatarUrl = p.avatar
-          ? (p.avatar.startsWith('http') || p.avatar.startsWith('data:') ? p.avatar : apiService.getFileUrl(p.avatar))
-          : null;
+        const avatarUrl = p.avatar ? apiService.getFileUrl(p.avatar) : null;
 
         const ProfileField: React.FC<{ label: string; value?: string | null; multiline?: boolean }> = ({ label, value, multiline }) => {
           if (!value) return null;
@@ -872,13 +872,22 @@ const FreelancerDashboard: React.FC = () => {
                 >
                   {/* Header with avatar and name */}
                   <div className="flex items-center gap-4 mb-6 pb-6 border-b border-gray-200 dark:border-gray-700">
-                    {avatarUrl ? (
-                      <img src={avatarUrl} alt="Profile" className="w-20 h-20 rounded-full object-cover border-2 border-blue-500" />
-                    ) : (
-                      <div className={`w-20 h-20 rounded-full flex items-center justify-center ${darkMode ? 'bg-gray-800' : 'bg-gray-200'}`}>
-                        <User className={`w-10 h-10 ${darkMode ? 'text-gray-500' : 'text-gray-400'}`} />
-                      </div>
-                    )}
+                    <div className="flex flex-col items-center gap-1.5 shrink-0">
+                      {avatarUrl ? (
+                        <img src={avatarUrl} alt="Profile" className="w-20 h-20 rounded-full object-cover border-2 border-blue-500" />
+                      ) : (
+                        <div className={`w-20 h-20 rounded-full flex items-center justify-center ${darkMode ? 'bg-gray-800' : 'bg-gray-200'}`}>
+                          <User className={`w-10 h-10 ${darkMode ? 'text-gray-500' : 'text-gray-400'}`} />
+                        </div>
+                      )}
+                      <AchievementBadge
+                        completedWorks={Number(user?.completedWorks ?? p.completedWorks ?? dashboardData.applications?.filter((a: any) => a.status === "hired").length ?? 0)}
+                        specialBadge={p.specialBadge}
+                        fullName={`${p.firstName || ''} ${p.lastName || ''}`.trim()}
+                        darkMode={darkMode}
+                        size="lg"
+                      />
+                    </div>
                     <div>
                       <h2 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
                         {p.firstName || ''} {p.lastName || ''}
@@ -892,6 +901,25 @@ const FreelancerDashboard: React.FC = () => {
                         </p>
                       )}
                     </div>
+                  </div>
+
+                  {/* Achievement Badges */}
+                  <div className="mb-6">
+                    <AchievementBadgesCard
+                      completedWorks={Number(user?.completedWorks ?? p.completedWorks ?? dashboardData.applications?.filter((a: any) => a.status === "hired").length ?? 0)}
+                      specialBadge={p.specialBadge}
+                      fullName={`${p.firstName || ''} ${p.lastName || ''}`.trim()}
+                      darkMode={darkMode}
+                    />
+                  </div>
+
+                  {/* Client Feedback */}
+                  <div className="mb-6">
+                    <FreelancerFeedbackList
+                      feedbacks={p.feedbacks}
+                      darkMode={darkMode}
+                      emptyMessage="No client feedback yet. Feedback left by clients appears here and on your public profile."
+                    />
                   </div>
 
                   {/* Bio */}

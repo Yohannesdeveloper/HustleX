@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useAppSelector } from "../store/hooks";
+import { useAppSelector, useAuth } from "../store/hooks";
 import {
   X,
   MapPin,
@@ -20,25 +20,48 @@ import {
   Linkedin,
   Github,
   MessageCircle,
+  Send,
+  Lock,
 } from "lucide-react";
 import StatusIndicator from "./StatusIndicator";
+import { AchievementBadge } from "./AchievementBadge";
+import FreelancerFeedbackList from "./FreelancerFeedbackList";
+import apiService from "../services/api";
 import { User } from "../types";
 import { useNavigate } from "react-router-dom";
 
 interface FreelancerProfileModalProps {
-  freelancer: User & { status?: "online" | "offline" | "available" | "busy"; lastActive?: string };
+  freelancer: User & {
+    status?: "online" | "offline" | "available" | "busy";
+    lastActive?: string;
+    engagementStatus?: "engaged" | "invited" | "none";
+    contactUnlocked?: boolean;
+  };
   onClose: () => void;
   onMessage?: () => void;
+  onInvite?: () => void;
 }
 
 const FreelancerProfileModal: React.FC<FreelancerProfileModalProps> = ({
   freelancer,
   onClose,
   onMessage,
+  onInvite,
 }) => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const { user: currentUser } = useAuth();
+  const [feedbacks, setFeedbacks] = useState(freelancer?.profile?.feedbacks || []);
+
+  useEffect(() => {
+    setFeedbacks(freelancer?.profile?.feedbacks || []);
+  }, [freelancer?._id, freelancer?.profile?.feedbacks]);
 
   if (!freelancer) return null;
+
+  const isAdmin = Boolean(
+    (Array.isArray(currentUser?.roles) && currentUser.roles.includes("admin")) ||
+      currentUser?.currentRole === "admin"
+  );
 
   const profile = freelancer.profile || {};
   const fullName = `${profile.firstName || ""} ${profile.lastName || ""}`.trim() || freelancer.email;
@@ -56,6 +79,8 @@ const FreelancerProfileModal: React.FC<FreelancerProfileModalProps> = ({
   const yearsOfExperience = profile.yearsOfExperience || "";
   const certifications = profile.certifications || [];
   const cvUrl = profile.cvUrl || "";
+  const completedWorks = Number(freelancer.completedWorks ?? profile.completedWorks ?? 0);
+  const avatarUrl = profile.avatar ? apiService.getFileUrl(profile.avatar) : null;
 
   return (
     <AnimatePresence>
@@ -100,15 +125,25 @@ const FreelancerProfileModal: React.FC<FreelancerProfileModalProps> = ({
             <div className="max-w-5xl mx-auto px-6 py-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="relative">
-                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-2xl font-bold text-white shadow-lg shadow-cyan-500/20">
-                      {fullName.charAt(0).toUpperCase()}
-                    </div>
-                    {freelancer.status && (
-                      <div className="absolute bottom-0 right-0">
-                        <StatusIndicator status={freelancer.status} size="sm" />
+                  <div className="flex flex-col items-center gap-1.5 shrink-0">
+                    {avatarUrl ? (
+                      <img
+                        src={avatarUrl}
+                        alt={fullName}
+                        className="w-16 h-16 rounded-full object-cover border-2 border-cyan-500/40 shadow-lg shadow-cyan-500/20"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-2xl font-bold text-white shadow-lg shadow-cyan-500/20">
+                        {fullName.charAt(0).toUpperCase()}
                       </div>
                     )}
+                    <AchievementBadge
+                      completedWorks={completedWorks}
+                      specialBadge={profile.specialBadge}
+                      fullName={fullName}
+                      darkMode={darkMode}
+                      size="md"
+                    />
                   </div>
                   <div>
                     <h1 className={`text-2xl font-bold font-display flex items-center gap-2 ${darkMode ? "text-cyan-400" : "text-cyan-700"}`}>
@@ -133,7 +168,7 @@ const FreelancerProfileModal: React.FC<FreelancerProfileModalProps> = ({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  {onMessage && (
+                  {onMessage ? (
                     <motion.button
                       onClick={onMessage}
                       className="px-4 py-2 rounded-xl font-bold font-body bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-400 hover:to-blue-500 transition-all duration-300 shadow-lg shadow-cyan-500/20 flex items-center gap-2"
@@ -143,7 +178,17 @@ const FreelancerProfileModal: React.FC<FreelancerProfileModalProps> = ({
                       <MessageCircle className="w-4 h-4" />
                       Message
                     </motion.button>
-                  )}
+                  ) : onInvite ? (
+                    <motion.button
+                      onClick={onInvite}
+                      className="px-4 py-2 rounded-xl font-bold font-body bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-400 hover:to-blue-500 transition-all duration-300 shadow-lg shadow-cyan-500/20 flex items-center gap-2"
+                      whileHover={{ scale: 1.05, y: -2 }}
+                      whileTap={{ scale: 0.95 }}
+                    >
+                      <Send className="w-4 h-4" />
+                      {freelancer.engagementStatus === "invited" ? "Invite to Another Job" : "Invite to Job"}
+                    </motion.button>
+                  ) : null}
                   <button
                     onClick={onClose}
                     className={`p-2 rounded-xl glass-card transition-all hover:bg-cyan-500/10 ${darkMode ? "text-cyan-400 border-cyan-500/30" : "text-cyan-600 border-cyan-400/50"} border`}
@@ -296,18 +341,72 @@ const FreelancerProfileModal: React.FC<FreelancerProfileModalProps> = ({
                   </div>
                 </div>
 
+                {/* Client Feedback */}
+                <FreelancerFeedbackList
+                  feedbacks={feedbacks}
+                  darkMode={darkMode}
+                  currentUserId={currentUser?._id}
+                  isAdmin={isAdmin}
+                  canAddFeedback={Boolean(
+                    currentUser?._id &&
+                      freelancer?._id &&
+                      String(currentUser._id) !== String(freelancer._id) &&
+                      (freelancer.contactUnlocked ||
+                        freelancer.engagementStatus === "engaged" ||
+                        isAdmin)
+                  )}
+                  onAddFeedback={async (comment, rating, jobTitle) => {
+                    if (!freelancer?._id) return;
+                    const res = await apiService.addProfileFeedback(
+                      freelancer._id,
+                      comment,
+                      rating,
+                      jobTitle
+                    );
+                    setFeedbacks(res.feedbacks || []);
+                  }}
+                  onEditFeedback={async (fb, comment, rating) => {
+                    if (!fb._id || !freelancer?._id) return;
+                    const res = await apiService.updateProfileFeedback(
+                      freelancer._id,
+                      fb._id,
+                      comment,
+                      rating
+                    );
+                    setFeedbacks(res.feedbacks || []);
+                  }}
+                  onDeleteFeedback={async (fb) => {
+                    if (!fb._id || !freelancer?._id) return;
+                    const res = await apiService.deleteProfileFeedback(
+                      freelancer._id,
+                      fb._id
+                    );
+                    setFeedbacks(res.feedbacks || []);
+                  }}
+                />
+
                 {/* Contact & Social Links */}
                 <div className={`rounded-2xl p-6 glass-card ${
                   darkMode ? "bg-black/40 border-cyan-500/20" : "bg-white/70 border-cyan-400/20"
                 }`}>
                   <h3 className={`text-xl font-bold font-display mb-3 ${darkMode ? "text-cyan-400" : "text-cyan-700"}`}>Contact & Links</h3>
+                  {freelancer.contactUnlocked === false && freelancer.engagementStatus !== "engaged" ? (
+                    <div className={`flex items-start gap-2.5 text-sm font-body ${darkMode ? "text-gray-300" : "text-gray-600"}`}>
+                      <Lock className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                      <span>
+                        Direct contact details, CV download, and messaging unlock once this freelancer accepts your job invitation or applies to your open job.
+                      </span>
+                    </div>
+                  ) : (
                   <div className="space-y-3">
+                    {freelancer.email && (
                     <div className="flex items-center gap-2">
                       <Mail className={`w-4 h-4 ${darkMode ? "text-cyan-400" : "text-cyan-700"}`} />
                       <span className={`font-body ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
                         {freelancer.email}
                       </span>
                     </div>
+                    )}
                     {profile.phone && (
                       <div className="flex items-center gap-2">
                         <Phone className={`w-4 h-4 ${darkMode ? "text-cyan-400" : "text-cyan-700"}`} />
@@ -350,6 +449,7 @@ const FreelancerProfileModal: React.FC<FreelancerProfileModalProps> = ({
                       </a>
                     )}
                   </div>
+                  )}
                 </div>
 
                 {/* CV Download */}

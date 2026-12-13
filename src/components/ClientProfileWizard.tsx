@@ -14,6 +14,7 @@ import {
   mapCompanySizeToDisplay,
   normalizeWebsiteUrl,
 } from '../utils/companyProfile';
+import { EditableField } from './ui/EditableField';
 
 interface ClientProfileData {
   companyName: string;
@@ -59,7 +60,7 @@ const getFieldClass = (darkMode: boolean, hasError: boolean) => {
     ? 'bg-white/[0.04] border-cyan-500/30 text-white placeholder-gray-500 focus:border-cyan-400 focus:bg-white/[0.08]'
     : 'bg-white/80 border-cyan-200/60 text-gray-900 placeholder-gray-500 focus:border-cyan-400 focus:bg-white';
   const error = 'border-red-500';
-  return `w-full px-4 py-3 rounded-xl border backdrop-blur-xl font-body transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500/20 ${hasError ? error : theme}`;
+  return `w-full pl-4 pr-12 py-4 min-h-[56px] text-base leading-relaxed rounded-xl border backdrop-blur-xl font-body transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500/20 ${hasError ? error : theme}`;
 };
 
 const styleId = 'client-profile-wizard-styles';
@@ -351,16 +352,18 @@ const CompanyInfoStep: React.FC<StepProps> = ({ data, updateData, onNext }) => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="md:col-span-2">
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Company Name *</label>
-          <input type="text" value={data.companyName}
-            onChange={(e) => updateData('companyName', e.target.value)}
-            className={getFieldClass(darkMode, false)}
-            placeholder="Enter your company name" />
+          <EditableField darkMode={darkMode} label="Edit company name">
+            <input type="text" value={data.companyName}
+              onChange={(e) => updateData('companyName', e.target.value)}
+              className={getFieldClass(darkMode, false)}
+              placeholder="Enter your company name" />
+          </EditableField>
         </div>
         <div>
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Industry *</label>
           <select value={data.industry}
             onChange={(e) => updateData('industry', e.target.value)}
-            className={`w-full px-4 py-3 rounded-xl border backdrop-blur-xl font-body transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500/20 ${
+            className={`w-full px-4 py-4 min-h-[56px] text-base rounded-xl border backdrop-blur-xl font-body transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500/20 ${
               darkMode
                 ? 'bg-white/[0.04] border-cyan-500/30 text-white focus:bg-white/[0.08]'
                 : 'bg-white/80 border-cyan-200/60 text-gray-900 focus:bg-white'
@@ -375,7 +378,7 @@ const CompanyInfoStep: React.FC<StepProps> = ({ data, updateData, onNext }) => {
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Company Size *</label>
           <select value={data.companySize}
             onChange={(e) => updateData('companySize', e.target.value)}
-            className={`w-full px-4 py-3 rounded-xl border backdrop-blur-xl font-body transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500/20 ${
+            className={`w-full px-4 py-4 min-h-[56px] text-base rounded-xl border backdrop-blur-xl font-body transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500/20 ${
               darkMode
                 ? 'bg-white/[0.04] border-cyan-500/30 text-white focus:bg-white/[0.08]'
                 : 'bg-white/80 border-cyan-200/60 text-gray-900 focus:bg-white'
@@ -388,10 +391,12 @@ const CompanyInfoStep: React.FC<StepProps> = ({ data, updateData, onNext }) => {
         </div>
         <div>
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Website</label>
-          <input type="url" value={data.website}
-            onChange={(e) => updateData('website', e.target.value)}
-            className={getFieldClass(darkMode, false)}
-            placeholder="https://yourcompany.com" />
+          <EditableField darkMode={darkMode} label="Edit website">
+            <input type="url" value={data.website}
+              onChange={(e) => updateData('website', e.target.value)}
+              className={getFieldClass(darkMode, false)}
+              placeholder="https://yourcompany.com" />
+          </EditableField>
         </div>
         <div className="md:col-span-2">
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Location *</label>
@@ -405,11 +410,13 @@ const CompanyInfoStep: React.FC<StepProps> = ({ data, updateData, onNext }) => {
         </div>
         <div className="md:col-span-2">
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Company Description *</label>
-          <textarea value={data.companyDescription}
-            onChange={(e) => updateData('companyDescription', e.target.value)}
-            rows={4}
-            className={getFieldClass(darkMode, false)}
-            placeholder="Describe your company, what you do, and what you're looking for in freelancers..." />
+          <EditableField darkMode={darkMode} multiline label="Edit company description">
+            <textarea value={data.companyDescription}
+              onChange={(e) => updateData('companyDescription', e.target.value)}
+              rows={6}
+              className={`${getFieldClass(darkMode, false)} min-h-[170px] resize-y`}
+              placeholder="Describe your company, what you do, and what you're looking for in freelancers..." />
+          </EditableField>
         </div>
       </div>
 
@@ -445,17 +452,21 @@ const ContactDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext, onP
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="md:col-span-2">
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Contact Person *</label>
-          <input type="text" value={data.contactPerson}
-            onChange={(e) => updateData('contactPerson', e.target.value)}
-            className={getFieldClass(darkMode, false)}
-            placeholder="Full name of the contact person" />
+          <EditableField darkMode={darkMode} label="Edit contact person">
+            <input type="text" value={data.contactPerson}
+              onChange={(e) => updateData('contactPerson', e.target.value)}
+              className={getFieldClass(darkMode, false)}
+              placeholder="Full name of the contact person" />
+          </EditableField>
         </div>
         <div>
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Contact Email *</label>
-          <input type="email" value={data.contactEmail}
-            onChange={(e) => updateData('contactEmail', e.target.value)}
-            className={getFieldClass(darkMode, false)}
-            placeholder="contact@yourcompany.com" />
+          <EditableField darkMode={darkMode} label="Edit contact email">
+            <input type="email" value={data.contactEmail}
+              onChange={(e) => updateData('contactEmail', e.target.value)}
+              className={getFieldClass(darkMode, false)}
+              placeholder="contact@yourcompany.com" />
+          </EditableField>
         </div>
         <div>
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Contact Phone *</label>
@@ -464,33 +475,41 @@ const ContactDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext, onP
         </div>
         <div>
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Founded Year</label>
-          <input type="number" value={data.foundedYear}
-            onChange={(e) => updateData('foundedYear', e.target.value)}
-            min="1800" max={new Date().getFullYear()}
-            className={getFieldClass(darkMode, false)}
-            placeholder="2020" />
+          <EditableField darkMode={darkMode} label="Edit founded year">
+            <input type="number" value={data.foundedYear}
+              onChange={(e) => updateData('foundedYear', e.target.value)}
+              min="1800" max={new Date().getFullYear()}
+              className={getFieldClass(darkMode, false)}
+              placeholder="2020" />
+          </EditableField>
         </div>
         <div>
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Tax ID</label>
-          <input type="text" value={data.taxId}
-            onChange={(e) => updateData('taxId', e.target.value)}
-            className={getFieldClass(darkMode, false)}
-            placeholder="Tax identification number" />
+          <EditableField darkMode={darkMode} label="Edit tax ID">
+            <input type="text" value={data.taxId}
+              onChange={(e) => updateData('taxId', e.target.value)}
+              className={getFieldClass(darkMode, false)}
+              placeholder="Tax identification number" />
+          </EditableField>
         </div>
         <div>
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Business Registration No</label>
-          <input type="text" value={data.businessRegistrationNo}
-            onChange={(e) => updateData('businessRegistrationNo', e.target.value)}
-            className={getFieldClass(darkMode, false)}
-            placeholder="Business registration number" />
+          <EditableField darkMode={darkMode} label="Edit business registration number">
+            <input type="text" value={data.businessRegistrationNo}
+              onChange={(e) => updateData('businessRegistrationNo', e.target.value)}
+              className={getFieldClass(darkMode, false)}
+              placeholder="Business registration number" />
+          </EditableField>
         </div>
         <div className="md:col-span-2">
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Company Mission</label>
-          <textarea value={data.mission}
-            onChange={(e) => updateData('mission', e.target.value)}
-            rows={3}
-            className={getFieldClass(darkMode, false)}
-            placeholder="What is your company's mission or vision?" />
+          <EditableField darkMode={darkMode} multiline label="Edit company mission">
+            <textarea value={data.mission}
+              onChange={(e) => updateData('mission', e.target.value)}
+              rows={5}
+              className={`${getFieldClass(darkMode, false)} min-h-[150px] resize-y`}
+              placeholder="What is your company's mission or vision?" />
+          </EditableField>
         </div>
         <div className="md:col-span-2">
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Business License</label>

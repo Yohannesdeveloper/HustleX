@@ -1,12 +1,23 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const { body, validationResult } = require("express-validator");
 const Job = require("../models/Job");
+const Application = require("../models/Application");
+const JobInvite = require("../models/JobInvite");
 const { auth, adminAuth } = require("../middleware/auth");
 const { checkSubscriptionForJobPosting, getUserJobPostingStatus } = require("../middleware/subscription");
 const { cacheMiddleware, invalidatePattern, setCache, getCache } = require("../middleware/cache");
 const User = require("../models/User");
 const { sendMail, sendMailAsync, buildFormalEmail } = require("../services/mail");
 const postJobToTelegram = require("../postToTelegram");
+const {
+  INVITES_PER_VACANCY,
+  validateJobDeadline,
+  isJobExpired,
+  isJobOpenForRecruiting,
+  getOpenClientJobs,
+  isAdminUser,
+} = require("../lib/clientAccess");
 const {
   generateEmbedding,
   buildJobEmbeddingInput,
@@ -64,14 +75,33 @@ router.get("/", cacheMiddleware(300), async (req, res) => {
     let sort = { createdAt: -1 };
     if (req.query.sortBy === "budget") sort = { budget: 1 };
 
-    const jobs = await Job.find(filter)
+    const rawJobs = await Job.find(filter)
       .select("-embedding -embeddingVersion")
       .populate("postedBy", "email profile")
       .sort(sort)
       .skip(skip)
       .limit(limit);
 
-    const total = await Job.countDocuments(filter);
+    const now = new Date();
+    const expiredIds = [];
+    const jobs = rawJobs.filter((job) => {
+      if (isJobExpired(job, now)) {
+        expiredIds.push(job._id);
+        return false;
+      }
+      return true;
+    });
+
+    if (expiredIds.length > 0) {
+      Job.updateMany(
+        { _id: { $in: expiredIds } },
+        { $set: { isActive: false, status: "expired" } }
+      )
+        .then(() => invalidatePattern("cache:/api/jobs*"))
+        .catch(() => {});
+    }
+
+    const total = Math.max(0, (await Job.countDocuments(filter)) - expiredIds.length);
 
     res.json({
       jobs,
@@ -84,6 +114,328 @@ router.get("/", cacheMiddleware(300), async (req, res) => {
   } catch (error) {
     console.error("Get jobs error:", error);
     res.status(500).json({ message: "Server error" });
+  }
+});
+
+// ================================
+// @route   GET /api/jobs/open-for-invite
+// @desc    Get client's open, approved, unexpired jobs with invite quota metadata
+// @access  Private
+// ================================
+router.get("/open-for-invite", auth, async (req, res) => {
+  try {
+    const openJobs = await getOpenClientJobs(req.user._id);
+    const jobIds = openJobs.map((j) => j._id);
+
+    const [inviteCounts, hiredCounts] = jobIds.length
+      ? await Promise.all([
+          JobInvite.aggregate([
+            { $match: { job: { $in: jobIds } } },
+            { $group: { _id: "$job", count: { $sum: 1 } } },
+          ]),
+          Application.aggregate([
+            { $match: { job: { $in: jobIds }, status: "hired" } },
+            { $group: { _id: "$job", count: { $sum: 1 } } },
+          ]),
+        ])
+      : [[], []];
+
+    const inviteMap = new Map(inviteCounts.map((r) => [String(r._id), r.count]));
+    const hiredMap = new Map(hiredCounts.map((r) => [String(r._id), r.count]));
+
+    const jobsWithQuota = openJobs.map((job) => {
+      const vacancies = Math.max(1, Number(job.vacancies) || 1);
+      const inviteLimit = vacancies * INVITES_PER_VACANCY;
+      const invitesSent = inviteMap.get(String(job._id)) || 0;
+      const hiredCount = hiredMap.get(String(job._id)) || 0;
+      return {
+        _id: job._id,
+        title: job.title,
+        category: job.category,
+        budget: job.budget,
+        deadline: job.deadline,
+        vacancies,
+        hiredCount,
+        invitesSent,
+        inviteLimit,
+        remainingInvites: Math.max(0, inviteLimit - invitesSent),
+      };
+    });
+
+    res.json({ jobs: jobsWithQuota, invitesPerVacancy: INVITES_PER_VACANCY });
+  } catch (error) {
+    console.error("Open jobs for invite error:", error);
+    res.status(500).json({ message: "Failed to load open jobs" });
+  }
+});
+
+// ================================
+// @route   GET /api/jobs/invitations/mine
+// @desc    Get incoming job invitations for the logged-in freelancer
+// @access  Private
+// ================================
+router.get("/invitations/mine", auth, async (req, res) => {
+  try {
+    const invites = await JobInvite.find({ freelancer: req.user._id })
+      .populate(
+        "job",
+        "title budget category jobType workLocation deadline vacancies isActive approved status company slug createdAt"
+      )
+      .populate("client", "email profile.firstName profile.lastName profile.avatar")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const now = new Date();
+    const enriched = invites.map((inv) => {
+      const job = inv.job;
+      const isJobStillOpen = Boolean(job && isJobOpenForRecruiting(job, now));
+      return {
+        ...inv,
+        isJobStillOpen,
+      };
+    });
+
+    res.json({ invitations: enriched });
+  } catch (error) {
+    console.error("Get my invitations error:", error);
+    res.status(500).json({ message: "Failed to fetch invitations" });
+  }
+});
+
+// ================================
+// @route   PUT /api/jobs/invitations/:inviteId/respond
+// @desc    Freelancer accepts (creates Application & unlocks chat) or declines an invite
+// @access  Private
+// ================================
+router.put("/invitations/:inviteId/respond", auth, async (req, res) => {
+  try {
+    const { inviteId } = req.params;
+    const { action, coverLetter } = req.body || {};
+
+    if (!mongoose.Types.ObjectId.isValid(inviteId)) {
+      return res.status(400).json({ message: "Invalid invitation ID" });
+    }
+    if (!["accept", "decline"].includes(action)) {
+      return res.status(400).json({ message: "Action must be 'accept' or 'decline'" });
+    }
+
+    const invite = await JobInvite.findById(inviteId);
+    if (!invite) {
+      return res.status(404).json({ message: "Invitation not found" });
+    }
+    if (String(invite.freelancer) !== String(req.user._id)) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+    if (invite.status !== "pending") {
+      return res.status(400).json({ message: `Invitation already ${invite.status}` });
+    }
+
+    if (action === "decline") {
+      invite.status = "declined";
+      invite.respondedAt = new Date();
+      await invite.save();
+      return res.json({ message: "Invitation declined", invite });
+    }
+
+    const job = await Job.findById(invite.job);
+    if (!job || !isJobOpenForRecruiting(job)) {
+      return res.status(400).json({
+        message: "This job is already filled, closed, or past its deadline.",
+      });
+    }
+
+    let application = await Application.findOne({
+      job: job._id,
+      applicant: req.user._id,
+    });
+
+    if (application) {
+      if (application.status === "rejected") {
+        application.status = "pending";
+        application.notes = "Accepted client invitation";
+        if (coverLetter) application.coverLetter = coverLetter;
+        application.appliedAt = new Date();
+        await application.save();
+      }
+    } else {
+      application = new Application({
+        job: job._id,
+        jobTitle: job.title,
+        applicant: req.user._id,
+        applicantEmail: req.user.email || "invited@hustlex.local",
+        coverLetter:
+          (coverLetter && String(coverLetter).trim()) ||
+          "Accepted client invitation to apply for this position.",
+        cvUrl: req.user.profile?.cvUrl,
+        portfolioUrl: req.user.profile?.portfolioUrl,
+        notes: "Accepted client invitation",
+      });
+      await application.save();
+      await Job.findByIdAndUpdate(job._id, { $inc: { applicationCount: 1 } });
+    }
+
+    invite.status = "accepted";
+    invite.respondedAt = new Date();
+    await invite.save();
+
+    const clientUser = await User.findById(invite.client).select("email profile").lean();
+    if (clientUser?.email) {
+      const freelancerName =
+        [req.user.profile?.firstName, req.user.profile?.lastName].filter(Boolean).join(" ").trim() ||
+        req.user.email ||
+        "A freelancer";
+      const clientName =
+        [clientUser.profile?.firstName, clientUser.profile?.lastName].filter(Boolean).join(" ").trim() ||
+        "Client";
+      const payload = buildFormalEmail({
+        subtitle: "Invitation Accepted",
+        title: `${freelancerName} Accepted Your Job Invitation`,
+        greeting: `Dear ${clientName},`,
+        paragraphs: [
+          `${freelancerName} has accepted your invitation for "${job.title}" and submitted an application.`,
+          "Direct messaging and full contact details are now unlocked for this candidate in your dashboard and chat.",
+        ],
+        details: [
+          { label: "Job Title", value: job.title },
+          { label: "Freelancer", value: freelancerName },
+        ],
+        signature: "The HustleX Team",
+        recipientEmail: clientUser.email,
+      });
+      sendMailAsync({
+        to: clientUser.email,
+        subject: `HustleX — ${freelancerName} accepted your invite for ${job.title}`,
+        ...payload,
+      });
+    }
+
+    res.json({
+      message: "Invitation accepted! Direct messaging with the client is now unlocked.",
+      invite,
+      application,
+      clientId: invite.client,
+      jobId: job._id,
+    });
+  } catch (error) {
+    console.error("Respond to invitation error:", error);
+    res.status(500).json({ message: "Failed to respond to invitation" });
+  }
+});
+
+// ================================
+// @route   POST /api/jobs/:jobId/invite
+// @desc    Invite a freelancer to apply to one of the client's open approved jobs
+// @access  Private
+// ================================
+router.post("/:jobId/invite", auth, async (req, res) => {
+  try {
+    const { jobId } = req.params;
+    const { freelancerId, note } = req.body || {};
+
+    if (!mongoose.Types.ObjectId.isValid(jobId) || !mongoose.Types.ObjectId.isValid(String(freelancerId))) {
+      return res.status(400).json({ message: "Valid jobId and freelancerId are required" });
+    }
+    if (String(freelancerId) === String(req.user._id)) {
+      return res.status(400).json({ message: "You cannot invite yourself" });
+    }
+
+    const [job, freelancer] = await Promise.all([
+      Job.findById(jobId),
+      User.findById(freelancerId).select("email profile roles isActive"),
+    ]);
+
+    if (!job) {
+      return res.status(404).json({ message: "Job not found" });
+    }
+    if (String(job.postedBy) !== String(req.user._id) && !isAdminUser(req.user)) {
+      return res.status(403).json({ message: "You can only invite freelancers to your own jobs" });
+    }
+    if (!isJobOpenForRecruiting(job)) {
+      return res.status(400).json({
+        message: "Only open, approved, unexpired jobs can send freelancer invitations.",
+      });
+    }
+
+    if (!freelancer || freelancer.isActive === false || !freelancer.roles?.includes("freelancer")) {
+      return res.status(404).json({ message: "Freelancer not found" });
+    }
+
+    const [existingApp, existingInvite, inviteCount] = await Promise.all([
+      Application.exists({ job: job._id, applicant: freelancer._id, status: { $ne: "rejected" } }),
+      JobInvite.findOne({ job: job._id, freelancer: freelancer._id }).lean(),
+      JobInvite.countDocuments({ job: job._id }),
+    ]);
+
+    if (existingApp) {
+      return res.status(400).json({
+        message: "This freelancer has already applied to this job. You can message them directly.",
+      });
+    }
+    if (existingInvite) {
+      return res.status(400).json({
+        message: `You have already invited this freelancer to "${job.title}" (${existingInvite.status}).`,
+      });
+    }
+
+    const vacancies = Math.max(1, Number(job.vacancies) || 1);
+    const inviteLimit = vacancies * INVITES_PER_VACANCY;
+    if (inviteCount >= inviteLimit) {
+      return res.status(403).json({
+        message: `Invite limit reached (${inviteLimit} invites max for ${vacancies} ${vacancies === 1 ? "vacancy" : "vacancies"}).`,
+        code: "INVITE_LIMIT_REACHED",
+        inviteLimit,
+      });
+    }
+
+    const cleanNote = note ? String(note).trim().slice(0, 1000) : undefined;
+    const invite = await JobInvite.create({
+      job: job._id,
+      client: req.user._id,
+      freelancer: freelancer._id,
+      note: cleanNote,
+      status: "pending",
+    });
+
+    if (freelancer.email) {
+      const freelancerName =
+        [freelancer.profile?.firstName, freelancer.profile?.lastName].filter(Boolean).join(" ").trim() ||
+        "Freelancer";
+      const clientName =
+        [req.user.profile?.firstName, req.user.profile?.lastName].filter(Boolean).join(" ").trim() ||
+        req.user.email ||
+        "A client";
+      const emailPayload = buildFormalEmail({
+        subtitle: "New Job Invitation",
+        title: `You Were Invited to Apply: ${job.title}`,
+        greeting: `Dear ${freelancerName},`,
+        paragraphs: [
+          `${clientName} invited you to apply for "${job.title}" on HustleX.`,
+          ...(cleanNote ? [`Message from client: "${cleanNote}"`] : []),
+          "Open your My Applications page on HustleX to accept and start chatting, or decline this invitation.",
+        ],
+        details: [
+          { label: "Job Title", value: job.title },
+          { label: "Budget", value: job.budget || "Negotiable" },
+          { label: "Deadline", value: job.deadline || "See listing" },
+        ],
+        signature: "The HustleX Team",
+        recipientEmail: freelancer.email,
+      });
+      sendMailAsync({
+        to: freelancer.email,
+        subject: `HustleX — Job Invitation: ${job.title}`,
+        ...emailPayload,
+      });
+    }
+
+    res.status(201).json({
+      message: "Invitation sent successfully",
+      invite,
+      remainingInvites: Math.max(0, inviteLimit - (inviteCount + 1)),
+    });
+  } catch (error) {
+    console.error("Send job invite error:", error);
+    res.status(500).json({ message: "Failed to send job invitation" });
   }
 });
 
@@ -154,12 +506,18 @@ router.post(
     // Budget may be empty when compensation type is e.g. "Negotiable" – fall back in the handler
     body("budget").optional({ values: "falsy" }).trim(),
     body("category").notEmpty().withMessage("Category is required"),
+    body("deadline").notEmpty().withMessage("Job deadline is required"),
   ],
   async (req, res) => {
     try {
       const errors = validationResult(req);
       if (!errors.isEmpty())
         return res.status(400).json({ errors: errors.array() });
+
+      const deadlineCheck = validateJobDeadline(req.body.deadline);
+      if (!deadlineCheck.valid) {
+        return res.status(400).json({ message: deadlineCheck.message });
+      }
 
       // Normalize array fields that middleware (xss-clean, etc.) may mangle
       const normalizeArray = (val) => {
@@ -364,9 +722,13 @@ router.put("/:id/approve", adminAuth, async (req, res) => {
     let telegramResult;
     console.log("📤 Sending job to Telegram...");
     try {
-      await postJobToTelegram(job);
-      telegramResult = { ok: true };
-      console.log("✅ Telegram post succeeded for job", job._id);
+      const result = await postJobToTelegram(job);
+      telegramResult = result || { ok: true };
+      if (telegramResult.ok) {
+        console.log("✅ Telegram post succeeded for job", job._id);
+      } else {
+        console.warn("⚠️  Telegram post skipped for job", job._id, ":", telegramResult.error);
+      }
     } catch (err) {
       const detail = err?.response?.data || err?.message || err;
       console.error("❌ Telegram post failed for job", job._id, ":", detail);
@@ -443,6 +805,21 @@ router.put("/:id", auth, async (req, res) => {
 
     if (job.postedBy.toString() !== req.user._id.toString())
       return res.status(403).json({ message: "Access denied" });
+
+    if (req.body.deadline !== undefined) {
+      const deadlineCheck = validateJobDeadline(req.body.deadline);
+      if (!deadlineCheck.valid) {
+        return res.status(400).json({ message: deadlineCheck.message });
+      }
+    }
+
+    if (job.status === "filled" || job.status === "expired") {
+      if (req.body.isActive === true || (req.body.status && req.body.status !== job.status)) {
+        return res.status(400).json({
+          message: `Cannot reopen a ${job.status} job. Please post a new job instead.`,
+        });
+      }
+    }
 
     const updatePayload = { ...req.body };
     const translatableChanged =

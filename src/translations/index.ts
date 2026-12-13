@@ -1105,7 +1105,7 @@ const translations: Record<Language, Translations> = {
       vacanciesOptional: "Vacancies (optional)",
       numberOfVacancies: "Number of Vacancies",
       skillsAndExpertise: "Skills and Expertise",
-      maxLeft: "Max 6",
+      maxLeft: "Max 9",
       maximumSkillsReached: "Maximum skills reached",
       typeToSearchSkills: "Type to search skills...",
       noSkillsMatching: "No skills matching",

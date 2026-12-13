@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import apiService from "../services/api";
 import { motion, AnimatePresence } from "framer-motion";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
 import {
     Briefcase,
@@ -18,6 +18,8 @@ import {
     ExternalLink,
     Sparkles,
     FileText,
+    Mail,
+    MessageCircle,
 } from "lucide-react";
 
 interface Application {
@@ -245,8 +247,18 @@ const ApplicationCard = ({
 
 const FreelancerApplicationsManagement: React.FC = () => {
     const darkMode = useAppSelector((s) => s.theme.darkMode);
-    const [applications, setApplications] = useState<Application[]>([]);
-    const [loading, setLoading] = useState(true);
+    const navigate = useNavigate();
+    const [applications, setApplications] = useState<Application[]>(
+        () => (apiService.peekMyApplications() as Application[] | null) || []
+    );
+    const [invitations, setInvitations] = useState<any[]>(
+        () => apiService.peekMyJobInvitations() || []
+    );
+    const [respondingInviteId, setRespondingInviteId] = useState<string | null>(null);
+    const [inviteBanner, setInviteBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+    const [loading, setLoading] = useState(
+        () => apiService.peekMyApplications() === null
+    );
     const [searchTerm, setSearchTerm] = useState("");
     const [activeFilter, setActiveFilter] = useState<"all" | "pending" | "in_review" | "hired" | "rejected">("all");
     const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -261,20 +273,46 @@ const FreelancerApplicationsManagement: React.FC = () => {
         }
     }, [location.state]);
 
-    useEffect(() => {
-        const fetchApps = async () => {
-            try {
-                setLoading(true);
-                const apps = await apiService.getMyApplications();
-                setApplications(apps);
-            } catch (err) {
-                console.error("Failed to fetch applications:", err);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchApps();
+    const loadData = useCallback(async () => {
+        const hasCached = apiService.peekMyApplications() !== null;
+        try {
+            if (!hasCached) setLoading(true);
+            const [apps, invites] = await Promise.all([
+                apiService.getMyApplications(hasCached),
+                apiService.getMyJobInvitations(hasCached).catch(() => []),
+            ]);
+            setApplications(apps);
+            setInvitations(Array.isArray(invites) ? invites : []);
+        } catch (err) {
+            console.error("Failed to fetch applications:", err);
+        } finally {
+            setLoading(false);
+        }
     }, []);
+
+    useEffect(() => {
+        loadData();
+    }, [loadData]);
+
+    const handleRespondInvite = async (inviteId: string, action: "accept" | "decline") => {
+        setRespondingInviteId(inviteId);
+        setInviteBanner(null);
+        try {
+            const res = await apiService.respondToJobInvite(inviteId, action);
+            setInviteBanner({
+                type: "success",
+                text: res?.message || (action === "accept" ? "Invitation accepted!" : "Invitation declined."),
+            });
+            await loadData();
+        } catch (err: any) {
+            setInviteBanner({
+                type: "error",
+                text: err?.response?.data?.message || "Failed to respond to invitation.",
+            });
+        } finally {
+            setRespondingInviteId(null);
+        }
+    };
 
     const filteredApps = useMemo(() => {
         return applications.filter((app) => {
@@ -403,6 +441,159 @@ const FreelancerApplicationsManagement: React.FC = () => {
                         Track and manage your sent job applications in one place.
                     </p>
                 </motion.div>
+
+                {/* Incoming Job Invitations */}
+                {invitations.length > 0 && (
+                    <motion.div
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className={`rounded-2xl p-5 mb-6 border glass-card ${
+                            darkMode
+                                ? "bg-black/50 border-cyan-500/25"
+                                : "bg-white/90 border-cyan-200 shadow-sm"
+                        }`}
+                    >
+                        <div className="flex items-center justify-between gap-3 mb-4">
+                            <div className="flex items-center gap-2.5">
+                                <Mail className="w-5 h-5 text-cyan-400" />
+                                <h2 className="text-lg font-bold font-display">
+                                    Job Invitations
+                                </h2>
+                                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                                    {invitations.filter((i) => i.status === "pending" && i.isJobStillOpen).length} pending
+                                </span>
+                            </div>
+                        </div>
+
+                        {inviteBanner && (
+                            <div
+                                className={`mb-4 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+                                    inviteBanner.type === "success"
+                                        ? darkMode
+                                            ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                                            : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                        : darkMode
+                                            ? "bg-red-500/10 border-red-500/30 text-red-300"
+                                            : "bg-red-50 border-red-200 text-red-700"
+                                }`}
+                            >
+                                {inviteBanner.text}
+                            </div>
+                        )}
+
+                        <div className="space-y-3">
+                            {invitations.map((inv) => {
+                                const jobObj = inv.job && typeof inv.job === "object" ? inv.job : null;
+                                const clientObj = inv.client && typeof inv.client === "object" ? inv.client : null;
+                                const clientName =
+                                    `${clientObj?.profile?.firstName || ""} ${clientObj?.profile?.lastName || ""}`.trim() ||
+                                    clientObj?.email ||
+                                    "Client";
+                                const isPending = inv.status === "pending";
+                                const canAct = isPending && inv.isJobStillOpen;
+
+                                return (
+                                    <div
+                                        key={inv._id}
+                                        className={`rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                                            darkMode
+                                                ? "bg-white/[0.03] border-white/10"
+                                                : "bg-slate-50 border-slate-200"
+                                        }`}
+                                    >
+                                        <div className="space-y-1 min-w-0">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <h3 className={`text-base font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
+                                                    {jobObj?.title || "Job Opportunity"}
+                                                </h3>
+                                                <span
+                                                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                                                        inv.status === "accepted"
+                                                            ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                                                            : inv.status === "declined"
+                                                                ? "bg-red-500/15 text-red-400 border-red-500/30"
+                                                                : !inv.isJobStillOpen
+                                                                    ? "bg-gray-500/15 text-gray-400 border-gray-500/30"
+                                                                    : "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                                                    }`}
+                                                >
+                                                    {inv.status === "accepted"
+                                                        ? "Accepted"
+                                                        : inv.status === "declined"
+                                                            ? "Declined"
+                                                            : !inv.isJobStillOpen
+                                                                ? "Job Closed / Expired"
+                                                                : "Pending Response"}
+                                                </span>
+                                            </div>
+                                            <p className={`text-xs ${darkMode ? "text-gray-400" : "text-slate-600"}`}>
+                                                Invited by <strong>{clientName}</strong>
+                                                {jobObj?.budget ? ` • ${jobObj.budget}` : ""}
+                                                {jobObj?.deadline ? ` • Deadline: ${jobObj.deadline}` : ""}
+                                            </p>
+                                            {inv.note && (
+                                                <p className={`text-xs italic mt-1 ${darkMode ? "text-cyan-200/80" : "text-slate-700"}`}>
+                                                    "{inv.note}"
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                                            {jobObj?._id && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => window.open(`/job-details/${jobObj._id}`, "_blank")}
+                                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1 ${
+                                                        darkMode
+                                                            ? "border-white/15 text-gray-300 hover:bg-white/10"
+                                                            : "border-slate-300 text-slate-700 hover:bg-slate-100"
+                                                    }`}
+                                                >
+                                                    View Job
+                                                    <ExternalLink className="w-3 h-3" />
+                                                </button>
+                                            )}
+                                            {canAct && (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        disabled={respondingInviteId === inv._id}
+                                                        onClick={() => handleRespondInvite(inv._id, "accept")}
+                                                        className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-400 hover:to-blue-500 disabled:opacity-50"
+                                                    >
+                                                        {respondingInviteId === inv._id ? "Saving..." : "Accept & Apply"}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={respondingInviteId === inv._id}
+                                                        onClick={() => handleRespondInvite(inv._id, "decline")}
+                                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border disabled:opacity-50 ${
+                                                            darkMode
+                                                                ? "border-red-500/30 text-red-400 hover:bg-red-500/15"
+                                                                : "border-red-200 text-red-600 hover:bg-red-50"
+                                                        }`}
+                                                    >
+                                                        Decline
+                                                    </button>
+                                                </>
+                                            )}
+                                            {inv.status === "accepted" && clientObj?._id && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => navigate(`/chat?userId=${clientObj._id}`)}
+                                                    className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white inline-flex items-center gap-1.5"
+                                                >
+                                                    <MessageCircle className="w-3.5 h-3.5" />
+                                                    Chat with Client
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </motion.div>
+                )}
 
                 {/* Search & Filter Section */}
                 <motion.div

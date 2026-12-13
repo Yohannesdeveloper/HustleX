@@ -38,6 +38,12 @@ const applicationSchema = new mongoose.Schema(
     notes: {
       type: String,
     },
+    clientFeedback: {
+      comment: { type: String, trim: true, maxlength: 2000 },
+      rating: { type: Number, min: 1, max: 5 },
+      submittedAt: Date,
+      updatedAt: Date,
+    },
     appliedAt: {
       type: Date,
       default: Date.now,

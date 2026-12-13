@@ -183,6 +183,7 @@ const JobDetailsMongo: React.FC = () => {
   const [bookmarked, setBookmarked] = useState(false);
   const [coverLetter, setCoverLetter] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
+  const [useProfileCv, setUseProfileCv] = useState<boolean>(true);
   const [portfolioLink, setPortfolioLink] = useState("");
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
   const [userRole, setUserRole] = useState<"freelancer" | "client" | "guest">("guest");
@@ -354,6 +355,7 @@ const JobDetailsMongo: React.FC = () => {
   const handleCvChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setCvFile(e.target.files[0]);
+      setUseProfileCv(false);
     }
   };
 
@@ -414,6 +416,13 @@ const JobDetailsMongo: React.FC = () => {
       // CV is inherited from profile wizard via cvUrl field
     }
 
+    // Automatically attach CV from user's profile if uploaded
+    if (currentUser.profile?.cvUrl && String(currentUser.profile.cvUrl).trim() !== "") {
+      setUseProfileCv(true);
+    } else {
+      setUseProfileCv(false);
+    }
+
     console.log('[handleApply] Showing application form');
     setShowApplicationForm(true);
   };
@@ -430,14 +439,18 @@ const JobDetailsMongo: React.FC = () => {
       return;
     }
 
-    if (!cvFile) {
+    const profileCvUrl = currentUser?.profile?.cvUrl
+      ? String(currentUser.profile.cvUrl).trim()
+      : "";
+
+    if (!cvFile && !(useProfileCv && profileCvUrl)) {
       alert("Please upload a CV.");
       return;
     }
 
     setApplying(true);
     try {
-      let cvUrl = "";
+      let cvUrl = useProfileCv && profileCvUrl ? profileCvUrl : "";
 
       // Handle CV upload
       if (cvFile) {
@@ -2022,13 +2035,13 @@ const JobDetailsMongo: React.FC = () => {
           {/* Application Modal */}
           {showApplicationForm && job && (
             <motion.div
-              className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto"
+              className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-start justify-center z-50 px-4 pt-20 pb-6 sm:pt-12 sm:pb-8 overflow-y-auto"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             >
               <motion.div
-                className={`w-full max-w-2xl rounded-3xl p-6 md:p-8 shadow-2xl border my-8 ${darkMode
+                className={`w-full max-w-2xl max-h-[calc(100dvh-7rem)] sm:max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-3xl p-6 md:p-8 shadow-2xl border my-0 sm:my-auto ${darkMode
                   ? "bg-black/90 border-cyan-500/20 text-white"
                   : "bg-white/90 border-cyan-500/10 text-black"
                   }`}
@@ -2098,6 +2111,68 @@ const JobDetailsMongo: React.FC = () => {
                         : "bg-gray-100 text-gray-800 border border-gray-300/60 file:bg-cyan-500/10 file:text-cyan-600 hover:file:bg-cyan-500/20"
                         }`}
                     />
+                    {!cvFile && useProfileCv && currentUser?.profile?.cvUrl && (
+                      <div
+                        className={`mt-2 p-3 rounded-lg border font-inter flex items-center justify-between gap-3 ${
+                          darkMode
+                            ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-200"
+                            : "bg-cyan-50 border-cyan-200 text-cyan-900"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate">
+                            Attached from your profile:{" "}
+                            <span className="font-semibold">
+                              {decodeURIComponent(
+                                String(currentUser.profile.cvUrl).split("/").pop()?.split("?")[0] ||
+                                  "Profile CV"
+                              )}
+                            </span>
+                          </p>
+                          <p
+                            className={`text-xs mt-0.5 ${
+                              darkMode ? "text-cyan-300/70" : "text-cyan-700/80"
+                            }`}
+                          >
+                            Upload a new file above if you want to replace it for this application.
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <a
+                            href={apiService.getFileUrl(String(currentUser.profile.cvUrl))}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`text-xs font-semibold underline ${
+                              darkMode ? "text-cyan-300 hover:text-cyan-200" : "text-cyan-700 hover:text-cyan-800"
+                            }`}
+                          >
+                            View
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => setUseProfileCv(false)}
+                            className={`cursor-pointer text-xs font-medium px-2 py-1 rounded-md transition-colors ${
+                              darkMode
+                                ? "text-gray-300 hover:bg-white/10"
+                                : "text-gray-600 hover:bg-black/5"
+                            }`}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {!cvFile && !useProfileCv && currentUser?.profile?.cvUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setUseProfileCv(true)}
+                        className={`cursor-pointer mt-2 text-xs font-semibold underline ${
+                          darkMode ? "text-cyan-400 hover:text-cyan-300" : "text-cyan-600 hover:text-cyan-700"
+                        }`}
+                      >
+                        Use CV from your profile
+                      </button>
+                    )}
                     {cvFile && (
                       <div
                         className={`mt-2 p-3 rounded-lg font-inter ${darkMode ? "bg-gray-800/50" : "bg-gray-200/50"

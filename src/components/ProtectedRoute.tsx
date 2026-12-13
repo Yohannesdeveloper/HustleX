@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../store/hooks';
 import { useAppSelector } from '../store/hooks';
 import { getActiveRole, dashboardPathForRole } from '../utils/activeRole';
+import { isAdminAccount } from '../utils/admin';
 
 interface ProtectedRouteProps {
     children: React.ReactNode;
@@ -44,9 +45,10 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     }
 
     const activeRole = getActiveRole(user);
+    const isAdmin = isAdminAccount(user);
 
     // Enforce active role — never auto-switch; redirect to the correct dashboard
-    if (requireRole && requireRole !== 'admin' && activeRole && activeRole !== requireRole) {
+    if (!isAdmin && requireRole && requireRole !== 'admin' && activeRole && activeRole !== requireRole) {
         const target = dashboardPathForRole(activeRole);
         if (target) {
             return <Navigate to={target} replace />;
@@ -54,7 +56,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     }
 
     // Admin-only routes: check if user has admin role
-    if (requireRole === 'admin' && !user.roles?.includes('admin')) {
+    if (requireRole === 'admin' && !isAdmin) {
         // Redirect non-admin users to their dashboard
         if (user.roles?.includes('freelancer')) {
             return <Navigate to="/dashboard/freelancer" replace />;
@@ -66,7 +68,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     }
 
     // Check if user has the required role in their account
-    if (requireRole && requireRole !== 'admin' && !user.roles?.includes(requireRole)) {
+    if (!isAdmin && requireRole && requireRole !== 'admin' && !user.roles?.includes(requireRole)) {
         // User doesn't have required role, redirect to appropriate page
         if (user.roles?.includes('freelancer')) {
             return <Navigate to="/dashboard/freelancer" replace />;
@@ -78,7 +80,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     }
 
     // Check if profile completion is required
-    if (requireProfileComplete && requireRole) {
+    if (!isAdmin && requireProfileComplete && requireRole) {
         const hasFreelancerProfile = user.profile?.freelancerProfileCompleted ||
             user.profile?.isProfileComplete ||
             (user.profile?.skills && user.profile?.skills.length > 0);

@@ -3,13 +3,16 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import { useNavigate } from "react-router-dom";
-import { Search, Filter, X, MapPin, Briefcase, Clock, MessageCircle, Sparkles, Star, TrendingUp, Zap, Users, Eye } from "lucide-react";
+import { Search, Filter, X, MapPin, Briefcase, Clock, MessageCircle, Sparkles, Star, TrendingUp, Zap, Users, Eye, Lock, RefreshCw, Send } from "lucide-react";
 import apiService from "../services/api";
 import { FreelancerWithStatus } from "../types";
 import StatusIndicator from "./StatusIndicator";
 import { useWebSocket } from "../context/WebSocketContext";
 import FreelancerProfileModal from "./FreelancerProfileModal";
+import InviteToJobModal from "./InviteToJobModal";
+import { AchievementBadge } from "./AchievementBadge";
 import Pagination from "./Pagination";
+import { searchSkillsByAcronym } from "../constants/skills";
 
 const CACHE_KEY = "freelancers_cache";
 const CACHE_TIMEOUT = 5 * 60 * 1000; // 5 minutes
@@ -35,33 +38,20 @@ const formatLastSeen = (value?: string | null): string => {
 interface FindFreelancersTabProps {
   sharedFreelancers?: FreelancerWithStatus[];
   setSharedFreelancers?: (freelancers: FreelancerWithStatus[]) => void;
+  onGoToJobs?: () => void;
 }
 
 const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
   sharedFreelancers,
-  setSharedFreelancers
+  setSharedFreelancers,
+  onGoToJobs,
 }) => {
   const resetFindFreelancers = false;
   const shouldClearCacheOnMount = false;
   const darkMode = useAppSelector((s) => s.theme.darkMode);
   const { user, addRole: addRoleToAccount } = useAuth();
   const navigate = useNavigate();
-  // Use shared state if provided, otherwise hydrate synchronously from localStorage cache
-  const [localFreelancers, setLocalFreelancers] = useState<FreelancerWithStatus[]>(() => {
-    if (sharedFreelancers && sharedFreelancers.length > 0) return [];
-    try {
-      const cached = localStorage.getItem(CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed?.data) && parsed.data.length > 0) {
-          return parsed.data;
-        }
-      }
-    } catch {
-      // ignore cache parse errors
-    }
-    return [];
-  });
+  const [localFreelancers, setLocalFreelancers] = useState<FreelancerWithStatus[]>([]);
   const freelancers = sharedFreelancers && sharedFreelancers.length > 0 ? sharedFreelancers : localFreelancers;
   const [currentPage, setCurrentPage] = useState(1);
   const listContainerRef = useRef<HTMLDivElement>(null);
@@ -75,9 +65,15 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
   const [loading, setLoading] = useState(() => freelancers.length === 0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isRoleError, setIsRoleError] = useState(false);
+  const [jobGate, setJobGate] = useState<{
+    locked: boolean;
+    hasPendingJob: boolean;
+    message?: string;
+  }>({ locked: false, hasPendingJob: false });
   const [addingRole, setAddingRole] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFreelancer, setSelectedFreelancer] = useState<FreelancerWithStatus | null>(null);
+  const [inviteTarget, setInviteTarget] = useState<{ id: string; name: string } | null>(null);
   const [filters, setFilters] = useState({
     skills: [] as string[],
     location: "",
@@ -92,7 +88,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
   // Live presence pushed by the socket server: userId -> { online, lastSeen }
   const [presence, setPresence] = useState<Record<string, { online: boolean; lastSeen?: string | null }>>({});
 
-  // Load from cache on mount
+  // Load freelancers on mount after verifying backend access (no unverified cache hydration)
   useEffect(() => {
     if (shouldClearCacheOnMount) {
       try {
@@ -101,33 +97,9 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
         console.error("Failed to clear freelancers cache:", error);
       }
     }
-    const loadCachedFreelancers = () => {
-      try {
-        const cached = localStorage.getItem(CACHE_KEY);
-        if (cached) {
-          const { data, timestamp } = JSON.parse(cached);
-          const age = Date.now() - timestamp;
 
-          // Use cache if less than timeout old
-          if (age < CACHE_TIMEOUT && Array.isArray(data) && data.length > 0) {
-            console.log("Loading freelancers from cache");
-            setFreelancers(data);
-            setLoading(false);
-            return true;
-          }
-        }
-      } catch (error) {
-        console.error("Failed to load cached freelancers:", error);
-      }
-      return false;
-    };
-
-    // Try to load from cache first (if not already hydrated)
-    const cacheLoaded = freelancers.length > 0 || loadCachedFreelancers();
-
-    // Always fetch fresh data in background, but cache provides instant display
     if (!hasFetchedRef.current) {
-      fetchFreelancers(3, cacheLoaded);
+      fetchFreelancers(3, false);
       hasFetchedRef.current = true;
     }
   }, []);
@@ -169,6 +141,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
       }
       setLoadError(null);
       setIsRoleError(false);
+      setJobGate({ locked: false, hasPendingJob: false });
       const data = await apiService.getFreelancersWithStatus();
       console.log("Fetched freelancers data:", data);
       console.log("Number of freelancers:", Array.isArray(data) ? data.length : 0);
@@ -190,7 +163,22 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
       console.error("Error fetching freelancers:", error);
 
       const status = error?.response?.status;
-      const apiMessage = error?.response?.data?.message;
+      const errData = error?.response?.data;
+      const apiMessage = errData?.message;
+      if (status === 403 && errData?.code === "JOB_REQUIRED") {
+        try {
+          localStorage.removeItem(CACHE_KEY);
+        } catch {
+          // ignore storage errors
+        }
+        setFreelancers([]);
+        setJobGate({
+          locked: true,
+          hasPendingJob: Boolean(errData?.hasPendingJob),
+          message: apiMessage,
+        });
+        return;
+      }
       if (status === 403) {
         setIsRoleError(true);
         setLoadError(
@@ -312,15 +300,24 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
       const skills = profile.skills || [];
       const location = profile.location || "";
 
-      // Search filter
+      // Search filter - now supports acronym/abbreviation search for skills
       if (searchTerm) {
         const searchLower = searchTerm.toLowerCase();
-        if (
-          !fullName.includes(searchLower) &&
-          !email.includes(searchLower) &&
-          !skills.some((s) => s.toLowerCase().includes(searchLower)) &&
-          !profile.primarySkill?.toLowerCase().includes(searchLower)
-        ) {
+        
+        // Check name, email, and phone
+        const matchesBasic = 
+          fullName.includes(searchLower) ||
+          email.includes(searchLower) ||
+          (profile.phone && profile.phone.includes(searchTerm)); // Phone should use original case
+        
+        // Check skills with acronym support
+        const matchingSkills = searchSkillsByAcronym(searchTerm, skills);
+        const matchesSkills = matchingSkills.length > 0;
+        
+        // Check primary skill
+        const matchesPrimary = profile.primarySkill?.toLowerCase().includes(searchLower);
+        
+        if (!matchesBasic && !matchesSkills && !matchesPrimary) {
           return false;
         }
       }
@@ -526,6 +523,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
           </div>
 
           {/* Search Bar */}
+          {!jobGate.locked && (
           <motion.div
             className="relative w-full sm:w-72 md:w-80 lg:w-96 shrink-0"
             whileFocus={{ scale: 1.01 }}
@@ -546,6 +544,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
                 } focus:outline-none focus:ring-2 focus:ring-cyan-400/20`}
             />
           </motion.div>
+          )}
         </div>
       </motion.div>
 
@@ -578,6 +577,73 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
               </motion.p>
             </motion.div>
           </div>
+        ) : jobGate.locked ? (
+          <motion.div
+            className="flex items-center justify-center h-full px-6"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <div className={`text-center max-w-lg p-8 rounded-2xl border glass-card ${darkMode ? "border-cyan-500/25" : "bg-white/90 border-cyan-200 shadow-lg"}`}>
+              <div
+                className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 border ${
+                  jobGate.hasPendingJob
+                    ? "bg-amber-500/15 border-amber-500/30 text-amber-400"
+                    : "bg-cyan-500/15 border-cyan-500/30 text-cyan-400"
+                }`}
+              >
+                {jobGate.hasPendingJob ? <Clock className="w-8 h-8" /> : <Lock className="w-8 h-8" />}
+              </div>
+              <h3 className={`text-xl font-bold mb-2.5 font-display ${darkMode ? "text-white" : "text-slate-900"}`}>
+                {jobGate.hasPendingJob
+                  ? "Your Job Is Awaiting Approval"
+                  : "Post a Job to Unlock Find Freelancers"}
+              </h3>
+              <p className={`text-sm mb-6 leading-relaxed font-body ${darkMode ? "text-gray-300" : "text-slate-600"}`}>
+                {jobGate.hasPendingJob
+                  ? "Thank you for submitting your job posting! Once an admin approves your job, Find Freelancers and direct messaging will unlock automatically."
+                  : "Clients must post an approved job before browsing freelancers or sending direct messages. Post your job first so qualified talent can apply to your project."}
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                {jobGate.hasPendingJob ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onGoToJobs) {
+                        onGoToJobs();
+                      } else {
+                        navigate("/hiring-dashboard", { state: { tab: "jobs" } });
+                      }
+                    }}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/20 transition-all"
+                  >
+                    <Briefcase className="w-4 h-4" />
+                    <span>View My Jobs</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => navigate("/post-job")}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/20 transition-all"
+                  >
+                    <Briefcase className="w-4 h-4" />
+                    <span>Post a Job</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => fetchFreelancers()}
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-sm border transition-all ${
+                    darkMode
+                      ? "border-white/20 text-gray-200 hover:bg-white/10"
+                      : "border-slate-300 text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  <span>Check Status</span>
+                </button>
+              </div>
+            </div>
+          </motion.div>
         ) : loadError ? (
           <motion.div
             className="flex items-center justify-center h-full px-6"
@@ -668,7 +734,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
               const fullName = `${profile.firstName || ""} ${profile.lastName || ""}`.trim() || freelancer.email;
               const primarySkill = profile.primarySkill || profile.skills?.[0] || "Freelancer";
               const location = profile.location || "Not specified";
-              const avatarUrl = profile.avatar ? (profile.avatar.startsWith('http') || profile.avatar.startsWith('data:') ? profile.avatar : apiService.getFileUrl(profile.avatar)) : null;
+              const avatarUrl = profile.avatar ? apiService.getFileUrl(profile.avatar) : null;
               const skills = profile.skills || [];
               const hourlyRate = profile.hourlyRate;
 
@@ -688,10 +754,21 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
                     y: -4,
                     transition: { duration: 0.2 }
                   }}
-                  className={`group relative rounded-2xl p-3.5 cursor-pointer transition-all duration-300 overflow-hidden glass-card hover:animate-glow-pulse flex flex-col ${darkMode ? "" : "bg-white/70 border-cyan-400/20 hover:border-cyan-400/40"}`}
-                  onClick={() => handleViewProfile(freelancer)}
+                  className={`group relative rounded-2xl p-3.5 transition-all duration-300 overflow-hidden glass-card hover:animate-glow-pulse flex flex-col ${darkMode ? "" : "bg-white/70 border-cyan-400/20 hover:border-cyan-400/40"}`}
                 >
                   <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/5 to-transparent pointer-events-none" />
+                  
+                  {/* Achievement Badge - Top Right, Detached */}
+                  <div className="absolute top-2 right-2 z-20">
+                    <AchievementBadge
+                      completedWorks={Number(freelancer.completedWorks ?? profile.completedWorks ?? 0)}
+                      specialBadge={profile.specialBadge}
+                      fullName={fullName}
+                      darkMode={darkMode}
+                      size="md"
+                    />
+                  </div>
+                  
                   <div className="relative z-10 flex flex-col items-center text-center h-full">
                     {/* Avatar */}
                     <div className="relative mb-2">
@@ -769,21 +846,46 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
 
                     {/* Actions */}
                     <div className="flex items-center gap-2 mt-auto pt-2 border-t border-cyan-500/10 w-full justify-center">
-                      <motion.button
-                        onClick={(e: React.MouseEvent) => {
-                          e.stopPropagation();
-                          handleMessage(freelancer);
-                        }}
-                        className={`p-1.5 rounded-lg transition-all border ${darkMode
-                          ? "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20"
-                          : "bg-cyan-50 hover:bg-cyan-100 text-cyan-600 border-cyan-200"
+                      {freelancer.engagementStatus === "engaged" ? (
+                        <motion.button
+                          onClick={(e: React.MouseEvent) => {
+                            e.stopPropagation();
+                            handleMessage(freelancer);
+                          }}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all border inline-flex items-center gap-1.5 ${darkMode
+                            ? "bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/30"
+                            : "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200"
+                            }`}
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          title="Send Message"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>Message</span>
+                        </motion.button>
+                      ) : (
+                        <motion.button
+                          onClick={(e: React.MouseEvent) => {
+                            e.stopPropagation();
+                            setInviteTarget({ id: freelancer._id, name: fullName });
+                          }}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all border inline-flex items-center gap-1.5 ${
+                            freelancer.engagementStatus === "invited"
+                              ? darkMode
+                                ? "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/30"
+                                : "bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200"
+                              : darkMode
+                                ? "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/25"
+                                : "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200"
                           }`}
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.9 }}
-                        title="Send Message"
-                      >
-                        <MessageCircle className="w-4 h-4" />
-                      </motion.button>
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          title="Invite to Job"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>{freelancer.engagementStatus === "invited" ? "Invited" : "Invite"}</span>
+                        </motion.button>
+                      )}
                       <motion.button
                         onClick={(e: React.MouseEvent) => {
                           e.stopPropagation();
@@ -826,12 +928,46 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
             lastActive: liveStatusLabel(selectedFreelancer),
           }}
           onClose={() => setSelectedFreelancer(null)}
-          onMessage={() => {
-            if (selectedFreelancer) {
-              const freelancerToMessage = selectedFreelancer;
-              setSelectedFreelancer(null);
-              handleMessage(freelancerToMessage);
-            }
+          onMessage={
+            selectedFreelancer.engagementStatus === "engaged"
+              ? () => {
+                  const freelancerToMessage = selectedFreelancer;
+                  setSelectedFreelancer(null);
+                  handleMessage(freelancerToMessage);
+                }
+              : undefined
+          }
+          onInvite={
+            selectedFreelancer.engagementStatus !== "engaged"
+              ? () => {
+                  const p = selectedFreelancer.profile || {};
+                  const name =
+                    `${p.firstName || ""} ${p.lastName || ""}`.trim() ||
+                    selectedFreelancer.email ||
+                    "Freelancer";
+                  const id = selectedFreelancer._id;
+                  setSelectedFreelancer(null);
+                  setInviteTarget({ id, name });
+                }
+              : undefined
+          }
+        />
+      )}
+
+      {/* Invite to Job Modal */}
+      {inviteTarget && (
+        <InviteToJobModal
+          freelancerId={inviteTarget.id}
+          freelancerName={inviteTarget.name}
+          onClose={() => setInviteTarget(null)}
+          onInvited={(invitedFreelancerId) => {
+            setFreelancers(
+              freelancers.map((f) =>
+                f._id === invitedFreelancerId && f.engagementStatus !== "engaged"
+                  ? { ...f, engagementStatus: "invited" }
+                  : f
+              )
+            );
           }}
         />
       )}

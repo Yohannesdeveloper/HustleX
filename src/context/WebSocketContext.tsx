@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useCallback } from "react";
 import { io, Socket } from "socket.io-client";
-import { getBackendUrlSync, getBackendUrl } from "../utils/portDetector";
+import { getBackendUrlSync, getBackendUrl, getBackendApiUrlSync } from "../utils/portDetector";
 
 interface WebSocketContextType {
   socket: Socket | null;
@@ -21,6 +21,8 @@ interface WebSocketContextType {
   }) => void;
   onMessage: (callback: (data: any) => void) => void;
   offMessage: (callback: (data: any) => void) => void;
+  onMessageError: (callback: (data: any) => void) => void;
+  offMessageError: (callback: (data: any) => void) => void;
   onTyping: (callback: (data: any) => void) => void;
   offTyping: (callback: (data: any) => void) => void;
   watchPresence: (userId: string) => void;
@@ -38,6 +40,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const connectedRef = useRef(false);
   const callbacksRef = useRef<Set<(data: any) => void>>(new Set());
   const messageCallbacksRef = useRef<Set<(data: any) => void>>(new Set());
+  const messageErrorCallbacksRef = useRef<Set<(data: any) => void>>(new Set());
   const typingCallbacksRef = useRef<Set<(data: any) => void>>(new Set());
   const presenceCallbacksRef = useRef<Set<(data: any) => void>>(new Set());
   // Presence bookkeeping so a reconnect can re-register without remounting consumers
@@ -120,6 +123,10 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         messageCallbacksRef.current.forEach((cb) => { try { cb(data); } catch (e) {} });
       });
 
+      newSocket.on("messageError", (data: any) => {
+        messageErrorCallbacksRef.current.forEach((cb) => { try { cb(data); } catch (e) {} });
+      });
+
       newSocket.on("messageSent", () => {});
 
       newSocket.on("userTyping", (data: any) => {
@@ -168,6 +175,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (socketRef.current) socketRef.current.close();
       callbacksRef.current.clear();
       messageCallbacksRef.current.clear();
+      messageErrorCallbacksRef.current.clear();
       typingCallbacksRef.current.clear();
       presenceCallbacksRef.current.clear();
       watchedIdsRef.current.clear();
@@ -183,10 +191,54 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (socketRef.current && connectedRef.current) socketRef.current.emit("join", userId);
   }, []);
   const sendMessage = useCallback((data: any) => {
-    if (socketRef.current && connectedRef.current) socketRef.current.emit("sendMessage", data);
+    if (socketRef.current && connectedRef.current) {
+      socketRef.current.emit("sendMessage", data);
+      return;
+    }
+    // HTTP fallback so messages always persist to MongoDB even if WebSocket is disconnected
+    const token = localStorage.getItem("token");
+    if (token) {
+      fetch(`${getBackendApiUrlSync()}/messages`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(data),
+      })
+        .then(async (res) => {
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            messageErrorCallbacksRef.current.forEach((cb) => {
+              try {
+                cb({
+                  error: json?.message || `HTTP ${res.status}`,
+                  code: json?.code,
+                  hasPendingJob: Boolean(json?.hasPendingJob),
+                  clientMessageId: data?.clientMessageId,
+                  conversationId: data?.conversationId,
+                });
+              } catch (e) {}
+            });
+            return;
+          }
+          if (json?.message) {
+            messageCallbacksRef.current.forEach((cb) => {
+              try { cb(json.message); } catch (e) {}
+            });
+          }
+        })
+        .catch((err) => {
+          console.error("Failed to send message via HTTP fallback:", err);
+        });
+    } else if (socketRef.current) {
+      socketRef.current.emit("sendMessage", data);
+    }
   }, []);
   const onMessage = useCallback((cb: (data: any) => void) => { messageCallbacksRef.current.add(cb); }, []);
   const offMessage = useCallback((cb: (data: any) => void) => { messageCallbacksRef.current.delete(cb); }, []);
+  const onMessageError = useCallback((cb: (data: any) => void) => { messageErrorCallbacksRef.current.add(cb); }, []);
+  const offMessageError = useCallback((cb: (data: any) => void) => { messageErrorCallbacksRef.current.delete(cb); }, []);
   const onTyping = useCallback((cb: (data: any) => void) => { typingCallbacksRef.current.add(cb); }, []);
   const offTyping = useCallback((cb: (data: any) => void) => { typingCallbacksRef.current.delete(cb); }, []);
   const watchPresence = useCallback((userId: string) => {
@@ -219,6 +271,8 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     sendMessage,
     onMessage,
     offMessage,
+    onMessageError,
+    offMessageError,
     onTyping,
     offTyping,
     watchPresence,

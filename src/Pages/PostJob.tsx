@@ -7,7 +7,8 @@ import apiService from "../services/api";
 import { useTranslation } from "../hooks/useTranslation";
 import { Job as JobTypeFromAPI, User, Application, EmailData } from "../types";
 import { HireSEO } from "../components/SEO";
-import { categories, ALL_SKILLS_WITH_TECH, POPULAR_SKILLS, getSkillGroup } from "../constants/skills";
+import { ALL_SKILLS_WITH_TECH, POPULAR_SKILLS, getSkillGroup, getSkillsForJobCategory, searchSkillsByAcronym } from "../constants/skills";
+import { JOB_CATEGORIES } from "../constants/jobCategories";
 
 // Then, in your code, replace Job with JobTypeFromAPI where needed:
 
@@ -19,6 +20,7 @@ import {
   Send,
   ArrowLeft,
   X,
+  Trash2,
 } from "lucide-react";
 
 // Comprehensive list of worldwide countries (ISO 3166-1)
@@ -220,8 +222,8 @@ const countries = [
   "Other",
 ];
 
-// Expanded, specific job categories
-// (imported from ../constants/skills)
+// Expanded, specific job categories (synced with HomeFinal)
+// (imported from ../constants/jobCategories)
 
 const experienceLevels = [
   "Internship",
@@ -332,7 +334,7 @@ const currencies = [
 
 const skillsOptions = ALL_SKILLS_WITH_TECH;
 
-const genders = ["Any", "Male", "Female", "Other"];
+const genders = ["Any", "Male", "Female"];
 
 const workLocations = ["Remote", "Onsite", "Hybrid"];
 
@@ -369,13 +371,20 @@ const inputVariants = {
 const getFieldClass = (darkMode: boolean, hasError?: boolean, touched?: boolean) => {
   const base = "w-full p-4 rounded-xl border transition-all duration-300 focus:outline-none";
   const color = darkMode
-    ? "bg-white/[0.04] border-white/10 text-white placeholder:text-white/30 backdrop-blur-xl"
+    ? "bg-black border-white/10 text-white placeholder:text-white/30"
     : "bg-white/80 border-black/10 text-gray-900 placeholder:text-gray-400";
   const focus = "focus:ring-2 focus:ring-cyan-400/50 focus:border-cyan-400/50";
   const error = hasError && touched
     ? "!border-red-500 !ring-2 !ring-red-500/20"
     : "";
   return `${base} ${color} ${focus} ${error}`;
+};
+
+// Custom styling for select dropdown options in dark mode
+const getSelectOptionClass = (darkMode: boolean) => {
+  return darkMode
+    ? "bg-black text-white hover:bg-white/10 checked:bg-black"
+    : "bg-white text-black hover:bg-cyan-50";
 };
 
 interface Job {
@@ -417,37 +426,113 @@ const PostJob: React.FC = () => {
   // Allow all users to access PostJob page (auth not required for Mini App access)
   // Role checking removed for error-free access
 
-  // Form state
-  const [title, setTitle] = useState<string>("");
-  const [description, setDescription] = useState<string>("");
-  const [company, setCompany] = useState<string>("");
-  const [category, setCategory] = useState<string>("");
-  const [jobSite, setJobSite] = useState<string>("");
-  const [jobSector, setJobSector] = useState<string>("");
-  const [compensationType, setCompensationType] = useState<string>("");
-  const [compensationAmount, setCompensationAmount] = useState<string>("");
-  const [currency, setCurrency] = useState<string>("USD");
-  const [deadline, setDeadline] = useState<string>("");
-  const [experience, setExperience] = useState<string>("");
-  const [jobType, setJobType] = useState<string>("");
-  const [workLocation, setWorkLocation] = useState<string>("Remote");
-  const [skills, setSkills] = useState<string[]>([]);
+const POST_JOB_DRAFT_KEY = "hustlex_post_job_draft";
+
+const loadPostJobDraft = () => {
+  try {
+    const raw = localStorage.getItem(POST_JOB_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+// Form state
+  const [draft] = useState<any>(() => loadPostJobDraft());
+  const [title, setTitle] = useState<string>(() => draft?.title ?? "");
+  const [description, setDescription] = useState<string>(() => draft?.description ?? "");
+  const [company, setCompany] = useState<string>(() => draft?.company ?? "");
+  const [category, setCategory] = useState<string>(() => draft?.category ?? "");
+  const [jobSite, setJobSite] = useState<string>(() => draft?.jobSite ?? "");
+  const [jobSector, setJobSector] = useState<string>(() => draft?.jobSector ?? "");
+  const [compensationType, setCompensationType] = useState<string>(() => draft?.compensationType ?? "");
+  const [compensationAmount, setCompensationAmount] = useState<string>(() => draft?.compensationAmount ?? "");
+  const [currency, setCurrency] = useState<string>(() => draft?.currency ?? "USD");
+  const [deadline, setDeadline] = useState<string>(() => draft?.deadline ?? "");
+  const [experience, setExperience] = useState<string>(() => draft?.experience ?? "");
+  const [jobType, setJobType] = useState<string>(() => draft?.jobType ?? "");
+  const [workLocation, setWorkLocation] = useState<string>(() => draft?.workLocation ?? "Remote");
+  const [skills, setSkills] = useState<string[]>(() => (Array.isArray(draft?.skills) ? draft.skills : []));
   const [skillSearch, setSkillSearch] = useState<string>("");
   const [showSkillDropdown, setShowSkillDropdown] = useState<boolean>(false);
   const skillDropdownRef = React.useRef<HTMLDivElement>(null);
-  const [visibility, setVisibility] = useState<"public" | "private">("public");
-  const [jobLink, setJobLink] = useState<string>("");
-  const [gender, setGender] = useState<string>("");
-  const [vacancies, setVacancies] = useState<string>("");
-  const [address, setAddress] = useState<string>("");
-  const [country, setCountry] = useState<string>("");
-  const [city, setCity] = useState<string>("");
-  const [education, setEducation] = useState<string>("");
+  const [visibility, setVisibility] = useState<"public" | "private">(() =>
+    draft?.visibility === "private" ? "private" : "public"
+  );
+  const [jobLink, setJobLink] = useState<string>(() => draft?.jobLink ?? "");
+  const [gender, setGender] = useState<string>(() => draft?.gender ?? "");
+  const [vacancies, setVacancies] = useState<string>(() => draft?.vacancies ?? "");
+  const [address, setAddress] = useState<string>(() => draft?.address ?? "");
+  const [country, setCountry] = useState<string>(() => draft?.country ?? "");
+  const [city, setCity] = useState<string>(() => draft?.city ?? "");
+  const [education, setEducation] = useState<string>(() => draft?.education ?? "");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [postingStatus, setPostingStatus] = useState<any>(null);
   const [loadingStatus, setLoadingStatus] = useState<boolean>(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+
+  // Persist draft to localStorage so form fields survive page refreshes
+  useEffect(() => {
+    setIsSaving(true);
+    try {
+      const payload = {
+        title,
+        description,
+        company,
+        category,
+        jobSite,
+        jobSector,
+        compensationType,
+        compensationAmount,
+        currency,
+        deadline,
+        experience,
+        jobType,
+        workLocation,
+        skills,
+        visibility,
+        jobLink,
+        gender,
+        vacancies,
+        address,
+        country,
+        city,
+        education,
+      };
+      localStorage.setItem(POST_JOB_DRAFT_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota or private mode errors
+    }
+    const timeout = setTimeout(() => setIsSaving(false), 500);
+    return () => clearTimeout(timeout);
+  }, [
+    title,
+    description,
+    company,
+    category,
+    jobSite,
+    jobSector,
+    compensationType,
+    compensationAmount,
+    currency,
+    deadline,
+    experience,
+    jobType,
+    workLocation,
+    skills,
+    visibility,
+    jobLink,
+    gender,
+    vacancies,
+    address,
+    country,
+    city,
+    education,
+  ]);
 
   // Set default deadline to 15 days from today
   useEffect(() => {
@@ -459,6 +544,17 @@ const PostJob: React.FC = () => {
     }
   }, []);
 
+  // Clear skills when category changes (optional, keeps skills relevant to category)
+  useEffect(() => {
+    if (category && skills.length > 0) {
+      const categorySkills = getSkillsForJobCategory(category);
+      const validSkills = skills.filter((skill) => categorySkills.includes(skill));
+      if (validSkills.length !== skills.length) {
+        setSkills(validSkills);
+      }
+    }
+  }, [category]);
+
   // Auto-populate company name from user profile
   useEffect(() => {
     const loadCompanyProfile = async () => {
@@ -466,14 +562,14 @@ const PostJob: React.FC = () => {
         // Try to get company profile first
         const companyProfile = await apiService.getCompanyProfile();
         if (companyProfile && companyProfile.companyName) {
-          setCompany(companyProfile.companyName);
+          setCompany((prev) => prev || companyProfile.companyName);
         }
       } catch {
         // If no company profile, try to use user's profile
         if (user?.profile?.firstName || user?.profile?.lastName) {
           const fullName = `${user.profile.firstName || ''} ${user.profile.lastName || ''}`.trim();
           if (fullName) {
-            setCompany(fullName);
+            setCompany((prev) => prev || fullName);
           }
         }
       }
@@ -545,12 +641,20 @@ const PostJob: React.FC = () => {
       }
     }
 
-    if (deadline) {
+    if (!deadline || !deadline.trim()) {
+      newErrors.deadline = "Job deadline is required";
+    } else {
       const selectedDate = new Date(deadline);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      if (selectedDate < today) {
+      const maxDate = new Date(today);
+      maxDate.setDate(maxDate.getDate() + 30);
+      if (isNaN(selectedDate.getTime())) {
+        newErrors.deadline = "Please enter a valid deadline date";
+      } else if (selectedDate < today) {
         newErrors.deadline = "Deadline cannot be in the past";
+      } else if (selectedDate > maxDate) {
+        newErrors.deadline = "Deadline cannot be more than 30 days from today";
       }
     }
 
@@ -569,7 +673,7 @@ const PostJob: React.FC = () => {
     // Validate form
     if (!validateForm()) {
       // Mark only required fields as touched to show errors
-      const requiredFields = ['title', 'description', 'category', 'compensationType'];
+      const requiredFields = ['title', 'description', 'category', 'compensationType', 'deadline'];
       const allTouched: Record<string, boolean> = {};
       requiredFields.forEach(field => {
         allTouched[field] = true;
@@ -601,95 +705,140 @@ const PostJob: React.FC = () => {
 
     setIsSubmitting(true);
 
-    try {
-      const jobData = {
-        title,
-        description,
-        company,
-        category,
-        jobSite,
-        jobSector,
-        compensationType,
-        compensationAmount,
-        currency,
-        budget: compensationAmount ? `${compensationAmount} ${currency}` : (compensationType || "Negotiable"),
-        deadline,
-        experience,
-        jobType,
-        workLocation,
-        skills,
-        visibility,
-        jobLink: jobLink.trim() || null,
-        gender,
-        vacancies: vacancies ? parseInt(vacancies) : 1,
-        address: address.trim() || null,
-        country,
-        city: city.trim() || null,
-        education: education.trim() || null,
-        status: "active",
-        applicants: 0,
-        views: 0,
-        jobId: `job-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-        postedBy: user?._id || "anonymous",
-        isActive: true,
-        applicationCount: 0,
-      };
+    const jobData = {
+      title,
+      description,
+      company,
+      category,
+      jobSite,
+      jobSector,
+      compensationType,
+      compensationAmount,
+      currency,
+      budget: compensationAmount ? `${compensationAmount} ${currency}` : (compensationType || "Negotiable"),
+      deadline,
+      experience,
+      jobType,
+      workLocation,
+      skills,
+      visibility,
+      jobLink: jobLink.trim() || null,
+      gender,
+      vacancies: vacancies ? parseInt(vacancies) : 1,
+      address: address.trim() || null,
+      country,
+      city: city.trim() || null,
+      education: education.trim() || null,
+      status: "active",
+      applicants: 0,
+      views: 0,
+      jobId: `job-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      postedBy: user?._id || "anonymous",
+      isActive: true,
+      applicationCount: 0,
+    };
 
-      const response = await apiService.createJob(jobData);
+    // Navigate to preview page immediately with job data
+    navigate("/preview-job", {
+      state: {
+        jobData,
+        isSubmitting: true,
+      },
+    });
 
-      console.log("Job posted successfully:", response);
-
-      // Navigate to preview page with job data
-      navigate("/preview-job", {
-        state: {
-          jobData: response.job,
-        },
-      });
-    } catch (error: any) {
-      console.error("Error posting job:", error);
-
-      // Handle subscription-related errors
-      if (error.response?.status === 403) {
-        const errorData = error.response.data;
-        if (errorData.code === "FREE_TRIAL_LIFETIME_LIMIT_REACHED" ||
-          errorData.code === "FREE_TRIAL_LIMIT_REACHED" ||
-          errorData.code === "MONTHLY_LIMIT_REACHED" ||
-          errorData.code === "SUBSCRIPTION_EXPIRED" ||
-          errorData.code === "SUBSCRIPTION_EXPIRED_LIFETIME_LIMIT" ||
-          errorData.code === "SUBSCRIPTION_INACTIVE") {
-          const errorMsg = errorData.isLifetimeLimit
-            ? `❌ ${errorData.message}\n\nThis is a lifetime limit. You must upgrade to a paid plan to post any more jobs.`
-            : `❌ ${errorData.message}\n\nPlease upgrade your plan to continue posting jobs.`;
-          alert(errorMsg);
-          navigate("/pricing");
-          return;
+    // Submit job in background
+    apiService.createJob(jobData)
+      .then((response) => {
+        console.log("Job posted successfully:", response);
+        try {
+          localStorage.removeItem(POST_JOB_DRAFT_KEY);
+          setIsSaving(false);
+        } catch {
+          // Ignore storage errors
         }
-      }
+      })
+      .catch((error: any) => {
+        console.error("Error posting job:", error);
 
-      // Surface express-validator errors ({errors:[{msg}]}) returned as 400 by the API
-      const validationErrors = error.response?.data?.errors;
-      const errorMessage =
-        (Array.isArray(validationErrors) && validationErrors.length
-          ? validationErrors.map((e: any) => e.msg || e.message).join(", ")
-          : "") ||
-        error.response?.data?.message ||
-        error.message ||
-        "Please try again.";
-      alert(`❌ ${t.postJob.errorPostingJob} ${errorMessage}`);
-    } finally {
-      setIsSubmitting(false);
-    }
+        // Handle subscription-related errors
+        if (error.response?.status === 403) {
+          const errorData = error.response.data;
+          if (errorData.code === "FREE_TRIAL_LIFETIME_LIMIT_REACHED" ||
+            errorData.code === "FREE_TRIAL_LIMIT_REACHED" ||
+            errorData.code === "MONTHLY_LIMIT_REACHED" ||
+            errorData.code === "SUBSCRIPTION_EXPIRED" ||
+            errorData.code === "SUBSCRIPTION_EXPIRED_LIFETIME_LIMIT" ||
+            errorData.code === "SUBSCRIPTION_INACTIVE") {
+            const errorMsg = errorData.isLifetimeLimit
+              ? `❌ ${errorData.message}\n\nThis is a lifetime limit. You must upgrade to a paid plan to post any more jobs.`
+              : `❌ ${errorData.message}\n\nPlease upgrade your plan to continue posting jobs.`;
+            alert(errorMsg);
+            navigate("/pricing");
+            return;
+          }
+        }
+
+        // Surface express-validator errors ({errors:[{msg}]}) returned as 400 by the API
+        const validationErrors = error.response?.data?.errors;
+        const errorMessage =
+          (Array.isArray(validationErrors) && validationErrors.length
+            ? validationErrors.map((e: any) => e.msg || e.message).join(", ")
+            : "") ||
+          error.response?.data?.message ||
+          error.message ||
+          "Please try again.";
+        alert(`❌ ${t.postJob.errorPostingJob} ${errorMessage}`);
+        navigate("/post-job");
+      })
+      .finally(() => {
+        setIsSubmitting(false);
+      });
   };
 
   const toggleSkill = (skill: string) => {
     if (skills.includes(skill)) {
       setSkills((prev) => prev.filter((s) => s !== skill));
     } else {
-      if (skills.length < 6) {
+      if (skills.length < 9) {
         setSkills((prev) => [...prev, skill]);
       } else {
         alert(t.postJob.maximumSkillsReached);
       }
+    }
+  };
+
+  const clearForm = () => {
+    if (window.confirm("Are you sure you want to clear all form data? This cannot be undone.")) {
+      try {
+        localStorage.removeItem(POST_JOB_DRAFT_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      setTitle("");
+      setDescription("");
+      setCompany("");
+      setCategory("");
+      setJobSite("");
+      setJobSector("");
+      setCompensationType("");
+      setCompensationAmount("");
+      setCurrency("USD");
+      setDeadline("");
+      setExperience("");
+      setJobType("");
+      setWorkLocation("Remote");
+      setSkills([]);
+      setVisibility("public");
+      setJobLink("");
+      setGender("");
+      setVacancies("");
+      setAddress("");
+      setCountry("");
+      setCity("");
+      setEducation("");
+      setErrors({});
+      setTouched({});
+      setIsSaving(false);
     }
   };
 
@@ -699,25 +848,29 @@ const PostJob: React.FC = () => {
   // Worldwide skill suggestions: matches the skill name or its category group.
   // With an empty search, popular worldwide tech (JavaScript, React, Python, ...)
   // is listed first instead of only the alphabetically-first entries.
+  // Skills are now filtered based on the selected job category.
+  // Now supports acronym/abbreviation search (e.g., "JS" for "JavaScript").
   const skillSuggestions = React.useMemo(() => {
     const q = skillSearch.toLowerCase().trim();
-    const available = skillsOptions.filter((skill) => !skills.includes(skill));
+    
+    // Get skills based on selected category, or all skills if no category selected
+    const categorySkills = category ? getSkillsForJobCategory(category) : skillsOptions;
+    const available = categorySkills.filter((skill) => !skills.includes(skill));
+    
     if (q) {
-      return available
-        .filter(
-          (skill) =>
-            skill.toLowerCase().includes(q) ||
-            getSkillGroup(skill).toLowerCase().includes(q)
-        )
-        .slice(0, 100);
+      // Use acronym search for better matching
+      const acronymMatches = searchSkillsByAcronym(q, available);
+      return acronymMatches.slice(0, 100);
     }
+    
+    // Prioritize popular skills within the category
     const popular = POPULAR_SKILLS.filter((skill) => available.includes(skill));
     const popularSet = new Set(popular);
     return [
       ...popular,
       ...available.filter((skill) => !popularSet.has(skill)),
     ].slice(0, 100);
-  }, [skillSearch, skills]);
+  }, [skillSearch, skills, category]);
 
   return (
     <>
@@ -802,6 +955,157 @@ const PostJob: React.FC = () => {
             color: ${darkMode ? "white" : "black"};
           }
 
+          .post-job-form input,
+          .post-job-form textarea,
+          .post-job-form select {
+            color-scheme: ${darkMode ? "dark" : "light"};
+          }
+
+          /* Force dark background on all form elements in dark mode */
+          .post-job-form input,
+          .post-job-form textarea {
+            ${darkMode ? `
+              background-color: #0a0e14 !important;
+              background-image: none !important;
+            ` : ''}
+          }
+
+          /* Force dark background on select elements in dark mode */
+          .post-job-form select {
+            ${darkMode ? `
+              background-color: #0a0e14 !important;
+              background-image: none !important;
+              -webkit-appearance: none;
+              appearance: none;
+            ` : ''}
+          }
+
+          .post-job-form select option {
+            ${darkMode ? `
+              background-color: #000000 !important;
+              color: #ffffff !important;
+            ` : `
+              background-color: #ffffff !important;
+              color: #111827 !important;
+            `}
+          }
+
+          /* Custom scrollbar styling for select dropdowns */
+          .post-job-form select::-webkit-scrollbar {
+            width: 8px;
+          }
+
+          .post-job-form select::-webkit-scrollbar-track {
+            ${darkMode ? `
+              background: #1a1f2e;
+              border-radius: 4px;
+            ` : `
+              background: #f1f5f9;
+              border-radius: 4px;
+            `}
+          }
+
+          .post-job-form select::-webkit-scrollbar-thumb {
+            ${darkMode ? `
+              background: linear-gradient(180deg, #06b6d4, #3b82f6);
+              border-radius: 4px;
+            ` : `
+              background: linear-gradient(180deg, #06b6d4, #3b82f6);
+              border-radius: 4px;
+            `}
+          }
+
+          .post-job-form select::-webkit-scrollbar-thumb:hover {
+            ${darkMode ? `
+              background: linear-gradient(180deg, #22d3ee, #60a5fa);
+            ` : `
+              background: linear-gradient(180deg, #22d3ee, #60a5fa);
+            `}
+          }
+
+          /* Stunning cyan number input spinner */
+          .post-job-form input[type="number"]::-webkit-inner-spin-button,
+          .post-job-form input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            appearance: none;
+            opacity: 1;
+            background: linear-gradient(180deg, #06b6d4, #3b82f6);
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 0;
+            width: 24px;
+            ${darkMode ? `
+              border: 1px solid rgba(6, 182, 212, 0.3);
+            ` : `
+              border: 1px solid rgba(6, 182, 212, 0.3);
+            `}
+          }
+
+          .post-job-form input[type="number"]::-webkit-inner-spin-button:hover,
+          .post-job-form input[type="number"]::-webkit-outer-spin-button:hover {
+            background: linear-gradient(180deg, #22d3ee, #60a5fa);
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+          }
+
+          .post-job-form input[type="number"]::-webkit-inner-spin-button:active,
+          .post-job-form input[type="number"]::-webkit-outer-spin-button:active {
+            background: linear-gradient(180deg, #0891b2, #2563eb);
+          }
+
+          /* Style the spinner arrows with cyan */
+          .post-job-form input[type="number"]::-webkit-inner-spin-button {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='48' viewBox='0 0 24 48'%3E%3Cpath d='M12 4 L20 16 L4 16 Z' fill='%23ffffff' stroke='%23ffffff' stroke-width='1.5'/%3E%3Cpath d='M12 44 L4 32 L20 32 Z' fill='%23ffffff' stroke='%23ffffff' stroke-width='1.5'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 20px 40px;
+          }
+
+          .post-job-form input[type="number"]::-webkit-inner-spin-button:hover {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='48' viewBox='0 0 24 48'%3E%3Cpath d='M12 4 L20 16 L4 16 Z' fill='%230a0e14' stroke='%230a0e14' stroke-width='1.5'/%3E%3Cpath d='M12 44 L4 32 L20 32 Z' fill='%230a0e14' stroke='%230a0e14' stroke-width='1.5'/%3E%3C/svg%3E");
+          }
+
+          .post-job-form input:-webkit-autofill,
+          .post-job-form input:-webkit-autofill:hover,
+          .post-job-form input:-webkit-autofill:focus,
+          .post-job-form input:-webkit-autofill:active,
+          .post-job-form input:autofill,
+          .post-job-form input:autofill:hover,
+          .post-job-form input:autofill:focus,
+          .post-job-form textarea:-webkit-autofill,
+          .post-job-form textarea:-webkit-autofill:hover,
+          .post-job-form textarea:-webkit-autofill:focus,
+          .post-job-form textarea:-webkit-autofill:active,
+          .post-job-form textarea:autofill,
+          .post-job-form select:-webkit-autofill,
+          .post-job-form select:-webkit-autofill:hover,
+          .post-job-form select:-webkit-autofill:focus,
+          .post-job-form select:-webkit-autofill:active,
+          .post-job-form select:autofill,
+          .post-job-form select:autofill:hover,
+          .post-job-form select:autofill:focus {
+            -webkit-box-shadow: 0 0 0 1000px ${darkMode ? "#0a0e14" : "#ffffff"} inset !important;
+            box-shadow: 0 0 0 1000px ${darkMode ? "#0a0e14" : "#ffffff"} inset !important;
+            -webkit-text-fill-color: ${darkMode ? "#ffffff" : "#111827"} !important;
+            color: ${darkMode ? "#ffffff" : "#111827"} !important;
+            caret-color: ${darkMode ? "#ffffff" : "#111827"} !important;
+            background-color: ${darkMode ? "#0a0e14" : "#ffffff"} !important;
+            background-image: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border-color: ${darkMode ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.1)"} !important;
+            transition: background-color 99999s ease-in-out 0s, color 99999s ease-in-out 0s;
+          }
+
+          .post-job-form input:-webkit-autofill:focus,
+          .post-job-form textarea:-webkit-autofill:focus,
+          .post-job-form select:-webkit-autofill:focus,
+          .post-job-form input:autofill:focus,
+          .post-job-form select:autofill:focus {
+            border-color: rgba(34, 211, 238, 0.5) !important;
+            -webkit-box-shadow: 0 0 0 1000px ${darkMode ? "#0a0e14" : "#ffffff"} inset, 0 0 0 2px rgba(34, 211, 238, 0.5) !important;
+            box-shadow: 0 0 0 1000px ${darkMode ? "#0a0e14" : "#ffffff"} inset, 0 0 0 2px rgba(34, 211, 238, 0.5) !important;
+          }
+
           .input-error {
             border-color: #ef4444 !important;
             box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2) !important;
@@ -865,12 +1169,23 @@ const PostJob: React.FC = () => {
             </motion.span>
           ))}
         </motion.h2>
-        <p
-          className={`text-center text-lg ${darkMode ? "text-gray-400" : "text-gray-600"
-            } mt-4`}
-        >
-          {t.postJob.createAttractiveListing}
-        </p>
+        <div className="flex items-center justify-center gap-2 mt-4">
+          <p
+            className={`text-center text-lg ${darkMode ? "text-gray-400" : "text-gray-600"
+              }`}
+          >
+            {t.postJob.createAttractiveListing}
+          </p>
+          {isSaving && (
+            <motion.span
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className={`text-xs ${darkMode ? "text-cyan-400" : "text-cyan-600"}`}
+            >
+              • Auto-saving...
+            </motion.span>
+          )}
+        </div>
       </motion.div>
 
       {/* Subscription Status Banner */}
@@ -986,7 +1301,7 @@ const PostJob: React.FC = () => {
           </div>
         </motion.div>
       ) : (
-        <form onSubmit={handleSubmit} className="w-full max-w-5xl space-y-12">
+        <form onSubmit={handleSubmit} autoComplete="off" className="post-job-form w-full max-w-5xl space-y-12">
           {/* Job Details Section */}
           <motion.section
             variants={sectionVariants}
@@ -1040,17 +1355,18 @@ const PostJob: React.FC = () => {
                   value={jobSite}
                   onChange={(e) => setJobSite(e.target.value)}
                   required
-                  className={getFieldClass(darkMode)}
+                  className={`${getFieldClass(darkMode)} ${
+                    darkMode ? "!bg-black !backdrop-blur-none" : ""
+                  }`}
                 >
-                  <option value="" disabled className="text-gray-400">
+                  <option value="" disabled className={darkMode ? "text-gray-400 bg-black" : "text-gray-400"}>
                     {t.postJob.selectJobSite}
                   </option>
                   {jobSites.map((site) => (
                     <option
                       key={site}
                       value={site}
-                      className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"
-                        }`}
+                      className={getSelectOptionClass(darkMode)}
                     >
                       {site}
                     </option>
@@ -1068,17 +1384,18 @@ const PostJob: React.FC = () => {
                   value={jobType}
                   onChange={(e) => setJobType(e.target.value)}
                   required
-                  className={getFieldClass(darkMode)}
+                  className={`${getFieldClass(darkMode)} ${
+                    darkMode ? "!bg-black !backdrop-blur-none" : ""
+                  }`}
                 >
-                  <option value="" disabled className="text-gray-400">
+                  <option value="" disabled className={darkMode ? "text-gray-400 bg-black" : "text-gray-400"}>
                     {t.postJob.selectJobType}
                   </option>
                   {jobTypes.map((jt) => (
                     <option
                       key={jt}
                       value={jt}
-                      className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"
-                        }`}
+                      className={getSelectOptionClass(darkMode)}
                     >
                       {jt}
                     </option>
@@ -1096,17 +1413,18 @@ const PostJob: React.FC = () => {
                   value={jobSector}
                   onChange={(e) => setJobSector(e.target.value)}
                   required
-                  className={getFieldClass(darkMode)}
+                  className={`${getFieldClass(darkMode)} ${
+                    darkMode ? "!bg-black !backdrop-blur-none" : ""
+                  }`}
                 >
-                  <option value="" disabled className="text-gray-400">
+                  <option value="" disabled className={darkMode ? "text-gray-400 bg-black" : "text-gray-400"}>
                     {t.postJob.selectJobSector}
                   </option>
                   {jobSectors.map((sector) => (
                     <option
                       key={sector}
                       value={sector}
-                      className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"
-                        }`}
+                      className={getSelectOptionClass(darkMode)}
                     >
                       {sector}
                     </option>
@@ -1124,19 +1442,20 @@ const PostJob: React.FC = () => {
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   required
-                  className={getFieldClass(darkMode)}
+                  className={`${getFieldClass(darkMode)} ${
+                    darkMode ? "!bg-black !backdrop-blur-none" : ""
+                  }`}
                 >
-                  <option value="" disabled className="text-gray-400">
+                  <option value="" disabled className={darkMode ? "text-gray-400 bg-black" : "text-gray-400"}>
                     {t.postJob.selectCategory}
                   </option>
-                  {categories.map((cat) => (
+                  {JOB_CATEGORIES.map((cat) => (
                     <option
-                      key={cat}
-                      value={cat}
-                      className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"
-                        }`}
+                      key={cat.title}
+                      value={cat.title}
+                      className={darkMode ? "bg-black text-white" : "bg-white text-black"}
                     >
-                      {cat}
+                      {cat.title}
                     </option>
                   ))}
                 </select>
@@ -1151,18 +1470,20 @@ const PostJob: React.FC = () => {
                 <select
                   value={education}
                   onChange={(e) => setEducation(e.target.value)}
-                  className={getFieldClass(darkMode)}
+                  className={`${getFieldClass(darkMode)} ${
+                    darkMode ? "!bg-black !backdrop-blur-none" : ""
+                  }`}
                 >
-                  <option value="" className="text-gray-400">
+                  <option value="" className={darkMode ? "text-gray-400 bg-black" : "text-gray-400"}>
                     {t.postJob.selectEducation}
                   </option>
-                  <option value="High School" className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"}`}>{t.postJob.highSchool}</option>
-                  <option value="Associate Degree" className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"}`}>{t.postJob.associateDegree}</option>
-                  <option value="Bachelor's Degree" className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"}`}>{t.postJob.bachelorsDegree}</option>
-                  <option value="Master's Degree" className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"}`}>{t.postJob.mastersDegree}</option>
-                  <option value="PhD" className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"}`}>PhD</option>
-                  <option value="Professional Certification" className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"}`}>{t.postJob.professionalCertification}</option>
-                  <option value="Other" className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"}`}>{t.postJob.otherEducation}</option>
+                  <option value="High School" className={getSelectOptionClass(darkMode)}>{t.postJob.highSchool}</option>
+                  <option value="Associate Degree" className={getSelectOptionClass(darkMode)}>{t.postJob.associateDegree}</option>
+                  <option value="Bachelor's Degree" className={getSelectOptionClass(darkMode)}>{t.postJob.bachelorsDegree}</option>
+                  <option value="Master's Degree" className={getSelectOptionClass(darkMode)}>{t.postJob.mastersDegree}</option>
+                  <option value="PhD" className={getSelectOptionClass(darkMode)}>PhD</option>
+                  <option value="Professional Certification" className={getSelectOptionClass(darkMode)}>{t.postJob.professionalCertification}</option>
+                  <option value="Other" className={getSelectOptionClass(darkMode)}>{t.postJob.otherEducation}</option>
                 </select>
               </motion.div>
               <motion.div variants={inputVariants} className="mb-6">
@@ -1176,17 +1497,18 @@ const PostJob: React.FC = () => {
                   value={experience}
                   onChange={(e) => setExperience(e.target.value)}
                   required
-                  className={getFieldClass(darkMode)}
+                  className={`${getFieldClass(darkMode)} ${
+                    darkMode ? "!bg-black !backdrop-blur-none" : ""
+                  }`}
                 >
-                  <option value="" disabled className="text-gray-400">
+                  <option value="" disabled className={darkMode ? "text-gray-400 bg-black" : "text-gray-400"}>
                     {t.postJob.selectExperience}
                   </option>
                   {experienceLevels.map((exp) => (
                     <option
                       key={exp}
                       value={exp}
-                      className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"
-                        }`}
+                      className={getSelectOptionClass(darkMode)}
                     >
                       {exp}
                     </option>
@@ -1204,17 +1526,18 @@ const PostJob: React.FC = () => {
                   value={gender}
                   onChange={(e) => setGender(e.target.value)}
                   required
-                  className={getFieldClass(darkMode)}
+                  className={`${getFieldClass(darkMode)} ${
+                    darkMode ? "!bg-black !backdrop-blur-none" : ""
+                  }`}
                 >
-                  <option value="" disabled className="text-gray-400">
+                  <option value="" disabled className={darkMode ? "text-gray-400 bg-black" : "text-gray-400"}>
                     {t.postJob.selectGenderPref}
                   </option>
                   {genders.map((g) => (
                     <option
                       key={g}
                       value={g}
-                      className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"
-                        }`}
+                      className={getSelectOptionClass(darkMode)}
                     >
                       {g}
                     </option>
@@ -1226,17 +1549,41 @@ const PostJob: React.FC = () => {
                   className={`block text-sm font-medium ${darkMode ? "text-gray-300" : "text-gray-700"
                     } mb-3`}
                 >
-                  {t.postJob.jobDeadlineOptional}
+                  Job Deadline *
                   <span className={`text-xs ml-2 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-                    {t.postJob.defaultDays}
+                    (Required • Max 30 days)
                   </span>
                 </label>
                 <input
+                  id="field-deadline"
                   value={deadline}
-                  onChange={(e) => setDeadline(e.target.value)}
+                  onChange={(e) => {
+                    setDeadline(e.target.value);
+                    if (errors.deadline) {
+                      setErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.deadline;
+                        return next;
+                      });
+                    }
+                  }}
+                  onBlur={() => handleBlur("deadline")}
                   type="date"
-                  className={`${getFieldClass(darkMode)} date-picker-input`}
+                  required
+                  min={(() => {
+                    const d = new Date();
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+                  })()}
+                  max={(() => {
+                    const d = new Date();
+                    d.setDate(d.getDate() + 30);
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+                  })()}
+                  className={`${getFieldClass(darkMode, "deadline")} date-picker-input`}
                 />
+                {touched.deadline && errors.deadline && (
+                  <p className="mt-1.5 text-xs text-red-500 font-medium">{errors.deadline}</p>
+                )}
               </motion.div>
               <motion.div variants={inputVariants} className="mb-6">
                 <label
@@ -1261,8 +1608,13 @@ const PostJob: React.FC = () => {
                 >
                   {t.postJob.skillsAndExpertise}
                   <span className={`text-xs ml-2 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-                    {t.postJob.maxLeft} ({6 - skills.length} {t.postJob.remainingLabel})
+                    {t.postJob.maxLeft} ({9 - skills.length} {t.postJob.remainingLabel})
                   </span>
+                  {category && (
+                    <span className={`text-xs ml-2 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`}>
+                      • Filtered by: {category}
+                    </span>
+                  )}
                 </label>
 
                 {/* Selected skills as tags */}
@@ -1300,24 +1652,20 @@ const PostJob: React.FC = () => {
                       // Delay to allow click on dropdown item
                       setTimeout(() => setShowSkillDropdown(false), 200);
                     }}
-                    placeholder={skills.length >= 6 ? t.postJob.maximumSkillsReached : t.postJob.typeToSearchSkills}
-                    disabled={skills.length >= 6}
-                    className={`w-full px-4 py-3 rounded-lg border transition-all duration-300 ${
-                      darkMode
-                        ? "bg-gray-800 border-gray-600 text-white placeholder-gray-400"
-                        : "bg-white border-gray-300 text-gray-900 placeholder-gray-400"
-                    } focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 ${
-                      skills.length >= 6 ? "opacity-50 cursor-not-allowed" : ""
+                    placeholder={skills.length >= 9 ? t.postJob.maximumSkillsReached : t.postJob.typeToSearchSkills}
+                    disabled={skills.length >= 9}
+                    className={`${getFieldClass(darkMode)} ${
+                      skills.length >= 9 ? "opacity-50 cursor-not-allowed" : ""
                     }`}
                   />
 
                   {/* Dropdown suggestions */}
-                  {showSkillDropdown && skills.length < 6 && (
+                  {showSkillDropdown && skills.length < 9 && (
                     <div
-                      className={`absolute z-50 w-full mt-1 max-h-80 overflow-y-auto rounded-lg border shadow-lg ${
+                      className={`absolute z-50 w-full max-w-md mt-1 max-h-80 overflow-y-auto rounded-lg border shadow-lg ${
                         darkMode
-                          ? "bg-gray-800 border-gray-600"
-                          : "bg-white border-gray-200"
+                          ? "bg-black border-white/10"
+                          : "bg-white/80 border-black/10"
                       }`}
                     >
                       {skillSuggestions.map((skill) => {
@@ -1334,8 +1682,8 @@ const PostJob: React.FC = () => {
                             }}
                             className={`w-full text-left px-4 py-2 text-sm transition-colors flex items-center justify-between gap-3 ${
                               darkMode
-                                ? "text-gray-200 hover:bg-gray-700"
-                                : "text-gray-700 hover:bg-cyan-50"
+                                ? "text-white hover:bg-white/10"
+                                : "text-gray-900 hover:bg-cyan-50"
                             }`}
                           >
                             <span>{skill}</span>
@@ -1440,20 +1788,24 @@ const PostJob: React.FC = () => {
                   {t.postJob.countryLabel}
                 </label>
                 <select
+                  name="job-country"
+                  autoComplete="off"
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
                   required
-                  className={getFieldClass(darkMode)}
+                  style={{ colorScheme: darkMode ? "dark" : "light" }}
+                  className={`${getFieldClass(darkMode)} ${
+                    darkMode ? "!bg-[#0a0e14] !backdrop-blur-none" : ""
+                  }`}
                 >
-                  <option value="" disabled className="text-gray-400">
+                  <option value="" disabled className={darkMode ? "text-gray-400 bg-black" : "text-gray-400"}>
                     {t.postJob.selectCountry}
                   </option>
                   {countries.map((c) => (
                     <option
                       key={c}
                       value={c}
-                      className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"
-                        }`}
+                      className={getSelectOptionClass(darkMode)}
                     >
                       {c}
                     </option>
@@ -1468,11 +1820,17 @@ const PostJob: React.FC = () => {
                   {t.postJob.cityLabel}
                 </label>
                 <input
+                  type="text"
+                  name="job-city"
+                  autoComplete="off"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder={t.postJob.enterCityPlaceholder}
                   required
-                  className={getFieldClass(darkMode)}
+                  style={{ colorScheme: darkMode ? "dark" : "light" }}
+                  className={`${getFieldClass(darkMode)} ${
+                    darkMode ? "!bg-[#0a0e14] !backdrop-blur-none" : ""
+                  }`}
                 />
               </motion.div>
               <motion.div variants={inputVariants} className="md:col-span-2">
@@ -1483,10 +1841,16 @@ const PostJob: React.FC = () => {
                   {t.postJob.workAddressOptional}
                 </label>
                 <input
+                  type="text"
+                  name="job-work-address"
+                  autoComplete="off"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder={t.postJob.enterWorkAddress}
-                  className={getFieldClass(darkMode)}
+                  style={{ colorScheme: darkMode ? "dark" : "light" }}
+                  className={`${getFieldClass(darkMode)} ${
+                    darkMode ? "!bg-[#0a0e14] !backdrop-blur-none" : ""
+                  }`}
                 />
               </motion.div>
             </div>
@@ -1526,17 +1890,18 @@ const PostJob: React.FC = () => {
                   value={compensationType}
                   onChange={(e) => setCompensationType(e.target.value)}
                   required
-                  className={getFieldClass(darkMode)}
+                  className={`${getFieldClass(darkMode)} ${
+                    darkMode ? "!bg-black !backdrop-blur-none" : ""
+                  }`}
                 >
-                  <option value="" disabled className="text-gray-400">
+                  <option value="" disabled className={darkMode ? "text-gray-400 bg-black" : "text-gray-400"}>
                     {t.postJob.selectCompensationType}
                   </option>
                   {compensationTypes.map((type) => (
                     <option
                       key={type}
                       value={type}
-                      className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"
-                        }`}
+                      className={getSelectOptionClass(darkMode)}
                     >
                       {type}
                     </option>
@@ -1561,14 +1926,15 @@ const PostJob: React.FC = () => {
                   <select
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value)}
-                    className={`w-full ${getFieldClass(darkMode)}`}
+                    className={`w-full ${getFieldClass(darkMode)} ${
+                      darkMode ? "!bg-black !backdrop-blur-none" : ""
+                    }`}
                   >
                     {currencies.map((curr) => (
                       <option
                         key={curr}
                         value={curr}
-                        className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"
-                          }`}
+                        className={getSelectOptionClass(darkMode)}
                       >
                         {curr}
                       </option>
@@ -1588,19 +1954,19 @@ const PostJob: React.FC = () => {
                   onChange={(e) =>
                     setVisibility(e.target.value as "public" | "private")
                   }
-                  className={getFieldClass(darkMode)}
+                  className={`${getFieldClass(darkMode)} ${
+                    darkMode ? "!bg-black !backdrop-blur-none" : ""
+                  }`}
                 >
                   <option
                     value="public"
-                    className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"
-                      }`}
+                    className={getSelectOptionClass(darkMode)}
                   >
                     {t.postJob.publicLabel}
                   </option>
                   <option
                     value="private"
-                    className={`${darkMode ? "bg-black" : "bg-white"} text-${darkMode ? "white" : "black"
-                      }`}
+                    className={getSelectOptionClass(darkMode)}
                   >
                     {t.postJob.private}
                   </option>
@@ -1642,6 +2008,20 @@ const PostJob: React.FC = () => {
             >
               <ArrowLeft className="w-5 h-5" />
               {t.postJob.goBack}
+            </motion.button>
+
+            <motion.button
+              type="button"
+              onClick={clearForm}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className={`flex items-center gap-2 px-6 py-3 font-semibold rounded-xl transition-all duration-300 border ${darkMode
+                ? "bg-red-500/10 hover:bg-red-500/20 text-red-400 border-red-500/30"
+                : "bg-red-50 hover:bg-red-100 text-red-600 border-red-200"
+                }`}
+            >
+              <Trash2 className="w-5 h-5" />
+              Clear Form
             </motion.button>
 
 

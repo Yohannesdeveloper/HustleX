@@ -118,13 +118,47 @@ router.get("/conversation/:conversationId", auth, async (req, res) => {
       }
     ).catch((err) => console.error("Mark read background error:", err));
 
+    const parts = String(conversationId).split("_");
+    const peerId = parts.find((p) => p && String(p) !== String(userId));
+    let messagingStatus = { allowed: true };
+    if (peerId) {
+      const { canSendDirectMessage } = require("../lib/clientAccess");
+      const check = await canSendDirectMessage(userId, peerId, conversationId);
+      messagingStatus = {
+        allowed: Boolean(check.allowed),
+        code: check.code,
+        message: check.message,
+        hasPendingJob: Boolean(check.hasPendingJob),
+      };
+    }
+
     res.json({
       messages: messages.reverse(),
       pagination: meta(total),
+      messagingStatus,
     });
   } catch (error) {
     console.error("Error fetching messages:", error);
     res.status(500).json({ message: "Error fetching messages" });
+  }
+});
+
+// Check whether the current user is allowed to message a specific peer
+router.get("/can-send/:peerId", auth, async (req, res) => {
+  try {
+    const userId = req.user._id || req.user.id;
+    const { peerId } = req.params;
+    const { canSendDirectMessage } = require("../lib/clientAccess");
+    const check = await canSendDirectMessage(userId, peerId);
+    res.json({
+      allowed: Boolean(check.allowed),
+      code: check.code,
+      message: check.message,
+      hasPendingJob: Boolean(check.hasPendingJob),
+    });
+  } catch (error) {
+    console.error("Error checking send permission:", error);
+    res.status(500).json({ message: "Failed to check messaging status" });
   }
 });
 
@@ -269,6 +303,64 @@ router.delete("/conversation/:conversationId/all", auth, async (req, res) => {
   } catch (error) {
     console.error("Error clearing conversation:", error);
     res.status(500).json({ message: "Error clearing conversation" });
+  }
+});
+
+// Send a message via HTTP (used as fallback when WebSocket isn't connected)
+router.post("/", auth, async (req, res) => {
+  try {
+    const senderId = (req.user._id || req.user.id).toString();
+    const {
+      receiverId,
+      message,
+      conversationId,
+      messageType,
+      voiceData,
+      voiceDuration,
+      files,
+      clientMessageId,
+    } = req.body || {};
+
+    if (!receiverId) {
+      return res.status(400).json({ message: "receiverId is required" });
+    }
+    if (!message && !voiceData && (!Array.isArray(files) || files.length === 0)) {
+      return res.status(400).json({ message: "Message content is required" });
+    }
+
+    const { canSendDirectMessage } = require("../lib/clientAccess");
+    const accessCheck = await canSendDirectMessage(senderId, receiverId, conversationId);
+    if (!accessCheck.allowed) {
+      return res.status(accessCheck.status || 403).json({
+        message: accessCheck.message,
+        code: accessCheck.code,
+        hasPendingJob: Boolean(accessCheck.hasPendingJob),
+      });
+    }
+
+    const { persistChatMessage } = require("../services/message-persist");
+    const messageData = await persistChatMessage({
+      senderId,
+      receiverId,
+      message: message || "",
+      conversationId,
+      messageType,
+      voiceData,
+      voiceDuration,
+      files,
+      clientMessageId,
+    });
+
+    const io = req.app.get("io");
+    if (io) {
+      io.to(`user:${receiverId}`).emit("newMessage", messageData);
+      io.to(`user:${senderId}`).emit("newMessage", messageData);
+    }
+
+    res.status(201).json({ message: messageData });
+  } catch (error) {
+    console.error("Error sending message via HTTP:", error);
+    res.status(500).json({ message: "Error sending message" });
   }
 });
 

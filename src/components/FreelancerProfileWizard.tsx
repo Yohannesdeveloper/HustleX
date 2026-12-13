@@ -11,6 +11,8 @@ import CountrySelect from './CountrySelect';
 import CitySelect from './CitySelect';
 import { formatLocation, parseLocation } from '../utils/location';
 import { isFreelancerProfileComplete, getPendingJobRedirect, setPendingJobRedirect, clearPendingJobRedirect } from '../utils/activeRole';
+import { EditableField } from './ui/EditableField';
+import { JOB_CATEGORIES } from '../constants/jobCategories';
 
 interface FreelancerProfileData {
   // Basic Information
@@ -37,6 +39,7 @@ interface FreelancerProfileData {
   education: string;
   workExperience: string;
   skills: string[];
+  category: string;
   primarySkill: string;
   yearsOfExperience: string;
   certifications: string[];
@@ -191,7 +194,7 @@ const getFieldClass = (darkMode: boolean, hasError: boolean) => {
     : darkMode
       ? 'border-cyan-500/30 focus:ring-cyan-500/20 focus:border-cyan-400 focus:bg-white/[0.08]'
       : 'border-cyan-200/60 focus:ring-cyan-500/20 focus:border-cyan-400 focus:bg-white';
-  return `w-full px-4 py-3 rounded-xl font-body backdrop-blur-xl border ${theme} ${border} focus:outline-none focus:ring-2 transition-all`;
+  return `w-full pl-4 pr-12 py-4 min-h-[56px] text-base leading-relaxed rounded-xl font-body backdrop-blur-xl border ${theme} ${border} focus:outline-none focus:ring-2 transition-all`;
 };
 
 const FreelancerProfileWizard: React.FC = () => {
@@ -226,6 +229,7 @@ const FreelancerProfileWizard: React.FC = () => {
     education: '',
     workExperience: '',
     skills: [],
+    category: '',
     primarySkill: '',
     yearsOfExperience: '',
     certifications: [],
@@ -267,6 +271,7 @@ const FreelancerProfileWizard: React.FC = () => {
       education: p.education ?? prev.education,
       workExperience: p.experience ?? p.workExperience ?? prev.workExperience,
       skills: Array.isArray(p.skills) ? p.skills : prev.skills,
+      category: p.category ?? prev.category,
       primarySkill: p.primarySkill ?? prev.primarySkill,
       yearsOfExperience: p.yearsOfExperience ?? prev.yearsOfExperience,
       certifications: Array.isArray(p.certifications) ? p.certifications : prev.certifications,
@@ -872,20 +877,22 @@ const BasicInfoStep: React.FC<StepProps> = ({ data, updateData, onNext, isFirst,
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
             First Name *
           </label>
-          <input
-            type="text"
-            value={data.firstName}
-            onChange={(e) => updateData('firstName', e.target.value)}
-            onBlur={() => handleBlur && handleBlur('firstName')}
-            className={`w-full px-4 py-3 rounded-xl font-body backdrop-blur-xl transition-all ${
-              touched.firstName && errors.firstName
-                ? 'border-red-500 focus:ring-red-500'
-                : darkMode
-                  ? 'bg-white/[0.04] border-cyan-500/30 text-white placeholder-gray-500 focus:border-cyan-400 focus:bg-white/[0.08]'
-                  : 'bg-white/80 border-cyan-200/60 text-gray-900 placeholder-gray-500 focus:border-cyan-400 focus:bg-white'
-            } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
-            placeholder="Enter your first name"
-          />
+          <EditableField darkMode={darkMode} label="Edit first name">
+            <input
+              type="text"
+              value={data.firstName}
+              onChange={(e) => updateData('firstName', e.target.value)}
+              onBlur={() => handleBlur && handleBlur('firstName')}
+              className={`w-full pl-4 pr-12 py-4 min-h-[56px] text-base rounded-xl font-body backdrop-blur-xl border transition-all ${
+                touched.firstName && errors.firstName
+                  ? 'border-red-500 focus:ring-red-500'
+                  : darkMode
+                    ? 'bg-white/[0.04] border-cyan-500/30 text-white placeholder-gray-500 focus:border-cyan-400 focus:bg-white/[0.08]'
+                    : 'bg-white/80 border-cyan-200/60 text-gray-900 placeholder-gray-500 focus:border-cyan-400 focus:bg-white'
+              } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
+              placeholder="Enter your first name"
+            />
+          </EditableField>
           {touched.firstName && errors.firstName && (
             <p className="text-red-500 text-xs mt-1 font-body">{errors.firstName}</p>
           )}
@@ -895,20 +902,22 @@ const BasicInfoStep: React.FC<StepProps> = ({ data, updateData, onNext, isFirst,
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
             Last Name *
           </label>
-          <input
-            type="text"
-            value={data.lastName}
-            onChange={(e) => updateData('lastName', e.target.value)}
-            onBlur={() => handleBlur && handleBlur('lastName')}
-            className={`w-full px-4 py-3 rounded-xl font-body backdrop-blur-xl transition-all ${
-              touched.lastName && errors.lastName
-                ? 'border-red-500 focus:ring-red-500'
-                : darkMode
-                  ? 'bg-white/[0.04] border-cyan-500/30 text-white placeholder-gray-500 focus:border-cyan-400 focus:bg-white/[0.08]'
-                  : 'bg-white/80 border-cyan-200/60 text-gray-900 placeholder-gray-500 focus:border-cyan-400 focus:bg-white'
-            } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
-            placeholder="Enter your last name"
-          />
+          <EditableField darkMode={darkMode} label="Edit last name">
+            <input
+              type="text"
+              value={data.lastName}
+              onChange={(e) => updateData('lastName', e.target.value)}
+              onBlur={() => handleBlur && handleBlur('lastName')}
+              className={`w-full pl-4 pr-12 py-4 min-h-[56px] text-base rounded-xl font-body backdrop-blur-xl border transition-all ${
+                touched.lastName && errors.lastName
+                  ? 'border-red-500 focus:ring-red-500'
+                  : darkMode
+                    ? 'bg-white/[0.04] border-cyan-500/30 text-white placeholder-gray-500 focus:border-cyan-400 focus:bg-white/[0.08]'
+                    : 'bg-white/80 border-cyan-200/60 text-gray-900 placeholder-gray-500 focus:border-cyan-400 focus:bg-white'
+              } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
+              placeholder="Enter your last name"
+            />
+          </EditableField>
           {touched.lastName && errors.lastName && (
             <p className="text-red-500 text-xs mt-1 font-body">{errors.lastName}</p>
           )}
@@ -918,20 +927,22 @@ const BasicInfoStep: React.FC<StepProps> = ({ data, updateData, onNext, isFirst,
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
             Email *
           </label>
-          <input
-            type="email"
-            value={data.email}
-            onChange={(e) => updateData('email', e.target.value)}
-            onBlur={() => handleBlur && handleBlur('email')}
-            className={`w-full px-4 py-3 rounded-xl font-body backdrop-blur-xl transition-all ${
-              touched.email && errors.email
-                ? 'border-red-500 focus:ring-red-500'
-                : darkMode
-                  ? 'bg-white/[0.04] border-cyan-500/30 text-white placeholder-gray-500 focus:border-cyan-400 focus:bg-white/[0.08]'
-                  : 'bg-white/80 border-cyan-200/60 text-gray-900 placeholder-gray-500 focus:border-cyan-400 focus:bg-white'
-            } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
-            placeholder="your.email@example.com"
-          />
+          <EditableField darkMode={darkMode} label="Edit email">
+            <input
+              type="email"
+              value={data.email}
+              onChange={(e) => updateData('email', e.target.value)}
+              onBlur={() => handleBlur && handleBlur('email')}
+              className={`w-full pl-4 pr-12 py-4 min-h-[56px] text-base rounded-xl font-body backdrop-blur-xl border transition-all ${
+                touched.email && errors.email
+                  ? 'border-red-500 focus:ring-red-500'
+                  : darkMode
+                    ? 'bg-white/[0.04] border-cyan-500/30 text-white placeholder-gray-500 focus:border-cyan-400 focus:bg-white/[0.08]'
+                    : 'bg-white/80 border-cyan-200/60 text-gray-900 placeholder-gray-500 focus:border-cyan-400 focus:bg-white'
+              } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
+              placeholder="your.email@example.com"
+            />
+          </EditableField>
           {touched.email && errors.email && (
             <p className="text-red-500 text-xs mt-1 font-body">{errors.email}</p>
           )}
@@ -1115,14 +1126,16 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
             Bio *
           </label>
-          <textarea
-            value={data.bio}
-            onChange={(e) => updateData('bio', e.target.value)}
-            onBlur={() => handleBlur && handleBlur('bio')}
-            rows={4}
-            className={getFieldClass(darkMode, Boolean(touched?.bio && errors?.bio))}
-            placeholder="Tell us about yourself, your background, and what makes you unique..."
-          />
+          <EditableField darkMode={darkMode} multiline label="Edit bio">
+            <textarea
+              value={data.bio}
+              onChange={(e) => updateData('bio', e.target.value)}
+              onBlur={() => handleBlur && handleBlur('bio')}
+              rows={10}
+              className={`${getFieldClass(darkMode, Boolean(touched?.bio && errors?.bio))} min-h-[260px] resize-y`}
+              placeholder="Tell us about yourself, your background, and what makes you unique..."
+            />
+          </EditableField>
           {touched?.bio && errors?.bio && (
             <p className="text-red-500 text-xs mt-1 font-body">{errors.bio}</p>
           )}
@@ -1133,13 +1146,15 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
             Education *
           </label>
-          <textarea
-            value={data.education}
-            onChange={(e) => updateData('education', e.target.value)}
-            rows={3}
-            className={getFieldClass(darkMode, false)}
-            placeholder="List your educational background, degrees, certifications, etc."
-          />
+          <EditableField darkMode={darkMode} multiline label="Edit education">
+            <textarea
+              value={data.education}
+              onChange={(e) => updateData('education', e.target.value)}
+              rows={7}
+              className={`${getFieldClass(darkMode, false)} min-h-[200px] resize-y`}
+              placeholder="List your educational background, degrees, certifications, etc."
+            />
+          </EditableField>
         </div>
 
         {/* Work Experience */}
@@ -1147,13 +1162,15 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
             Work Experience *
           </label>
-          <textarea
-            value={data.workExperience}
-            onChange={(e) => updateData('workExperience', e.target.value)}
-            rows={4}
-            className={getFieldClass(darkMode, false)}
-            placeholder="Describe your professional experience, previous roles, achievements, etc."
-          />
+          <EditableField darkMode={darkMode} multiline label="Edit work experience">
+            <textarea
+              value={data.workExperience}
+              onChange={(e) => updateData('workExperience', e.target.value)}
+              rows={10}
+              className={`${getFieldClass(darkMode, false)} min-h-[260px] resize-y`}
+              placeholder="Describe your professional experience, previous roles, achievements, etc."
+            />
+          </EditableField>
         </div>
 
         {/* Skills */}
@@ -1177,19 +1194,54 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
           )}
         </div>
 
+        {/* Job Category */}
+        <div>
+          <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
+            Job Category *
+          </label>
+          <select
+            value={data.category}
+            onChange={(e) => updateData('category', e.target.value)}
+            onBlur={() => handleBlur && handleBlur('category')}
+            className={`w-full px-4 py-4 min-h-[56px] text-base rounded-xl font-body backdrop-blur-xl border transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500/20 ${
+              darkMode
+                ? 'bg-white/[0.04] border-cyan-500/30 text-white focus:border-cyan-400 focus:bg-white/[0.08]'
+                : 'bg-white/80 border-cyan-200/60 text-gray-900 focus:border-cyan-400 focus:bg-white'
+            }`}
+          >
+            <option value="" className={darkMode ? 'bg-gray-900 text-gray-400' : 'bg-white text-gray-500'}>
+              Select your job category
+            </option>
+            {JOB_CATEGORIES.map((cat) => (
+              <option
+                key={cat.title}
+                value={cat.title}
+                className={darkMode ? 'bg-gray-900 text-white' : 'bg-white text-gray-900'}
+              >
+                {cat.title} — {cat.examples}
+              </option>
+            ))}
+          </select>
+          <p className={`text-xs mt-1 font-body ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>
+            Used to list your profile under the right category on the homepage.
+          </p>
+        </div>
+
         {/* Primary Skill */}
         <div>
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
             Primary Skill *
           </label>
-          <input
-            type="text"
-            value={data.primarySkill}
-            onChange={(e) => updateData('primarySkill', e.target.value)}
-            onBlur={() => handleBlur && handleBlur('primarySkill')}
-            className={getFieldClass(darkMode, Boolean(touched?.primarySkill && errors?.primarySkill))}
-            placeholder="e.g., Web Development, Graphic Design, Content Writing"
-          />
+          <EditableField darkMode={darkMode} label="Edit primary skill">
+            <input
+              type="text"
+              value={data.primarySkill}
+              onChange={(e) => updateData('primarySkill', e.target.value)}
+              onBlur={() => handleBlur && handleBlur('primarySkill')}
+              className={getFieldClass(darkMode, Boolean(touched?.primarySkill && errors?.primarySkill))}
+              placeholder="e.g., Web Development, Graphic Design, Content Writing"
+            />
+          </EditableField>
           {touched?.primarySkill && errors?.primarySkill && (
             <p className="text-red-500 text-xs mt-1 font-body">{errors.primarySkill}</p>
           )}
@@ -1245,14 +1297,16 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
             Years of Experience *
           </label>
-          <input
-            type="text"
-            value={data.yearsOfExperience}
-            onChange={(e) => updateData('yearsOfExperience', e.target.value)}
-            onBlur={() => handleBlur && handleBlur('yearsOfExperience')}
-            className={getFieldClass(darkMode, Boolean(touched?.yearsOfExperience && errors?.yearsOfExperience))}
-            placeholder="e.g., 3 years"
-          />
+          <EditableField darkMode={darkMode} label="Edit years of experience">
+            <input
+              type="text"
+              value={data.yearsOfExperience}
+              onChange={(e) => updateData('yearsOfExperience', e.target.value)}
+              onBlur={() => handleBlur && handleBlur('yearsOfExperience')}
+              className={getFieldClass(darkMode, Boolean(touched?.yearsOfExperience && errors?.yearsOfExperience))}
+              placeholder="e.g., 3 years"
+            />
+          </EditableField>
           {touched?.yearsOfExperience && errors?.yearsOfExperience && (
             <p className="text-red-500 text-xs mt-1 font-body">{errors.yearsOfExperience}</p>
           )}
@@ -1291,14 +1345,16 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
             Portfolio URL
           </label>
-          <input
-            type="url"
-            value={data.portfolioUrl}
-            onChange={(e) => updateData('portfolioUrl', e.target.value)}
-            onBlur={() => handleBlur && handleBlur('portfolioUrl')}
-            className={getFieldClass(darkMode, Boolean(touched?.portfolioUrl && errors?.portfolioUrl))}
-            placeholder="https://yourportfolio.com"
-          />
+          <EditableField darkMode={darkMode} label="Edit portfolio URL">
+            <input
+              type="url"
+              value={data.portfolioUrl}
+              onChange={(e) => updateData('portfolioUrl', e.target.value)}
+              onBlur={() => handleBlur && handleBlur('portfolioUrl')}
+              className={getFieldClass(darkMode, Boolean(touched?.portfolioUrl && errors?.portfolioUrl))}
+              placeholder="https://yourportfolio.com"
+            />
+          </EditableField>
           {touched?.portfolioUrl && errors?.portfolioUrl && (
             <p className="text-red-500 text-xs mt-1 font-body">{errors.portfolioUrl}</p>
           )}
@@ -1309,14 +1365,16 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
             <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
               LinkedIn URL <span className={`text-xs font-normal ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>(Optional)</span>
             </label>
-            <input
-              type="url"
-              value={data.linkedinUrl}
-              onChange={(e) => updateData('linkedinUrl', e.target.value)}
-              onBlur={() => handleBlur && handleBlur('linkedinUrl')}
-              className={getFieldClass(darkMode, Boolean(touched?.linkedinUrl && errors?.linkedinUrl))}
-              placeholder="https://linkedin.com/in/yourprofile"
-            />
+            <EditableField darkMode={darkMode} label="Edit LinkedIn URL">
+              <input
+                type="url"
+                value={data.linkedinUrl}
+                onChange={(e) => updateData('linkedinUrl', e.target.value)}
+                onBlur={() => handleBlur && handleBlur('linkedinUrl')}
+                className={getFieldClass(darkMode, Boolean(touched?.linkedinUrl && errors?.linkedinUrl))}
+                placeholder="https://linkedin.com/in/yourprofile"
+              />
+            </EditableField>
             {touched?.linkedinUrl && errors?.linkedinUrl && (
               <p className="text-red-500 text-xs mt-1 font-body">{errors.linkedinUrl}</p>
             )}
@@ -1326,14 +1384,16 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
             <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
               GitHub URL <span className={`text-xs font-normal ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>(Optional)</span>
             </label>
-            <input
-              type="url"
-              value={data.githubUrl}
-              onChange={(e) => updateData('githubUrl', e.target.value)}
-              onBlur={() => handleBlur && handleBlur('githubUrl')}
-              className={getFieldClass(darkMode, Boolean(touched?.githubUrl && errors?.githubUrl))}
-              placeholder="https://github.com/yourusername"
-            />
+            <EditableField darkMode={darkMode} label="Edit GitHub URL">
+              <input
+                type="url"
+                value={data.githubUrl}
+                onChange={(e) => updateData('githubUrl', e.target.value)}
+                onBlur={() => handleBlur && handleBlur('githubUrl')}
+                className={getFieldClass(darkMode, Boolean(touched?.githubUrl && errors?.githubUrl))}
+                placeholder="https://github.com/yourusername"
+              />
+            </EditableField>
             {touched?.githubUrl && errors?.githubUrl && (
               <p className="text-red-500 text-xs mt-1 font-body">{errors.githubUrl}</p>
             )}
@@ -1501,6 +1561,7 @@ const ReviewStep: React.FC<StepProps> = ({ data, updateData, onPrev, onSubmit, i
         experience: data.workExperience || "",
         workExperience: data.workExperience || "",
         skills: data.skills || [],
+        category: data.category || "",
         primarySkill: data.primarySkill || "",
         experienceLevel: data.experienceLevel || "",
         yearsOfExperience: data.yearsOfExperience || "",

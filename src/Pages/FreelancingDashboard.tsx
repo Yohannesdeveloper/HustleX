@@ -121,6 +121,7 @@ const FreelancingDashboard: React.FC = () => {
   // Applications state
   const [applications, setApplications] = useState<any[]>([]);
   const [applicationsLoading, setApplicationsLoading] = useState(false);
+  const [pendingInvitesCount, setPendingInvitesCount] = useState(0);
 
   // Profile state
   const [profile, setProfile] = useState<any>(null);
@@ -140,6 +141,15 @@ const FreelancingDashboard: React.FC = () => {
     if (user) {
       fetchAnalyticsData();
       fetchProfile();
+      apiService
+        .getMyJobInvitations()
+        .then((invites) => {
+          const count = Array.isArray(invites)
+            ? invites.filter((i: any) => i.status === "pending" && i.isJobStillOpen).length
+            : 0;
+          setPendingInvitesCount(count);
+        })
+        .catch(() => {});
     }
   }, [user]);
 
@@ -152,11 +162,10 @@ const FreelancingDashboard: React.FC = () => {
 
 
 
-  // Fetch profile data when profile tab or overview tab is selected
+  // Fetch profile data when profile tab is selected
   useEffect(() => {
-    if ((activeTab === "profile" || activeTab === "overview") && user) {
+    if (activeTab === "profile" && user) {
       fetchProfile();
-      fetchApplications(); // Also fetch applications for overview tab
     }
   }, [activeTab, user]);
 
@@ -216,9 +225,12 @@ const FreelancingDashboard: React.FC = () => {
 
     setAnalyticsLoading(true);
     try {
-      // Fetch jobs and applications
-      const { jobs } = await apiService.getJobs();
-      const apps = await apiService.getMyApplications();
+      // Fetch jobs and applications in parallel
+      const [{ jobs }, apps] = await Promise.all([
+        apiService.getJobs(),
+        apiService.getMyApplications(),
+      ]);
+      setApplications(apps);
 
       // Calculate analytics
       const totalJobs = jobs.length;
@@ -249,10 +261,12 @@ const FreelancingDashboard: React.FC = () => {
           ? Math.round(
               hiredWithDates.reduce((sum, app) => {
                 const diffDays =
-                  Math.abs(
-                    new Date(app.updatedAt).getTime() - new Date(app.appliedAt).getTime()
-                  ) /
-                  (1000 * 60 * 60 * 24);
+                  app.updatedAt
+                    ? Math.abs(
+                        new Date(app.updatedAt).getTime() - new Date(app.appliedAt).getTime()
+                      ) /
+                      (1000 * 60 * 60 * 24)
+                    : 0;
                 return sum + diffDays;
               }, 0) / hiredWithDates.length
             )
@@ -269,7 +283,9 @@ const FreelancingDashboard: React.FC = () => {
       }, {} as Record<string, { jobs: number; applications: number; hired: number }>);
 
       apps.forEach((app) => {
-        const category = app.job?.category || "General";
+        const category =
+          (typeof app.job === "object" && app.job !== null ? app.job.category : undefined) ||
+          "General";
         if (!categoryStats[category]) {
           categoryStats[category] = { jobs: 0, applications: 0, hired: 0 };
         }
@@ -328,10 +344,12 @@ const FreelancingDashboard: React.FC = () => {
           ? Math.round(
               respondedApps.reduce((sum, app) => {
                 const diffHours =
-                  Math.abs(
-                    new Date(app.updatedAt).getTime() - new Date(app.appliedAt).getTime()
-                  ) /
-                  (1000 * 60 * 60);
+                  app.updatedAt
+                    ? Math.abs(
+                        new Date(app.updatedAt).getTime() - new Date(app.appliedAt).getTime()
+                      ) /
+                      (1000 * 60 * 60)
+                    : 0;
                 return sum + diffHours;
               }, 0) / respondedApps.length
             )
@@ -353,7 +371,9 @@ const FreelancingDashboard: React.FC = () => {
       // Realtime earnings: calculated from actual hired job budgets
       const hiredApps = apps.filter((app) => app.status === "hired");
       const earnings = hiredApps.reduce((sum, app) => {
-        const budgetStr = app.job?.budget || "";
+        const budgetVal =
+          typeof app.job === "object" && app.job !== null ? app.job.budget : undefined;
+        const budgetStr = String(budgetVal ?? "");
         const numbers = budgetStr.replace(/,/g, "").match(/\d+/g);
         if (numbers && numbers.length > 0) {
           const val = parseFloat(numbers[0]);
@@ -369,7 +389,7 @@ const FreelancingDashboard: React.FC = () => {
       
       jobs.forEach((job) => {
         const text = `${job.title || ""} ${job.description || ""} ${job.category || ""}`.toLowerCase();
-        const budgetMatches = (job.budget || "").replace(/,/g, "").match(/\d+/g);
+        const budgetMatches = String(job.budget ?? "").replace(/,/g, "").match(/\d+/g);
         const budgetNum = budgetMatches ? parseFloat(budgetMatches[0]) : 0;
 
         knownSkills.forEach((skill) => {
@@ -585,6 +605,11 @@ const FreelancingDashboard: React.FC = () => {
                 )}
                 <span className="hidden xs:inline">{tab.label}</span>
                 <span className="xs:hidden">{tab.label.split(" ")[0]}</span>
+                {tab.id === "myApplications" && pendingInvitesCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500 text-black">
+                    {pendingInvitesCount}
+                  </span>
+                )}
               </motion.button>
             ))}
             </div>
