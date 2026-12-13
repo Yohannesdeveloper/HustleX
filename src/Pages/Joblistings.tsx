@@ -1437,12 +1437,17 @@ const JobListings: React.FC = () => {
                         {job.title}
                       </h3>
                       {job.company && (
-                        <p
-                          className={`text-sm sm:text-base md:text-lg font-medium font-inter break-words ${darkMode ? "text-white/90" : "text-black/90"
-                            }`}
-                        >
-                          {job.company}
-                        </p>
+                        <div className="flex items-center gap-2">
+                          <p
+                            className={`text-sm sm:text-base md:text-lg font-medium font-inter break-words ${darkMode ? "text-white/90" : "text-black/90"
+                              }`}
+                          >
+                            {job.company}
+                          </p>
+                          {job.companyVerified && (
+                            <CheckCircle className="w-4 h-4 text-emerald-400 fill-emerald-400/20 flex-shrink-0" title="Verified Company" />
+                          )}
+                        </div>
                       )}
                       <div className="flex items-center gap-2 min-w-0">
                         <div className="flex items-center gap-1.5">

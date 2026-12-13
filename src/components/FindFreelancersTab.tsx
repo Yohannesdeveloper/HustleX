@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import { useNavigate } from "react-router-dom";
-import { Search, Filter, X, MapPin, Briefcase, Clock, MessageCircle, Sparkles, Star, TrendingUp, Zap, Users, Eye, Lock, RefreshCw, Send } from "lucide-react";
+import { Search, Filter, X, MapPin, Briefcase, Clock, MessageCircle, Sparkles, Star, TrendingUp, Zap, Users, Eye, Lock, RefreshCw, Send, CheckCircle } from "lucide-react";
 import apiService from "../services/api";
 import { FreelancerWithStatus } from "../types";
 import StatusIndicator from "./StatusIndicator";
@@ -801,6 +801,9 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
                       <h3 className={`font-bold text-sm md:text-base truncate max-w-[200px] font-display ${darkMode ? "text-white group-hover:text-cyan-300" : "text-gray-900 group-hover:text-cyan-700"} transition-colors duration-200`}>
                         {fullName}
                       </h3>
+                      {profile.isProfileComplete && (
+                        <CheckCircle className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400/20 flex-shrink-0" title="Verified Freelancer" />
+                      )}
                       {index < 3 && !searchTerm && (
                         <span className={`shrink-0 px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider font-body ${darkMode ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/20" : "bg-cyan-100 text-cyan-700 border border-cyan-200"}`}>
                           ★ Top

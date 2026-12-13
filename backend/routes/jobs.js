@@ -4,6 +4,7 @@ const { body, validationResult } = require("express-validator");
 const Job = require("../models/Job");
 const Application = require("../models/Application");
 const JobInvite = require("../models/JobInvite");
+const Company = require("../models/Company");
 const { auth, adminAuth } = require("../middleware/auth");
 const { checkSubscriptionForJobPosting, getUserJobPostingStatus } = require("../middleware/subscription");
 const { cacheMiddleware, invalidatePattern, setCache, getCache } = require("../middleware/cache");
@@ -101,10 +102,26 @@ router.get("/", cacheMiddleware(300), async (req, res) => {
         .catch(() => {});
     }
 
+    // Fetch company verification status for all jobs
+    const companyIds = jobs.map((job) => job.postedBy?._id).filter(Boolean);
+    const companies = await Company.find({ userId: { $in: companyIds } })
+      .select("userId verificationStatus")
+      .lean();
+    const companyVerificationMap = new Map(
+      companies.map((c) => [String(c.userId), c.verificationStatus === "verified"])
+    );
+
+    // Add verification status to each job
+    const jobsWithVerification = jobs.map((job) => ({
+      ...job.toObject(),
+      companyVerified: companyVerificationMap.get(String(job.postedBy?._id)) || false,
+      freelancerVerified: job.postedBy?.profile?.isProfileComplete || false,
+    }));
+
     const total = Math.max(0, (await Job.countDocuments(filter)) - expiredIds.length);
 
     res.json({
-      jobs,
+      jobs: jobsWithVerification,
       pagination: {
         current: page,
         pages: Math.ceil(total / limit),
