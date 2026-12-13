@@ -867,6 +867,11 @@ const JobDetailsMongo: React.FC = () => {
                             }`}
                         />
                         {job.company}
+                        {job.companyVerified && (
+                          <span className="flex items-center gap-1 px-2 py-0.5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-bold rounded-full border border-emerald-500/30">
+                            ✅ Verified Company
+                          </span>
+                        )}
                       </div>
                     )}
                     <div

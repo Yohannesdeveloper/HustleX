@@ -498,8 +498,15 @@ router.get("/:id", async (req, res) => {
       .select("title budget category jobType workLocation deadline createdAt")
       .lean();
 
+    // Fetch company verification status
+    const company = await Company.findOne({ userId: job.postedBy._id })
+      .select("verificationStatus")
+      .lean();
+    const companyVerified = company?.verificationStatus === "verified";
+
     res.json({
       ...job.toObject(),
+      companyVerified,
       similarJobs
     });
   } catch (error) {
