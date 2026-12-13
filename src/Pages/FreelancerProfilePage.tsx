@@ -377,7 +377,9 @@ const FreelancerProfilePage: React.FC = () => {
                       title="Verified Professional"
                       className="flex-shrink-0"
                     >
-                      <CheckCircle className="w-6 h-6 text-emerald-400 fill-emerald-400/20" />
+                      <span className="flex items-center gap-1 px-2 py-0.5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-bold rounded-full border border-emerald-500/30">
+                        ✅ Verified
+                      </span>
                     </motion.span>
                   )}
                 </h1>

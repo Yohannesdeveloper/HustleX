@@ -939,9 +939,16 @@ const Home = () => {
                                     />
                                   </div>
 
-                                  <h4 className={`font-bold text-base truncate max-w-full ${darkMode ? "text-white" : "text-slate-900"}`}>
-                                    {fullName}
-                                  </h4>
+                                  <div className="flex items-center justify-center gap-1.5">
+                                    <h4 className={`font-bold text-base truncate max-w-full ${darkMode ? "text-white" : "text-slate-900"}`}>
+                                      {fullName}
+                                    </h4>
+                                    {profile.isProfileComplete && (
+                                      <span className="flex items-center gap-0.5 px-1.5 py-0.5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold rounded-full border border-emerald-500/30 flex-shrink-0">
+                                        ✅ Verified
+                                      </span>
+                                    )}
+                                  </div>
                                   <p className={`text-xs font-semibold mt-0.5 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`}>
                                     {primarySkill}
                                   </p>

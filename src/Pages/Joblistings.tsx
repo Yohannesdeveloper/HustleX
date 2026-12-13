@@ -1445,7 +1445,9 @@ const JobListings: React.FC = () => {
                             {job.company}
                           </p>
                           {job.companyVerified && (
-                            <CheckCircle className="w-4 h-4 text-emerald-400 fill-emerald-400/20 flex-shrink-0" title="Verified Company" />
+                            <span className="flex items-center gap-1 px-2 py-0.5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold rounded-full border border-emerald-500/30 flex-shrink-0">
+                              ✅ Verified Company
+                            </span>
                           )}
                         </div>
                       )}
