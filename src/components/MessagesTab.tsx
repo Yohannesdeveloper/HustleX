@@ -3314,15 +3314,6 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                   whileHover={{ x: 3, scale: 1.005 }}
                   whileTap={{ scale: 0.995 }}
                 >
-                  {conv.unreadCount > 0 && (
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      className="absolute -top-1 -right-1 z-10 min-w-[18px] h-[18px] rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-[9px] font-bold font-body flex items-center justify-center px-1 shadow-lg shadow-cyan-500/30"
-                    >
-                      {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
-                    </motion.div>
-                  )}
                   <div className="flex items-start gap-3">
                     <div className="relative flex-shrink-0">
                       <motion.div
@@ -3374,16 +3365,22 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                           </button>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        {conv.unreadCount > 0 && (
-                          <span className="text-cyan-400 text-xs font-semibold">•</span>
-                        )}
-                        <p className={`text-xs truncate font-body ${conv.unreadCount > 0
+                      <div className="flex items-center justify-between gap-2">
+                        <p className={`text-xs truncate font-body min-w-0 flex-1 ${conv.unreadCount > 0
                           ? darkMode ? "text-white font-medium" : "text-gray-900 font-medium"
                           : darkMode ? "text-gray-400" : "text-gray-600"
                           }`}>
                           {conv.lastMessage ? renderTextWithPickerEmojis(conv.lastMessage, 14) : "Start a conversation..."}
                         </p>
+                        {conv.unreadCount > 0 && (
+                          <motion.div
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            className="shrink-0 min-w-[20px] h-[20px] rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-[10px] font-bold font-body flex items-center justify-center px-1.5 shadow-md shadow-cyan-500/30"
+                          >
+                            {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
+                          </motion.div>
+                        )}
                       </div>
                     </div>
                   </div>
