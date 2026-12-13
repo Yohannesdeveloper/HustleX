@@ -30,6 +30,16 @@ const {
 
 const router = express.Router();
 
+const isCompanyVerified = (company) =>
+  Boolean(
+    company &&
+      (company.verificationStatus === "verified" ||
+        (typeof company.tradeLicense === "string" && company.tradeLicense.trim()) ||
+        (typeof company.taxId === "string" && company.taxId.trim()) ||
+        (typeof company.businessRegistrationNo === "string" &&
+          company.businessRegistrationNo.trim()))
+  );
+
 // ================================
 // @route   GET /api/jobs/posting-status
 // @desc    Get user's job posting status and limits
@@ -102,20 +112,19 @@ router.get("/", cacheMiddleware(300), async (req, res) => {
         .catch(() => {});
     }
 
-    // Fetch company verification status for all jobs
+    // Fetch company verification status for all jobs (verified or legal docs submitted)
     const companyIds = jobs.map((job) => job.postedBy?._id).filter(Boolean);
     const companies = await Company.find({ userId: { $in: companyIds } })
-      .select("userId verificationStatus")
+      .select("userId verificationStatus tradeLicense taxId businessRegistrationNo")
       .lean();
     const companyVerificationMap = new Map(
-      companies.map((c) => [String(c.userId), c.verificationStatus === "verified"])
+      companies.map((c) => [String(c.userId), isCompanyVerified(c)])
     );
 
     // Add verification status to each job
     const jobsWithVerification = jobs.map((job) => ({
       ...job.toObject(),
       companyVerified: companyVerificationMap.get(String(job.postedBy?._id)) || false,
-      freelancerVerified: job.postedBy?.profile?.isProfileComplete || false,
     }));
 
     const total = Math.max(0, (await Job.countDocuments(filter)) - expiredIds.length);
@@ -498,11 +507,13 @@ router.get("/:id", async (req, res) => {
       .select("title budget category jobType workLocation deadline createdAt")
       .lean();
 
-    // Fetch company verification status
-    const company = await Company.findOne({ userId: job.postedBy._id })
-      .select("verificationStatus")
-      .lean();
-    const companyVerified = company?.verificationStatus === "verified";
+    // Fetch company verification status (verified or legal docs submitted)
+    const company = job.postedBy?._id
+      ? await Company.findOne({ userId: job.postedBy._id })
+          .select("verificationStatus tradeLicense taxId businessRegistrationNo")
+          .lean()
+      : null;
+    const companyVerified = isCompanyVerified(company);
 
     res.json({
       ...job.toObject(),

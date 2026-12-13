@@ -123,6 +123,7 @@ export interface Job {
   _id: string;
   title: string;
   company?: string;
+  companyVerified?: boolean;
   description: string;
   budget: string | number;
   duration?: string;
@@ -207,6 +208,7 @@ export interface JobType {
   education?: string;
   gender?: string;
   company?: string;
+  companyVerified?: boolean;
   vacancies?: number;
   address?: string;
   city?: string;

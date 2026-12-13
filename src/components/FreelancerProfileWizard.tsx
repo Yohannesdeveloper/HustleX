@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSelector } from 'react-redux';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { FaArrowLeft } from 'react-icons/fa';
 import { RootState } from '../store';
 import { User } from '../types';
 import apiService from '../services/api';
@@ -676,6 +677,16 @@ const FreelancerProfileWizard: React.FC = () => {
 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
+              <motion.button
+                type="button"
+                onClick={() => navigate(-1)}
+                aria-label="Go back"
+                className={`p-2 rounded-xl ${darkMode ? 'hover:bg-white/5 text-cyan-400' : 'hover:bg-slate-100 text-cyan-600'} transition-colors`}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <FaArrowLeft className="w-5 h-5" />
+              </motion.button>
               {/* Profile Picture in Header */}
               {profileData.profilePicturePreview ? (
                 <img
@@ -1203,20 +1214,21 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
             value={data.category}
             onChange={(e) => updateData('category', e.target.value)}
             onBlur={() => handleBlur && handleBlur('category')}
+            style={{ colorScheme: darkMode ? 'dark' : 'light' }}
             className={`w-full px-4 py-4 min-h-[56px] text-base rounded-xl font-body backdrop-blur-xl border transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500/20 ${
               darkMode
                 ? 'bg-white/[0.04] border-cyan-500/30 text-white focus:border-cyan-400 focus:bg-white/[0.08]'
                 : 'bg-white/80 border-cyan-200/60 text-gray-900 focus:border-cyan-400 focus:bg-white'
             }`}
           >
-            <option value="" className={darkMode ? 'bg-gray-900 text-gray-400' : 'bg-white text-gray-500'}>
+            <option value="" className={darkMode ? 'bg-black text-gray-400' : 'bg-white text-gray-500'}>
               Select your job category
             </option>
             {JOB_CATEGORIES.map((cat) => (
               <option
                 key={cat.title}
                 value={cat.title}
-                className={darkMode ? 'bg-gray-900 text-white' : 'bg-white text-gray-900'}
+                className={darkMode ? 'bg-black text-white' : 'bg-white text-gray-900'}
               >
                 {cat.title} — {cat.examples}
               </option>

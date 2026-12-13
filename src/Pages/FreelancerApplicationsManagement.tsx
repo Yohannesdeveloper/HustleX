@@ -428,18 +428,35 @@ const FreelancerApplicationsManagement: React.FC = () => {
             <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 relative z-10">
                 {/* Header */}
                 <motion.div
-                    className="mb-8"
+                    className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.6 }}
                 >
-                    <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-display tracking-tight mb-2">
-                        <span className="cyan-gradient-text animate-shimmer">My Applications</span>
-                        <Briefcase className="inline-block w-6 h-6 sm:w-7 sm:h-7 ml-2 md:ml-3 text-cyan-400 animate-float" />
-                    </h1>
-                    <p className={`text-base sm:text-lg font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-                        Track and manage your sent job applications in one place.
-                    </p>
+                    <div className="min-w-0">
+                        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-display tracking-tight mb-2">
+                            <span className="cyan-gradient-text animate-shimmer">My Applications</span>
+                            <Briefcase className="inline-block w-6 h-6 sm:w-7 sm:h-7 ml-2 md:ml-3 text-cyan-400 animate-float" />
+                        </h1>
+                        <p className={`text-base sm:text-lg font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+                            Track and manage your sent job applications in one place.
+                        </p>
+                    </div>
+                    <div className="relative w-full md:w-80 lg:w-96 shrink-0">
+                        <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
+                        <input
+                            type="text"
+                            placeholder="Search by job title or company..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm font-body backdrop-blur-xl transition-all ${
+                                darkMode
+                                    ? "bg-white/[0.04] border-cyan-500/30 text-white placeholder-gray-500 focus:border-cyan-400 focus:bg-white/[0.08]"
+                                    : "bg-white/80 border-cyan-200 text-black placeholder-gray-500 focus:border-cyan-400 focus:bg-white"
+                            } focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:shadow-[0_0_20px_rgba(6,242,242,0.08)]`}
+                            style={{ boxShadow: darkMode ? "inset 0 2px 4px rgba(0,0,0,0.2)" : "inset 0 1px 3px rgba(0,0,0,0.04)" }}
+                        />
+                    </div>
                 </motion.div>
 
                 {/* Incoming Job Invitations */}
@@ -594,34 +611,6 @@ const FreelancerApplicationsManagement: React.FC = () => {
                         </div>
                     </motion.div>
                 )}
-
-                {/* Search & Filter Section */}
-                <motion.div
-                    className={`rounded-2xl p-4 sm:p-5 mb-6 glass-card ${
-                        darkMode
-                            ? "bg-black/50 border-cyan-500/20"
-                            : "bg-white/70 border-black/10 shadow-sm shadow-black/5"
-                    }`}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6 }}
-                >
-                    <div className="relative">
-                        <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                        <input
-                            type="text"
-                            placeholder="Search by job title or company..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm font-body backdrop-blur-xl transition-all ${
-                                darkMode
-                                    ? "bg-white/[0.04] border-cyan-500/30 text-white placeholder-gray-500 focus:border-cyan-400 focus:bg-white/[0.08]"
-                                    : "bg-white/80 border-cyan-200 text-black placeholder-gray-500 focus:border-cyan-400 focus:bg-white"
-                            } focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:shadow-[0_0_20px_rgba(6,242,242,0.08)]`}
-                            style={{ boxShadow: darkMode ? "inset 0 2px 4px rgba(0,0,0,0.2)" : "inset 0 1px 3px rgba(0,0,0,0.04)" }}
-                        />
-                    </div>
-                </motion.div>
 
                 {/* Tabs */}
                 <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto overflow-y-hidden scrollbar-hide pb-2 mb-6">

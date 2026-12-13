@@ -370,18 +370,6 @@ const FreelancerProfilePage: React.FC = () => {
 
                 <h1 className="text-3xl font-extrabold flex items-center justify-center gap-2 tracking-tight">
                   {renderTextWithPickerEmojis(fullName, 26)}
-                  {isProfileComplete && (
-                    <motion.span
-                      animate={{ scale: [1, 1.15, 1] }}
-                      transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                      title="Verified Professional"
-                      className="flex-shrink-0"
-                    >
-                      <span className="flex items-center gap-1 px-2 py-0.5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-bold rounded-full border border-emerald-500/30">
-                        ✅ Verified
-                      </span>
-                    </motion.span>
-                  )}
                 </h1>
 
                 <p className="text-cyan-400 font-bold text-xs mt-3.5 tracking-wider uppercase px-4 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 inline-block">

@@ -1335,19 +1335,56 @@ const ApplicationsManagementMongo: React.FC = () => {
         </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 relative z-10">
           <motion.div
-            className="mb-8"
+            className="mb-6"
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-display cyan-gradient-text mb-2">
-              <span className="animate-shimmer">Applications Management</span>
-              <Users className="inline-block w-6 h-6 sm:w-7 sm:h-7 ml-2 md:ml-3 text-cyan-400 animate-float" />
-            </h1>
-            <p className={`font-body ${darkMode ? "text-gray-400" : "text-gray-600"
-              } text-base sm:text-lg`}>
-              Manage and review job applications from freelancers
-            </p>
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div className="min-w-0">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-display cyan-gradient-text mb-2">
+                  <span className="animate-shimmer">Applications Management</span>
+                  <Users className="inline-block w-6 h-6 sm:w-7 sm:h-7 ml-2 md:ml-3 text-cyan-400 animate-float" />
+                </h1>
+                <p className={`font-body ${darkMode ? "text-gray-400" : "text-gray-600"
+                  } text-base sm:text-lg`}>
+                  Manage and review job applications from freelancers
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto lg:min-w-[440px]">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-cyan-400" />
+                  <input
+                    type="text"
+                    placeholder="Search by job title, email, or cover letter..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm font-body backdrop-blur-xl transition-all ${darkMode
+                      ? "bg-white/[0.04] border-cyan-500/30 text-white placeholder-gray-500 focus:border-cyan-400 focus:bg-white/[0.08]"
+                      : "bg-white/80 border-cyan-200 text-black placeholder-gray-500 focus:border-cyan-400 focus:bg-white"
+                      } focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:shadow-[0_0_20px_rgba(6,242,242,0.08)]`}
+                    style={{ boxShadow: darkMode ? "inset 0 2px 4px rgba(0,0,0,0.2)" : "inset 0 1px 3px rgba(0,0,0,0.04)" }}
+                  />
+                </div>
+                <motion.button
+                  onClick={() => setShowFilters(!showFilters)}
+                  className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-body text-sm transition-all glass-card shrink-0 ${darkMode
+                    ? "bg-white/[0.04] border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/10"
+                    : "bg-white/80 border-cyan-200 text-cyan-700 hover:bg-cyan-50/50"
+                    } border`}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  <Filter className="w-5 h-5" />
+                  Filters
+                  {showFilters ? (
+                    <ChevronUp className="w-4 h-4" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" />
+                  )}
+                </motion.button>
+              </div>
+            </div>
           </motion.div>
 
           {notificationStatus.global && (
@@ -1364,85 +1401,42 @@ const ApplicationsManagementMongo: React.FC = () => {
             </motion.div>
           )}
 
-          <motion.div
-            className={`rounded-2xl p-6 mb-8 glass-card ${darkMode
-              ? "bg-black/50 border-cyan-500/20"
-              : "bg-white/70 border-cyan-400/20 shadow-sm shadow-cyan-400/5"
-              }`}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <div className="flex flex-col lg:flex-row gap-4">
-              <div className="flex-1">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-cyan-400" />
-                  <input
-                    type="text"
-                    placeholder="Search by job title, email, or cover letter..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm font-body backdrop-blur-xl transition-all ${darkMode
-                      ? "bg-white/[0.04] border-cyan-500/30 text-white placeholder-gray-500 focus:border-cyan-400 focus:bg-white/[0.08]"
-                      : "bg-white/80 border-cyan-200 text-black placeholder-gray-500 focus:border-cyan-400 focus:bg-white"
-                      } focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:shadow-[0_0_20px_rgba(6,242,242,0.08)]`}
-                    style={{ boxShadow: darkMode ? "inset 0 2px 4px rgba(0,0,0,0.2)" : "inset 0 1px 3px rgba(0,0,0,0.04)" }}
-                  />
-                </div>
-              </div>
-              <motion.button
-                onClick={() => setShowFilters(!showFilters)}
-                className={`flex items-center gap-2 px-4 py-3 rounded-xl font-body text-sm transition-all glass-card ${darkMode
-                  ? "bg-white/[0.04] border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/10"
-                  : "bg-white/80 border-cyan-200 text-cyan-700 hover:bg-cyan-50/50"
-                  } border`}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+          <AnimatePresence>
+            {showFilters && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className={`rounded-2xl p-6 mb-6 glass-card overflow-hidden ${darkMode
+                  ? "bg-black/50 border-cyan-500/20"
+                  : "bg-white/70 border-cyan-400/20 shadow-sm shadow-cyan-400/5"
+                  }`}
               >
-                <Filter className="w-5 h-5" />
-                Filters
-                {showFilters ? (
-                  <ChevronUp className="w-4 h-4" />
-                ) : (
-                  <ChevronDown className="w-4 h-4" />
-                )}
-              </motion.button>
-            </div>
-
-            <AnimatePresence>
-              {showFilters && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="mt-4 pt-4 border-t border-gray-700/50"
-                >
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium font-body text-cyan-400 mb-2">
-                        Filter by Job
-                      </label>
-                      <select
-                        value={selectedJob}
-                        onChange={(e) => setSelectedJob(e.target.value)}
-                        className={`w-full px-3 py-2 rounded-xl border font-body text-sm backdrop-blur-xl transition-all ${darkMode
-                          ? "bg-white/[0.04] border-cyan-500/30 text-white focus:border-cyan-400 focus:bg-white/[0.08]"
-                          : "bg-white/80 border-cyan-200 text-black focus:border-cyan-400 focus:bg-white"
-                          } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
-                      >
-                        <option value="all">All Jobs</option>
-                        {uniqueJobTitles.map((jobTitle) => (
-                          <option key={jobTitle} value={jobTitle}>
-                            {jobTitle}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium font-body text-cyan-400 mb-2">
+                      Filter by Job
+                    </label>
+                    <select
+                      value={selectedJob}
+                      onChange={(e) => setSelectedJob(e.target.value)}
+                      className={`w-full px-3 py-2 rounded-xl border font-body text-sm backdrop-blur-xl transition-all ${darkMode
+                        ? "bg-white/[0.04] border-cyan-500/30 text-white focus:border-cyan-400 focus:bg-white/[0.08]"
+                        : "bg-white/80 border-cyan-200 text-black focus:border-cyan-400 focus:bg-white"
+                        } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
+                    >
+                      <option value="all">All Jobs</option>
+                      {uniqueJobTitles.map((jobTitle) => (
+                        <option key={jobTitle} value={jobTitle}>
+                          {jobTitle}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <div className="h-px bg-gradient-to-r from-transparent via-cyan-500/30 to-transparent mb-6" />
 

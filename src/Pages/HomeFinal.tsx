@@ -105,15 +105,18 @@ const Home = () => {
   const [categoryFreelancersCache, setCategoryFreelancersCache] = useState<Record<string, any[]>>({});
   const [categoryLoading, setCategoryLoading] = useState(false);
   const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [categorySearch, setCategorySearch] = useState("");
 
   const handleToggleCategory = async (categoryTitle: string) => {
     if (activeCategory === categoryTitle) {
       setActiveCategory(null);
+      setCategorySearch("");
       return;
     }
 
     setActiveCategory(categoryTitle);
     setCategoryError(null);
+    setCategorySearch("");
 
     if (categoryFreelancersCache[categoryTitle]) {
       return;
@@ -121,7 +124,7 @@ const Home = () => {
 
     try {
       setCategoryLoading(true);
-      const data = await apiService.getPublicFreelancers(categoryTitle, 12);
+      const data = await apiService.getPublicFreelancers(categoryTitle, 30);
       const list = Array.isArray(data?.freelancers) ? data.freelancers : [];
       setCategoryFreelancersCache((prev) => ({
         ...prev,
@@ -136,6 +139,21 @@ const Home = () => {
   };
 
   const activeFreelancers = activeCategory ? categoryFreelancersCache[activeCategory] || [] : [];
+  const filteredCategoryFreelancers = activeFreelancers.filter((freelancer) => {
+    const q = categorySearch.trim().toLowerCase();
+    if (!q) return true;
+    const profile = freelancer.profile || {};
+    const fullName = `${profile.firstName || ""} ${profile.lastName || ""}`.toLowerCase();
+    const primarySkill = String(profile.primarySkill || "").toLowerCase();
+    const location = String(profile.location || "").toLowerCase();
+    const skills = Array.isArray(profile.skills) ? profile.skills.join(" ").toLowerCase() : "";
+    return (
+      fullName.includes(q) ||
+      primarySkill.includes(q) ||
+      location.includes(q) ||
+      skills.includes(q)
+    );
+  });
   const [openFaqIndices, setOpenFaqIndices] = useState<number[]>([0]);
 
   useEffect(() => {
@@ -849,7 +867,7 @@ const Home = () => {
                             : "bg-white border-cyan-200 shadow-lg shadow-cyan-500/5"
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-4 mb-6">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                           <div>
                             <h3 className={`text-xl sm:text-2xl font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
                               {activeCategory} Freelancers
@@ -860,18 +878,37 @@ const Home = () => {
                                 : "Sign in to view full freelancer profiles and start hiring."}
                             </p>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => setActiveCategory(null)}
-                            aria-label="Close freelancers list"
-                            className={`p-2 rounded-xl border transition-colors ${
-                              darkMode
-                                ? "border-white/10 text-slate-300 hover:bg-white/10"
-                                : "border-slate-200 text-slate-600 hover:bg-slate-100"
-                            }`}
-                          >
-                            <X className="w-5 h-5" />
-                          </button>
+                          <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                            <div className="relative flex-1 sm:w-64">
+                              <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
+                              <input
+                                type="text"
+                                placeholder="Search name, skill, location..."
+                                value={categorySearch}
+                                onChange={(e) => setCategorySearch(e.target.value)}
+                                className={`w-full pl-9 pr-3 py-2 rounded-xl border text-sm backdrop-blur-xl transition-all ${
+                                  darkMode
+                                    ? "bg-white/[0.04] border-cyan-500/30 text-white placeholder-slate-500 focus:border-cyan-400 focus:bg-white/[0.08]"
+                                    : "bg-white border-cyan-200 text-slate-900 placeholder-slate-400 focus:border-cyan-400"
+                                } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveCategory(null);
+                                setCategorySearch("");
+                              }}
+                              aria-label="Close freelancers list"
+                              className={`p-2 rounded-xl border transition-colors shrink-0 ${
+                                darkMode
+                                  ? "border-white/10 text-slate-300 hover:bg-white/10"
+                                  : "border-slate-200 text-slate-600 hover:bg-slate-100"
+                              }`}
+                            >
+                              <X className="w-5 h-5" />
+                            </button>
+                          </div>
                         </div>
 
                         {categoryLoading ? (
@@ -884,9 +921,13 @@ const Home = () => {
                           <p className={`text-center py-10 text-sm ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
                             No freelancers listed in {activeCategory} yet.
                           </p>
+                        ) : filteredCategoryFreelancers.length === 0 ? (
+                          <p className={`text-center py-10 text-sm ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
+                            No freelancers matching "{categorySearch}" in {activeCategory}.
+                          </p>
                         ) : (
                           <div className="grid gap-4 sm:gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                            {activeFreelancers.map((freelancer) => {
+                            {filteredCategoryFreelancers.map((freelancer) => {
                               const profile = freelancer.profile || {};
                               const fullName =
                                 `${profile.firstName || ""} ${profile.lastName || ""}`.trim() ||
@@ -943,11 +984,6 @@ const Home = () => {
                                     <h4 className={`font-bold text-base truncate max-w-full ${darkMode ? "text-white" : "text-slate-900"}`}>
                                       {fullName}
                                     </h4>
-                                    {profile.isProfileComplete && (
-                                      <span className="flex items-center gap-0.5 px-1.5 py-0.5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold rounded-full border border-emerald-500/30 flex-shrink-0">
-                                        ✅ Verified
-                                      </span>
-                                    )}
                                   </div>
                                   <p className={`text-xs font-semibold mt-0.5 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`}>
                                     {primarySkill}

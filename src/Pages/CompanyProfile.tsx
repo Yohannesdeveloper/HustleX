@@ -641,11 +641,11 @@ const CompanyProfile: React.FC = () => {
                       ? 'bg-white/[0.04] border-cyan-500/30 text-white focus:border-cyan-400 focus:bg-white/[0.08]'
                       : 'bg-white/80 border-cyan-200 text-black focus:border-cyan-400 focus:bg-white'
                   } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
-                  style={{ boxShadow: darkMode ? "inset 0 2px 4px rgba(0,0,0,0.2)" : "inset 0 1px 3px rgba(0,0,0,0.04)" }}
+                  style={{ colorScheme: darkMode ? "dark" : "light", boxShadow: darkMode ? "inset 0 2px 4px rgba(0,0,0,0.2)" : "inset 0 1px 3px rgba(0,0,0,0.04)" }}
                 >
-                  <option value="">Select Industry</option>
+                  <option value="" className={darkMode ? 'bg-black text-white' : 'bg-white text-black'}>Select Industry</option>
                   {industries.map((industry) => (
-                    <option key={industry} value={industry}>{industry}</option>
+                    <option key={industry} value={industry} className={darkMode ? 'bg-black text-white' : 'bg-white text-black'}>{industry}</option>
                   ))}
                 </select>
                 {touched.industry && errors.industry && (
@@ -665,11 +665,11 @@ const CompanyProfile: React.FC = () => {
                       ? 'bg-white/[0.04] border-cyan-500/30 text-white focus:border-cyan-400 focus:bg-white/[0.08]'
                       : 'bg-white/80 border-cyan-200 text-black focus:border-cyan-400 focus:bg-white'
                   } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
-                  style={{ boxShadow: darkMode ? "inset 0 2px 4px rgba(0,0,0,0.2)" : "inset 0 1px 3px rgba(0,0,0,0.04)" }}
+                  style={{ colorScheme: darkMode ? "dark" : "light", boxShadow: darkMode ? "inset 0 2px 4px rgba(0,0,0,0.2)" : "inset 0 1px 3px rgba(0,0,0,0.04)" }}
                 >
-                  <option value="">Select Company Size</option>
+                  <option value="" className={darkMode ? 'bg-black text-white' : 'bg-white text-black'}>Select Company Size</option>
                   {companySizes.map((size) => (
-                    <option key={size} value={size}>{size}</option>
+                    <option key={size} value={size} className={darkMode ? 'bg-black text-white' : 'bg-white text-black'}>{size}</option>
                   ))}
                 </select>
               </div>

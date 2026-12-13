@@ -58,6 +58,10 @@ const userSchema = new mongoose.Schema(
       bio: String,
 
       // Skills & Expertise
+      category: {
+        type: String,
+        trim: true
+      },
       skills: [String],
       primarySkill: String,
       experienceLevel: String,

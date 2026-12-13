@@ -4,8 +4,8 @@ const { LRUCache } = require("lru-cache");
 // L1 Cache: In-memory (per instance, fastest)
 const memoryCache = new LRUCache({
   max: 500, // Max 500 items
-  ttl: 1000 * 60 * 5, // 5 minutes
-  updateAgeOnGet: true,
+  ttl: 1000 * 60 * 5, // 5 minutes default
+  updateAgeOnGet: false,
 });
 
 // L2 Cache: Redis (shared across instances)
@@ -98,7 +98,7 @@ async function setCache(key, value, ttl = 300) {
       return;
     }
 
-    memoryCache.set(key, value);
+    memoryCache.set(key, value, { ttl: ttl * 1000 });
   } catch (error) {
     console.error("Cache SET error:", error.message);
   }

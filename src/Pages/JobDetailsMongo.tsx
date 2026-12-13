@@ -90,6 +90,7 @@ interface JobPost {
   title: string;
   description: string;
   company?: string;
+  companyVerified?: boolean;
   budget: string;
   duration?: string;
   category: string;

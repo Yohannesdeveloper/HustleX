@@ -345,6 +345,7 @@ const JobListings: React.FC = () => {
           title: job.title || "Untitled Job",
           description: job.description || "No description provided",
           company: job.company || undefined,
+          companyVerified: Boolean(job.companyVerified),
           budget: Number(job.budget || job.salary || job.compensationAmount || 0),
           duration: job.duration || "Less than 1 month",
           category: job.category || "Other",
