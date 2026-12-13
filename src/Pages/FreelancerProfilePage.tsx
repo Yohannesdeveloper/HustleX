@@ -123,17 +123,7 @@ const FreelancerProfilePage: React.FC = () => {
   const averageRating = profile.averageRating ||
     (ratedFeedbacks.length > 0
       ? ratedFeedbacks.reduce((sum: number, f: any) => sum + f.rating, 0) / ratedFeedbacks.length
-      : null);
-
-  // Debug log
-  console.log('Freelancer rating debug:', {
-    freelancerId: freelancer._id,
-    averageRating: profile.averageRating,
-    feedbacksCount: feedbacks.length,
-    ratedFeedbacksCount: ratedFeedbacks.length,
-    computedRating: averageRating,
-    feedbacks: feedbacks.slice(0, 3).map((f: any) => ({ rating: f.rating, comment: f.comment?.substring(0, 50) }))
-  });
+      : 5); // Default to 5 stars for new freelancers without ratings
   // Keep meta description in the 120–155 char sweet spot even when the bio is thin
   const metaDescription =
     bio.trim().length >= 120 && !bio.startsWith("No professional overview")
@@ -401,10 +391,6 @@ const FreelancerProfilePage: React.FC = () => {
                     rating={averageRating}
                     size={16}
                   />
-                  {/* Temporary debug display */}
-                  {averageRating === null && (
-                    <span className="text-xs text-red-400 ml-2">No rating ({ratedFeedbacks.length}/{feedbacks.length} rated)</span>
-                  )}
                 </div>
 
                 <div className={`flex items-center justify-center gap-2 mt-4 text-sm font-semibold ${darkMode ? "text-slate-400" : "text-slate-600"}`}>

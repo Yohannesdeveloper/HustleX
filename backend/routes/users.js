@@ -373,7 +373,7 @@ router.get("/public/freelancers", cacheMiddleware(60), async (req, res) => {
 
     const freelancers = await User.find(filter)
       .select(
-        "slug profile.firstName profile.lastName profile.category profile.primarySkill profile.skills profile.location profile.avatar profile.experienceLevel profile.completedWorks profile.specialBadge createdAt"
+        "slug profile.firstName profile.lastName profile.category profile.primarySkill profile.skills profile.location profile.avatar profile.experienceLevel profile.completedWorks profile.specialBadge profile.feedbacks createdAt"
       )
       .sort({ createdAt: -1 })
       .limit(limit)

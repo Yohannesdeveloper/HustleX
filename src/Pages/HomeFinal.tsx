@@ -907,7 +907,7 @@ const Home = () => {
                               const averageRating = profile.averageRating ||
                                 (ratedFeedbacks.length > 0
                                   ? ratedFeedbacks.reduce((sum: number, f: any) => sum + f.rating, 0) / ratedFeedbacks.length
-                                  : null);
+                                  : 5); // Default to 5 stars for new freelancers without ratings
 
                               return (
                                 <div
