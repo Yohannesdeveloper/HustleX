@@ -1,4 +1,5 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const router = express.Router();
 const Message = require("../models/Message");
 const { auth } = require("../middleware/auth");
@@ -12,7 +13,10 @@ const setConnectedUsers = (map) => {
 
 router.get("/conversations", auth, async (req, res) => {
   try {
-    const userId = req.user._id || req.user.id;
+    const rawUserId = req.user._id || req.user.id;
+    const userId = mongoose.Types.ObjectId.isValid(String(rawUserId))
+      ? new mongoose.Types.ObjectId(String(rawUserId))
+      : rawUserId;
     const { page, limit, skip, meta } = parsePagination(req.query, {
       defaultLimit: 30,
       maxLimit: 100,
@@ -22,6 +26,7 @@ router.get("/conversations", auth, async (req, res) => {
       {
         $match: {
           $or: [{ senderId: userId }, { receiverId: userId }],
+          deletedFor: { $ne: userId },
         },
       },
       { $sort: { createdAt: -1 } },
@@ -93,6 +98,7 @@ router.get("/conversation/:conversationId", auth, async (req, res) => {
     const filter = {
       conversationId,
       $or: [{ senderId: userId }, { receiverId: userId }],
+      deletedFor: { $ne: userId },
     };
 
     const [messages, total] = await Promise.all([
@@ -106,6 +112,10 @@ router.get("/conversation/:conversationId", auth, async (req, res) => {
       Message.countDocuments(filter),
     ]);
 
+    const parts = String(conversationId).split("_");
+    const peerId = parts.find((p) => p && String(p) !== String(userId));
+
+    const readAt = new Date();
     Message.updateMany(
       {
         conversationId,
@@ -114,12 +124,23 @@ router.get("/conversation/:conversationId", auth, async (req, res) => {
       },
       {
         read: true,
-        readAt: new Date(),
+        readAt,
       }
-    ).catch((err) => console.error("Mark read background error:", err));
+    )
+      .then((result) => {
+        if (result?.modifiedCount > 0 && peerId) {
+          const io = req.app.get("io");
+          if (io) {
+            io.to(`user:${peerId}`).emit("messagesRead", {
+              conversationId,
+              readerId: String(userId),
+              readAt: readAt.toISOString(),
+            });
+          }
+        }
+      })
+      .catch((err) => console.error("Mark read background error:", err));
 
-    const parts = String(conversationId).split("_");
-    const peerId = parts.find((p) => p && String(p) !== String(userId));
     let messagingStatus = { allowed: true };
     if (peerId) {
       const { canSendDirectMessage } = require("../lib/clientAccess");
@@ -232,6 +253,8 @@ router.delete("/:messageId", auth, async (req, res) => {
   try {
     const { messageId } = req.params;
     const userId = req.user._id || req.user.id;
+    const forEveryone =
+      req.query?.forEveryone === "true" || req.body?.forEveryone === true;
 
     const msg = await Message.findById(messageId);
     if (!msg) {
@@ -245,20 +268,31 @@ router.delete("/:messageId", auth, async (req, res) => {
       return res.status(403).json({ message: "Unauthorized to delete this message" });
     }
 
-    await msg.deleteOne();
-
     const io = req.app.get("io");
-    if (io) {
-      const payload = {
-        messageId,
-        conversationId: msg.conversationId,
-        deletedBy: userId.toString(),
-      };
-      io.to(`user:${msg.senderId.toString()}`).emit("messageDeleted", payload);
-      io.to(`user:${msg.receiverId.toString()}`).emit("messageDeleted", payload);
+    const payload = {
+      messageId,
+      conversationId: msg.conversationId,
+      deletedBy: userId.toString(),
+      forEveryone,
+    };
+
+    if (forEveryone) {
+      await msg.deleteOne();
+      if (io) {
+        io.to(`user:${msg.senderId.toString()}`).emit("messageDeleted", payload);
+        io.to(`user:${msg.receiverId.toString()}`).emit("messageDeleted", payload);
+      }
+    } else {
+      await Message.updateOne(
+        { _id: messageId },
+        { $addToSet: { deletedFor: userId } }
+      );
+      if (io) {
+        io.to(`user:${userId.toString()}`).emit("messageDeleted", payload);
+      }
     }
 
-    res.json({ message: "Message deleted", messageId });
+    res.json({ message: "Message deleted", messageId, forEveryone });
   } catch (error) {
     console.error("Error deleting message:", error);
     res.status(500).json({ message: "Error deleting message" });
@@ -270,6 +304,8 @@ router.delete("/conversation/:conversationId/all", auth, async (req, res) => {
   try {
     let { conversationId } = req.params;
     const userId = req.user._id || req.user.id;
+    const forEveryone =
+      req.query?.forEveryone === "true" || req.body?.forEveryone === true;
 
     if (conversationId.includes("/")) {
       const [userId1, userId2] = conversationId.split("/");
@@ -287,18 +323,34 @@ router.delete("/conversation/:conversationId/all", auth, async (req, res) => {
       return res.status(403).json({ message: "Unauthorized to clear this conversation" });
     }
 
-    const result = await Message.deleteMany({ conversationId });
-
     const io = req.app.get("io");
+    const payload = { conversationId, clearedBy: userId.toString(), forEveryone };
+
+    if (forEveryone) {
+      const result = await Message.deleteMany({ conversationId });
+      if (io) {
+        io.to(`user:${sample.senderId.toString()}`).emit("conversationCleared", payload);
+        io.to(`user:${sample.receiverId.toString()}`).emit("conversationCleared", payload);
+      }
+      return res.json({
+        message: "Conversation cleared for everyone",
+        deletedCount: result.deletedCount || 0,
+        forEveryone: true,
+      });
+    }
+
+    const result = await Message.updateMany(
+      { conversationId },
+      { $addToSet: { deletedFor: userId } }
+    );
     if (io) {
-      const payload = { conversationId, clearedBy: userId.toString() };
-      io.to(`user:${sample.senderId.toString()}`).emit("conversationCleared", payload);
-      io.to(`user:${sample.receiverId.toString()}`).emit("conversationCleared", payload);
+      io.to(`user:${userId.toString()}`).emit("conversationCleared", payload);
     }
 
     res.json({
-      message: "Conversation cleared",
-      deletedCount: result.deletedCount || 0,
+      message: "Conversation cleared for you",
+      deletedCount: result.modifiedCount || 0,
+      forEveryone: false,
     });
   } catch (error) {
     console.error("Error clearing conversation:", error);
@@ -319,6 +371,7 @@ router.post("/", auth, async (req, res) => {
       voiceDuration,
       files,
       clientMessageId,
+      replyTo,
     } = req.body || {};
 
     if (!receiverId) {
@@ -349,6 +402,7 @@ router.post("/", auth, async (req, res) => {
       voiceDuration,
       files,
       clientMessageId,
+      replyTo,
     });
 
     const io = req.app.get("io");

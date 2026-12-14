@@ -753,7 +753,6 @@ const HiringDashboard: React.FC = () => {
                 <div className="mb-6 sm:mb-8">
                   <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold font-display tracking-tight mb-2">
                     <span className="cyan-gradient-text animate-shimmer">Hiring Dashboard</span>
-                    <Sparkles className="inline-block w-6 h-6 sm:w-8 sm:h-8 ml-2 md:ml-3 text-cyan-400 animate-float" />
                   </h1>
                   <p className={`text-base sm:text-lg font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
                     Manage your hiring process and find the best talent
@@ -1020,7 +1019,7 @@ const HiringDashboard: React.FC = () => {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto overflow-y-hidden scrollbar-hide pb-2">
-            <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto flex-1">
+            <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto overflow-y-hidden scrollbar-hide flex-1">
              {tabs.map((tab) => (
                <motion.button
                  key={tab.id}

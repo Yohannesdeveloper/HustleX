@@ -558,7 +558,7 @@ const FreelancingDashboard: React.FC = () => {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto overflow-y-hidden scrollbar-hide pb-2">
-            <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto flex-1">
+            <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto overflow-y-hidden scrollbar-hide flex-1">
             {tabs.map((tab) => (
               <motion.button
                 key={tab.id}
@@ -637,7 +637,6 @@ const FreelancingDashboard: React.FC = () => {
                 animate="visible"
               >
                 <span className="cyan-gradient-text animate-shimmer">Freelance Dashboard</span>
-                <Sparkles className="inline-block w-6 h-6 sm:w-8 sm:h-8 ml-2 md:ml-3 text-cyan-400 animate-float" />
               </motion.h1>
               <p className={`text-base sm:text-lg font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
                 Track your applications, discover opportunities, and grow your freelance career

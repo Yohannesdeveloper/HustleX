@@ -791,6 +791,30 @@ io.on("connection", (socket) => {
     });
   });
 
+  // Mark messages as read in real time and notify the sender
+  socket.on("markRead", async (data) => {
+    try {
+      const readerId = socket.userId || data?.readerId;
+      const { conversationId, peerId } = data || {};
+      if (!readerId || !conversationId) return;
+      const Message = require("./models/Message");
+      const readAt = new Date();
+      const result = await Message.updateMany(
+        { conversationId, receiverId: readerId, read: false },
+        { read: true, readAt }
+      );
+      if (result?.modifiedCount > 0 && peerId) {
+        io.to(`user:${peerId}`).emit("messagesRead", {
+          conversationId,
+          readerId: String(readerId),
+          readAt: readAt.toISOString(),
+        });
+      }
+    } catch (err) {
+      console.warn("markRead error:", err.message);
+    }
+  });
+
   // Handle editing messages
   socket.on("editMessage", async (data) => {
     try {

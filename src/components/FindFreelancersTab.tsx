@@ -519,13 +519,12 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
               whileHover={{ scale: 1.05, rotate: 5 }}
               transition={{ type: "spring", stiffness: 400 }}
             >
-              <Sparkles className={`w-4 h-4 ${darkMode ? "text-cyan-400" : "text-cyan-600"
+              <Users className={`w-4 h-4 ${darkMode ? "text-cyan-400" : "text-cyan-600"
                 }`} />
             </motion.div>
             <div className="min-w-0">
               <h2 className="text-lg md:text-xl font-bold font-display tracking-tight leading-tight">
                 <span className="cyan-gradient-text animate-shimmer">Find Elite Freelancers</span>
-                <Sparkles className="inline-block w-4 h-4 ml-1.5 text-cyan-400 animate-float" />
               </h2>
               <p className={`text-xs font-body ${darkMode ? "text-gray-400" : "text-gray-500"
                 }`}>
@@ -808,16 +807,11 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
                       </div>
                     </div>
 
-                    {/* Name & Badge */}
+                    {/* Name */}
                     <div className="flex items-center justify-center gap-1.5 mb-0.5">
                       <h3 className={`font-bold text-sm md:text-base truncate max-w-[200px] font-display ${darkMode ? "text-white group-hover:text-cyan-300" : "text-gray-900 group-hover:text-cyan-700"} transition-colors duration-200`}>
                         {fullName}
                       </h3>
-                      {index < 3 && !searchTerm && (
-                        <span className={`shrink-0 px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider font-body ${darkMode ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/20" : "bg-cyan-100 text-cyan-700 border border-cyan-200"}`}>
-                          ★ Top
-                        </span>
-                      )}
                     </div>
 
                     {/* Primary Skill */}

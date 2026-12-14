@@ -4,7 +4,8 @@ import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useWebSocket } from "../context/WebSocketContext";
-import { Send, MessageSquare, X, Smile, CheckCircle2, Paperclip, Mic, MicOff, Video, Phone, FileText, Image, File, Trash2, Play, Pause, Square, Music, Film, Archive, Code, Database, FileSpreadsheet, Presentation, MoreVertical, Copy, Forward, Reply, Pencil, Download, Pin, User, ChevronLeft, ArrowLeft, Lock, Briefcase } from "lucide-react";
+import { Send, MessageSquare, X, Smile, Check, CheckCheck, CheckCircle2, Paperclip, Mic, MicOff, Video, Phone, FileText, Image, File, Trash2, Play, Pause, Square, Music, Film, Archive, Code, Database, FileSpreadsheet, Presentation, MoreVertical, Copy, Forward, Reply, Pencil, Download, Pin, User, ChevronLeft, ChevronUp, ChevronDown, ArrowLeft, Lock, Briefcase, Search } from "lucide-react";
+import FloatingDarkModeToggle from "./FloatingDarkModeToggle";
 import {
   isPushSupported,
   subscribeToPushNotifications,
@@ -78,10 +79,42 @@ interface StoredMessage {
   receiverName?: string;
   editedAt?: string;
   isEdited?: boolean;
+  read?: boolean;
+  readAt?: string;
+  replyTo?: {
+    messageId: string;
+    text: string;
+    senderName?: string;
+  } | null;
   action?: string;
   isEdit?: boolean;
   messageId?: string;
 }
+
+interface PendingForwardPayload {
+  text?: string;
+  files?: FileAttachment[];
+  voiceData?: string | null;
+  voiceDuration?: number;
+  previewLabel: string;
+}
+
+const dataUrlToBlob = (dataUrl: string): Blob | null => {
+  try {
+    const parts = dataUrl.split(",");
+    if (parts.length < 2) return null;
+    const mimeMatch = parts[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : "application/octet-stream";
+    const binary = atob(parts[1]);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mime });
+  } catch {
+    return null;
+  }
+};
 
 const getNormalizedConversationKey = (userId: string, otherId: string) =>
   `conversation_${[userId, otherId].sort().join("_")}`;
@@ -558,7 +591,20 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   const [messageMenuOpen, setMessageMenuOpen] = useState<string | null>(null);
   const [chatHeaderMenuOpen, setChatHeaderMenuOpen] = useState(false);
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
-  const [replyToMessage, setReplyToMessage] = useState<{ id: string; text: string } | null>(null);
+  const [replyToMessage, setReplyToMessage] = useState<{ id: string; text: string; senderName?: string } | null>(null);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
+
+  const scrollToMessageById = (targetId: string) => {
+    if (!targetId) return;
+    const el = document.querySelector(`[data-message-id="${targetId}"]`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      setHighlightedMessageId(targetId);
+      setTimeout(() => {
+        setHighlightedMessageId((curr) => (curr === targetId ? null : curr));
+      }, 1600);
+    }
+  };
   const [pinnedMessageIds, setPinnedMessageIds] = useState<string[]>([]);
   const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
   const [activePinnedIndex, setActivePinnedIndex] = useState(0);
@@ -594,6 +640,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   }, [selectedConversation?.id, pinnedMessageIds]);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileFreelancer, setProfileFreelancer] = useState<FreelancerWithStatus | null>(null);
+  const [previewImage, setPreviewImage] = useState<{ url: string; name: string } | null>(null);
   const freelancersDirectoryRef = useRef<FreelancerWithStatus[]>([]);
   const messageMenuRef = useRef<HTMLDivElement>(null);
 
@@ -876,46 +923,86 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
           return !(mId && String(mId) === String(data.messageId));
         })
       );
-      // Sync localStorage for the currently-open conversation
-      if (selectedConversation) {
-        const conversationKey = getNormalizedConversationKey(user._id, selectedConversation.freelancerId);
-        const stored = getStoredMessages(conversationKey);
-        const next = stored.filter((msg) => {
-          const mId = msg._id || msg.id;
-          return !(mId && String(mId) === String(data.messageId));
-        });
-        localStorage.setItem(conversationKey, JSON.stringify(next));
+      // Sync localStorage even if the conversation is not currently open
+      const convKeyFromEvent = data.conversationId
+        ? `conversation_${data.conversationId}`
+        : selectedConversation
+          ? getNormalizedConversationKey(user._id, selectedConversation.freelancerId)
+          : "";
+      if (convKeyFromEvent) {
+        const stored = getStoredMessages(convKeyFromEvent);
+        if (stored.length > 0) {
+          const next = stored.filter((msg) => {
+            const mId = msg._id || msg.id;
+            return !(mId && String(mId) === String(data.messageId));
+          });
+          localStorage.setItem(convKeyFromEvent, JSON.stringify(next));
+        }
       }
     };
 
     const handleConversationCleared = (data: { conversationId: string; clearedBy?: string }) => {
       if (!data?.conversationId) return;
-      // Only react if the cleared conversation matches our currently-selected one
+      const targetConvKey = `conversation_${data.conversationId}`;
+      localStorage.removeItem(targetConvKey);
+      setConversations((prev) =>
+        prev.filter((conv) => {
+          const convBackendId = getNormalizedConversationKey(user._id, conv.freelancerId).replace(/^conversation_/, "");
+          return convBackendId !== data.conversationId;
+        })
+      );
       if (selectedConversation) {
         const myBackendId = getNormalizedConversationKey(user._id, selectedConversation.freelancerId).replace(/^conversation_/, "");
         if (myBackendId === data.conversationId) {
           setMessages([]);
           setSelectedConversation(null);
-          setConversations((prev) =>
-            prev.filter((conv) => !isConvForFreelancer(conv, selectedConversation.freelancerId))
-          );
-          const conversationKey = getNormalizedConversationKey(user._id, selectedConversation.freelancerId);
-          localStorage.removeItem(conversationKey);
           const clearedAt = new Date().toISOString();
           localStorage.setItem(getConversationClearedKey(user._id, selectedConversation.freelancerId), clearedAt);
-          // Allow the user to re-initiate a chat with this person afterwards
           lastProcessedFreelancerIdRef.current = null;
           try { window.history.replaceState({}, ""); } catch { /* no-op */ }
         }
       }
     };
 
+    const handleMessagesRead = (data: { conversationId?: string; readerId?: string; readAt?: string }) => {
+      if (!selectedConversation || !user?._id) return;
+      const expectedConvId = [user._id, selectedConversation.freelancerId].sort().join("_");
+      if (
+        data?.conversationId === expectedConvId ||
+        isSameUser(data?.readerId, selectedConversation.freelancerId)
+      ) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            isSameUser(m.senderId ?? m.sender, user._id) && !m.read
+              ? { ...m, read: true, readAt: data.readAt || new Date().toISOString() }
+              : m
+          )
+        );
+        const convKey = getNormalizedConversationKey(user._id, selectedConversation.freelancerId);
+        const stored = getStoredMessages(convKey);
+        if (stored.length > 0) {
+          localStorage.setItem(
+            convKey,
+            JSON.stringify(
+              stored.map((m) =>
+                isSameUser(m.senderId ?? m.sender, user._id) && !m.read
+                  ? { ...m, read: true, readAt: data.readAt || new Date().toISOString() }
+                  : m
+              )
+            )
+          );
+        }
+      }
+    };
+
     socket.on("messageDeleted", handleMessageDeleted);
     socket.on("conversationCleared", handleConversationCleared);
+    socket.on("messagesRead", handleMessagesRead);
 
     return () => {
       socket.off("messageDeleted", handleMessageDeleted);
       socket.off("conversationCleared", handleConversationCleared);
+      socket.off("messagesRead", handleMessagesRead);
     };
   }, [socket, selectedConversation, user?._id]);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -1153,8 +1240,14 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
         }
 
         // For sender's own messages: handled above (temp message replacement)
-        // For receiver's messages: add to state
+        // For receiver's messages: add to state and mark as read in real time
         if (!isOwnMessage) {
+          if (socket && connected) {
+            socket.emit("markRead", {
+              conversationId: backendConversationId,
+              peerId: senderId,
+            });
+          }
           setMessages((prev) => {
             // Check if message already exists (avoid duplicates)
             const exists = prev.some(m =>
@@ -1202,6 +1295,9 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       });
 
       // Always update conversation list (even for non-current conversations)
+      const isSenderOwnMessage = isSameUser(messageData.senderId, currentUser?._id);
+      const shouldIncrementUnread = !isSenderOwnMessage && !isCurrentConversation;
+
       setConversations((prev) => {
         const normalizedKey = getNormalizedConversationKey(currentUser?._id || "", targetFreelancerId || "");
         const existingConv = prev.find(
@@ -1215,6 +1311,9 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                 ...conv,
                 lastMessage: messageData.message,
                 lastMessageTime: messageData.createdAt || new Date().toISOString(),
+                unreadCount: isCurrentConversation
+                  ? 0
+                  : (conv.unreadCount || 0) + (shouldIncrementUnread ? 1 : 0),
               }
               : conv
           );
@@ -1238,6 +1337,9 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                   ...conv,
                   lastMessage: messageData.message,
                   lastMessageTime: messageData.createdAt || new Date().toISOString(),
+                  unreadCount: isCurrentConversation
+                    ? 0
+                    : (conv.unreadCount || 0) + (shouldIncrementUnread ? 1 : 0),
                 }
                 : conv
             ).sort((a, b) =>
@@ -1247,7 +1349,6 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
 
           const profile = messageData.sender?.profile || {};
           const senderName = `${profile.firstName || ""} ${profile.lastName || ""}`.trim() || messageData.sender?.email || "Unknown";
-          const isSenderOwnMessage = isSameUser(messageData.senderId, currentUser?._id);
           const fallbackName = currentSelectedConv?.freelancerName || senderName;
           const fallbackEmail = currentSelectedConv?.freelancerEmail || messageData.sender?.email || "";
 
@@ -1258,7 +1359,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
             freelancerEmail: isSenderOwnMessage ? fallbackEmail : (messageData.sender?.email || ""),
             lastMessage: messageData.message,
             lastMessageTime: messageData.createdAt || new Date().toISOString(),
-            unreadCount: 0,
+            unreadCount: shouldIncrementUnread ? 1 : 0,
           };
 
           const seen = new Set<string>();
@@ -1466,9 +1567,6 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
           const msgTime = new Date(lm.createdAt || lm.timestamp || 0).getTime();
           if (clearedAtTs && msgTime <= clearedAtTs) continue;
 
-          if (processedOtherIds.has(otherId)) continue;
-          processedOtherIds.add(otherId);
-
           const normalizedKey = getNormalizedConversationKey(user._id, otherId);
           const otherUser = senderIdStr === String(user._id) ? lm.receiverId : lm.senderId;
           let freelancer = directory.find((f: FreelancerWithStatus) => f._id === otherId);
@@ -1495,6 +1593,42 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
             freelancersDirectoryRef.current = directory;
           }
 
+          if (processedOtherIds.has(otherId)) {
+            const existingIdx = convs.findIndex((c) => c.freelancerId === otherId);
+            if (existingIdx !== -1) {
+              const existing = convs[existingIdx];
+              const mergedProfile = {
+                ...(existing.freelancer?.profile || {}),
+                ...(otherUser && typeof otherUser === "object" ? otherUser.profile || {} : {}),
+                ...(freelancer?.profile || {}),
+              };
+              const mergedFreelancer = (freelancer || existing.freelancer || otherUser)
+                ? ({
+                  ...(existing.freelancer || {}),
+                  ...(otherUser && typeof otherUser === "object" ? otherUser : {}),
+                  ...(freelancer || {}),
+                  profile: mergedProfile,
+                } as FreelancerWithStatus)
+                : undefined;
+              const serverTs = new Date(lm.createdAt || lm.timestamp || 0).getTime();
+              const localTs = new Date(existing.lastMessageTime || 0).getTime();
+              convs[existingIdx] = {
+                ...existing,
+                freelancer: mergedFreelancer,
+                freelancerEmail: existing.freelancerEmail || freelancer?.email || otherUser?.email || "",
+                unreadCount: bConv.unreadCount ?? existing.unreadCount,
+                ...(serverTs > localTs && lm.message
+                  ? {
+                    lastMessage: lm.message,
+                    lastMessageTime: lm.createdAt || lm.timestamp || existing.lastMessageTime,
+                  }
+                  : {}),
+              };
+            }
+            continue;
+          }
+          processedOtherIds.add(otherId);
+
           const freelancerName = getFreelancerDisplayName(
             freelancer,
             otherUser?.profile?.firstName
@@ -1510,7 +1644,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
             lastMessage: lm.message || "",
             lastMessageTime: lm.createdAt || lm.timestamp || new Date().toISOString(),
             unreadCount: bConv.unreadCount || 0,
-            freelancer,
+            freelancer: freelancer || otherUser,
           });
         }
       } catch (err) {
@@ -1523,6 +1657,25 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       );
       conversationsRef.current = deduped;
       setConversations(deduped);
+      setSelectedConversation((prev) => {
+        if (!prev) return prev;
+        const matched = deduped.find((c) => isConvForFreelancer(c, prev.freelancerId));
+        if (!matched?.freelancer) return prev;
+        const prevAvatar = prev.freelancer?.profile?.avatar;
+        const nextAvatar = matched.freelancer?.profile?.avatar;
+        if (prevAvatar || !nextAvatar) return prev;
+        return {
+          ...prev,
+          freelancer: {
+            ...(prev.freelancer || {}),
+            ...matched.freelancer,
+            profile: {
+              ...(prev.freelancer?.profile || {}),
+              ...(matched.freelancer.profile || {}),
+            },
+          } as FreelancerWithStatus,
+        };
+      });
     };
 
     loadConversations();
@@ -1546,6 +1699,71 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     [conversations]
   );
 
+  const [conversationSearch, setConversationSearch] = useState("");
+  const [showHeaderSearch, setShowHeaderSearch] = useState(false);
+  const headerSearchInputRef = useRef<HTMLInputElement>(null);
+  const [showMessageSearch, setShowMessageSearch] = useState(false);
+  const [messageSearch, setMessageSearch] = useState("");
+  const messageSearchInputRef = useRef<HTMLInputElement>(null);
+  const [activeSearchMatchIndex, setActiveSearchMatchIndex] = useState(0);
+  const [pendingForward, setPendingForward] = useState<PendingForwardPayload | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    type: "single" | "selected" | "conversation";
+    messageId?: string;
+    messageIds?: string[];
+    conv?: Conversation;
+    peerName: string;
+    title: string;
+  } | null>(null);
+
+  const searchMatchIds = useMemo(() => {
+    const mq = messageSearch.trim().toLowerCase();
+    if (!mq) return [] as string[];
+    return messages
+      .filter(
+        (m) =>
+          (m.message || "").toLowerCase().includes(mq) ||
+          (m.files || []).some((f) => (f.name || "").toLowerCase().includes(mq))
+      )
+      .map((m) => m._id || m.id || `msg_${m.createdAt}_${getUserId(m.senderId ?? m.sender)}`);
+  }, [messages, messageSearch]);
+
+  useEffect(() => {
+    setActiveSearchMatchIndex(searchMatchIds.length > 0 ? searchMatchIds.length - 1 : 0);
+  }, [messageSearch, searchMatchIds.length]);
+
+  useEffect(() => {
+    if (searchMatchIds.length === 0) return;
+    const targetId = searchMatchIds[activeSearchMatchIndex];
+    if (!targetId) return;
+    const el = document.querySelector(`[data-message-id="${targetId}"]`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [activeSearchMatchIndex, searchMatchIds]);
+
+  useEffect(() => {
+    setShowMessageSearch(false);
+    setMessageSearch("");
+    setActiveSearchMatchIndex(0);
+    if (selectedConversation?.freelancerId) {
+      setConversations((prev) =>
+        prev.map((c) =>
+          isConvForFreelancer(c, selectedConversation.freelancerId) && c.unreadCount > 0
+            ? { ...c, unreadCount: 0 }
+            : c
+        )
+      );
+    }
+  }, [selectedConversation?.id, selectedConversation?.freelancerId]);
+  const filteredConversations = useMemo(() => {
+    const q = conversationSearch.trim().toLowerCase();
+    if (!q) return displayConversations;
+    return displayConversations.filter(
+      (c) =>
+        (c.freelancerName || "").toLowerCase().includes(q) ||
+        (c.lastMessage || "").toLowerCase().includes(q)
+    );
+  }, [displayConversations, conversationSearch]);
+
   // Update conversations ref when conversations change
   useEffect(() => {
     if (displayConversations.length !== conversations.length) {
@@ -1553,6 +1771,30 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     }
     conversationsRef.current = displayConversations;
   }, [conversations, displayConversations]);
+
+  const getPeerAvatarUrl = (convOrUser: any, fallbackObj?: any): string | null => {
+    const raw =
+      convOrUser?.freelancer?.profile?.avatar ||
+      convOrUser?.freelancer?.profile?.photoUrl ||
+      convOrUser?.freelancer?.profile?.profileImage ||
+      convOrUser?.freelancer?.companyProfile?.logo ||
+      convOrUser?.freelancer?.company?.logo ||
+      convOrUser?.profile?.avatar ||
+      convOrUser?.profile?.photoUrl ||
+      convOrUser?.profile?.profileImage ||
+      convOrUser?.companyProfile?.logo ||
+      convOrUser?.company?.logo ||
+      convOrUser?.avatar ||
+      convOrUser?.photoUrl ||
+      fallbackObj?.profile?.avatar ||
+      fallbackObj?.profile?.photoUrl ||
+      fallbackObj?.profile?.profileImage ||
+      fallbackObj?.companyProfile?.logo ||
+      fallbackObj?.company?.logo ||
+      fallbackObj?.avatar ||
+      "";
+    return raw ? apiService.getFileUrl(raw) : null;
+  };
 
   // Watch live presence for everyone in the conversation list so dots stay honest
   const listPresenceIds = useMemo(
@@ -1786,7 +2028,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
             setThreadLock({ locked: false });
           }
         })
-        .catch(() => {});
+        .catch(() => { });
 
       try {
         const backendConversationId = conversationKey.replace("conversation_", "");
@@ -1819,29 +2061,54 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
             const peerUser =
               s && String(s._id) === String(selectedConversation.freelancerId) ? s : r;
             const resolvedPeerName = getNameFromChatUser(peerUser || undefined, "");
-            if (resolvedPeerName) {
-              setSelectedConversation((prev) =>
-                prev &&
-                  isConvForFreelancer(prev, selectedConversation.freelancerId) &&
-                  (prev.freelancerName === "Conversation" || prev.freelancerName === "Loading...")
-                  ? {
-                    ...prev,
-                    freelancerName: resolvedPeerName,
-                    freelancerEmail: peerUser?.email || prev.freelancerEmail,
-                  }
-                  : prev
-              );
-              setConversations((prev) =>
-                prev.map((c) =>
-                  isConvForFreelancer(c, selectedConversation.freelancerId) &&
-                    (c.freelancerName === "Conversation" || c.freelancerName === "Loading...")
+            if (resolvedPeerName || peerUser?.profile) {
+              setSelectedConversation((prev) => {
+                if (!prev || !isConvForFreelancer(prev, selectedConversation.freelancerId)) return prev;
+                const needsName = prev.freelancerName === "Conversation" || prev.freelancerName === "Loading...";
+                const needsAvatar = !prev.freelancer?.profile?.avatar && Boolean((peerUser?.profile as { avatar?: string } | undefined)?.avatar);
+                if (!needsName && !needsAvatar) return prev;
+                return {
+                  ...prev,
+                  ...(needsName && resolvedPeerName ? { freelancerName: resolvedPeerName } : {}),
+                  freelancerEmail: peerUser?.email || prev.freelancerEmail,
+                  ...(peerUser?.profile
                     ? {
-                      ...c,
-                      freelancerName: resolvedPeerName,
-                      freelancerEmail: peerUser?.email || c.freelancerEmail,
+                      freelancer: {
+                        ...(prev.freelancer || { _id: String(peerUser._id) }),
+                        email: peerUser.email || prev.freelancer?.email || prev.freelancerEmail,
+                        profile: {
+                          ...(prev.freelancer?.profile || {}),
+                          ...peerUser.profile,
+                        },
+                      } as FreelancerWithStatus,
                     }
-                    : c
-                )
+                    : {}),
+                };
+              });
+              setConversations((prev) =>
+                prev.map((c) => {
+                  if (!isConvForFreelancer(c, selectedConversation.freelancerId)) return c;
+                  const needsName = c.freelancerName === "Conversation" || c.freelancerName === "Loading...";
+                  const needsAvatar = !c.freelancer?.profile?.avatar && Boolean((peerUser?.profile as { avatar?: string } | undefined)?.avatar);
+                  if (!needsName && !needsAvatar) return c;
+                  return {
+                    ...c,
+                    ...(needsName && resolvedPeerName ? { freelancerName: resolvedPeerName } : {}),
+                    freelancerEmail: peerUser?.email || c.freelancerEmail,
+                    ...(peerUser?.profile
+                      ? {
+                        freelancer: {
+                          ...(c.freelancer || { _id: String(peerUser._id) }),
+                          email: peerUser.email || c.freelancer?.email || c.freelancerEmail,
+                          profile: {
+                            ...(c.freelancer?.profile || {}),
+                            ...peerUser.profile,
+                          },
+                        } as FreelancerWithStatus,
+                      }
+                      : {}),
+                  };
+                })
               );
             }
           }
@@ -2014,6 +2281,13 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
 
     // Always add optimistic message to UI for instant feedback
     const tempMessageId = `temp_${Date.now()}`;
+    const replyPayload = replyToMessage
+      ? {
+          messageId: replyToMessage.id,
+          text: replyToMessage.text,
+          senderName: replyToMessage.senderName,
+        }
+      : undefined;
     const tempMessage: StoredMessage = {
       _id: tempMessageId,
       id: tempMessageId,
@@ -2025,6 +2299,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       voiceData: voiceDataUrl,
       voiceDuration: recordingTime,
       files: fileAttachments,
+      replyTo: replyPayload,
       createdAt: new Date().toISOString(),
       sender: {
         _id: user._id,
@@ -2045,6 +2320,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       voiceData: voiceDataUrl,
       voiceDuration: recordingTime,
       files: fileAttachments,
+      replyTo: replyPayload,
       timestamp: tempMessage.createdAt,
       senderName: `${user?.profile?.firstName || ""} ${user?.profile?.lastName || ""}`.trim() || user?.email,
       receiverName: selectedConversation.freelancerName,
@@ -2069,6 +2345,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       files: fileAttachments,
       conversationId: backendConversationId,
       clientMessageId: tempMessageId,
+      replyTo: replyPayload,
     });
 
     // Clear reply state after sending
@@ -2129,7 +2406,42 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     if (extractTextFromChatInput(el) !== newMessage) {
       el.innerHTML = buildAppleEmojiHtml(newMessage);
     }
-  }, [newMessage]);
+  }, [newMessage, selectedConversation?.id]);
+
+  useEffect(() => {
+    if (selectedConversation?.id && pendingForward) {
+      if (pendingForward.text) {
+        const forwardedText = `Fwd: ${pendingForward.text}`;
+        setNewMessage((prev) => (prev ? `${prev}\n\n${forwardedText}` : forwardedText));
+      }
+      if (pendingForward.files && pendingForward.files.length > 0) {
+        const convertedFiles: globalThis.File[] = [];
+        for (const f of pendingForward.files) {
+          if (!f.dataUrl) continue;
+          const blob = dataUrlToBlob(f.dataUrl);
+          if (blob) {
+            convertedFiles.push(
+              new window.File([blob], f.name || "attachment", {
+                type: f.type || blob.type || "application/octet-stream",
+              })
+            );
+          }
+        }
+        if (convertedFiles.length > 0) {
+          setAttachedFiles((prev) => [...prev, ...convertedFiles]);
+        }
+      }
+      if (pendingForward.voiceData) {
+        const vBlob = dataUrlToBlob(pendingForward.voiceData);
+        if (vBlob) {
+          setAudioBlob(vBlob);
+          setRecordingTime(pendingForward.voiceDuration || 0);
+        }
+      }
+      setPendingForward(null);
+      setTimeout(() => chatInputRef.current?.focus(), 80);
+    }
+  }, [selectedConversation?.id, pendingForward]);
 
   const handleEmojiClick = (emojiData: EmojiClickData) => {
     const el = chatInputRef.current;
@@ -2721,17 +3033,16 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   };
 
   // Message action handlers
-  const handleDeleteMessage = (messageId: string) => {
-    // Guard: never attempt a real delete for synthetic UI-only ids (they don't exist on the backend)
+  const performDeleteMessage = (messageId: string, forEveryone: boolean) => {
     const isSyntheticId = typeof messageId === "string" && messageId.startsWith("msg_");
 
-    // Remove from messages state (optimistic UI)
-    setMessages(prev => prev.filter(msg => {
-      const mId = msg._id || msg.id;
-      return mId !== messageId && String(mId) !== String(messageId);
-    }));
+    setMessages((prev) =>
+      prev.filter((msg) => {
+        const mId = msg._id || msg.id;
+        return mId !== messageId && String(mId) !== String(messageId);
+      })
+    );
 
-    // Also remove from localStorage
     if (selectedConversation && user?._id) {
       const conversationKey = getNormalizedConversationKey(user._id, selectedConversation.freelancerId);
       const storedMessages = getStoredMessages(conversationKey);
@@ -2742,14 +3053,22 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       localStorage.setItem(conversationKey, JSON.stringify(updatedMessages));
     }
 
-    // Persist the deletion on the server so a refresh doesn't resurrect the message
     if (!isSyntheticId && messageId) {
-      apiService.deleteMessage(String(messageId)).catch((err) => {
+      apiService.deleteMessage(String(messageId), forEveryone).catch((err) => {
         console.warn("Backend deleteMessage failed:", err?.message || err);
       });
     }
+  };
 
+  const handleDeleteMessage = (messageId: string) => {
     setMessageMenuOpen(null);
+    const peerName = selectedConversation?.freelancerName || "this user";
+    setDeleteConfirm({
+      type: "single",
+      messageId,
+      peerName,
+      title: "Delete message?",
+    });
   };
 
   const handleCopyMessage = (messageText: string) => {
@@ -2781,10 +3100,11 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     setMessageMenuOpen(null);
   };
 
-  const handleReplyToMessage = (messageId: string, messageText: string) => {
+  const handleReplyToMessage = (messageId: string, messageText: string, senderName?: string) => {
     const previewText = messageText.length > 80 ? `${messageText.slice(0, 77)}...` : messageText;
-    setReplyToMessage({ id: messageId, text: previewText });
+    setReplyToMessage({ id: messageId, text: previewText, senderName });
     setMessageMenuOpen(null);
+    setTimeout(() => chatInputRef.current?.focus(), 60);
   };
 
   const handleCancelReply = () => {
@@ -2828,12 +3148,48 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   };
 
   const handleForwardSelectedMessages = () => {
-    const text = getSelectedMessageRecords()
-      .map(({ msg }) => msg.message)
-      .filter(Boolean)
-      .join("\n");
-    if (text) {
-      handleForwardMessage(text);
+    const records = getSelectedMessageRecords();
+    if (records.length === 0) {
+      setSelectedMessageIds([]);
+      return;
+    }
+    const texts: string[] = [];
+    const allFiles: FileAttachment[] = [];
+    let firstVoice: { data: string; duration?: number } | null = null;
+
+    for (const { msg } of records) {
+      const rawText = (msg.message || "").trim();
+      const isPlaceholder = rawText.startsWith("🎤") || rawText.startsWith("📎");
+      if (rawText && !isPlaceholder) {
+        texts.push(rawText);
+      }
+      if (msg.files && msg.files.length > 0) {
+        allFiles.push(...msg.files);
+      }
+      if (!firstVoice && msg.voiceData) {
+        firstVoice = { data: msg.voiceData, duration: msg.voiceDuration };
+      }
+    }
+
+    const joinedText = texts.join("\n");
+    if (joinedText && navigator.clipboard) {
+      navigator.clipboard.writeText(joinedText).catch(() => { });
+    }
+
+    const labelParts: string[] = [];
+    if (joinedText) labelParts.push(joinedText);
+    if (allFiles.length > 0) labelParts.push(`📎 ${allFiles.length} file${allFiles.length > 1 ? "s" : ""}`);
+    if (firstVoice) labelParts.push("🎤 Voice message");
+
+    if (labelParts.length > 0) {
+      setPendingForward({
+        text: joinedText || undefined,
+        files: allFiles.length > 0 ? allFiles : undefined,
+        voiceData: firstVoice?.data || null,
+        voiceDuration: firstVoice?.duration,
+        previewLabel: labelParts.join(" · "),
+      });
+      setSelectedConversation(null);
     }
     setSelectedMessageIds([]);
   };
@@ -2841,8 +3197,16 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   const handleReplySelectedMessage = () => {
     const first = getSelectedMessageRecords()[0];
     if (first) {
-      const preview = first.msg.message || (first.msg.voiceData ? "🎤 Voice message" : "📎 Attachment");
-      handleReplyToMessage(first.id, preview);
+      const preview =
+        first.msg.message ||
+        (first.msg.voiceData
+          ? "🎤 Voice message"
+          : first.msg.files?.length
+            ? `📎 ${first.msg.files[0]?.name || "Attachment"}`
+            : "Message");
+      const currentUserId = getUserId(user as unknown as ChatUser) || user?._id || "";
+      const isOwn = isSameUser(first.msg.senderId ?? first.msg.sender, currentUserId);
+      handleReplyToMessage(first.id, preview, isOwn ? "You" : selectedConversation?.freelancerName);
     }
     setSelectedMessageIds([]);
   };
@@ -2860,23 +3224,52 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
 
   const handleDeleteSelectedMessages = () => {
     const ids = [...selectedMessageIds];
-    setSelectedMessageIds([]);
-    for (const id of ids) {
-      handleDeleteMessage(id);
-    }
+    if (ids.length === 0) return;
+    const peerName = selectedConversation?.freelancerName || "this user";
+    setDeleteConfirm({
+      type: "selected",
+      messageIds: ids,
+      peerName,
+      title: `Delete ${ids.length} message${ids.length > 1 ? "s" : ""}?`,
+    });
   };
 
-  const handleForwardMessage = (messageText: string) => {
-    if (!messageText) {
+  const handleForwardMessage = (msg: StoredMessage) => {
+    const rawText = (msg.message || "").trim();
+    const hasFiles = Boolean(msg.files && msg.files.length > 0);
+    const hasVoice = Boolean(msg.voiceData);
+    const isPlaceholder = rawText.startsWith("🎤") || rawText.startsWith("📎");
+    const realText = rawText && !isPlaceholder ? rawText : "";
+
+    if (!realText && !hasFiles && !hasVoice) {
       setMessageMenuOpen(null);
       return;
     }
-    const forwardPrefix = "Fwd: ";
-    setNewMessage((prev) => {
-      if (!prev) return `${forwardPrefix}${messageText}`;
-      return `${prev}\n\n${forwardPrefix}${messageText}`;
+
+    if (realText && navigator.clipboard) {
+      navigator.clipboard.writeText(realText).catch(() => { });
+    }
+
+    const labelParts: string[] = [];
+    if (realText) labelParts.push(realText);
+    if (hasFiles && msg.files) {
+      labelParts.push(
+        msg.files.length === 1
+          ? `📎 ${msg.files[0].name || "Attachment"}`
+          : `📎 ${msg.files.length} files`
+      );
+    }
+    if (hasVoice) labelParts.push("🎤 Voice message");
+
+    setPendingForward({
+      text: realText || undefined,
+      files: hasFiles ? msg.files : undefined,
+      voiceData: msg.voiceData || null,
+      voiceDuration: msg.voiceDuration,
+      previewLabel: labelParts.join(" · "),
     });
     setMessageMenuOpen(null);
+    setSelectedConversation(null);
   };
 
   const handleCancelEdit = () => {
@@ -2888,9 +3281,8 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     setMessageMenuOpen(prev => prev === messageId ? null : messageId);
   };
 
-  const deleteConversation = (targetConv: Conversation, confirmMessage: string) => {
+  const performDeleteConversation = (targetConv: Conversation, forEveryone: boolean) => {
     if (!user?._id) return;
-    if (!window.confirm(confirmMessage)) return;
 
     if (selectedConversation && isConvForFreelancer(selectedConversation, targetConv.freelancerId)) {
       setMessages([]);
@@ -2920,8 +3312,19 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     setChatHeaderMenuOpen(false);
 
     const backendConversationId = conversationKey.replace(/^conversation_/, "");
-    apiService.clearConversationMessages(backendConversationId).catch((err) => {
+    apiService.clearConversationMessages(backendConversationId, forEveryone).catch((err) => {
       console.warn("Backend clearConversationMessages failed:", err?.message || err);
+    });
+  };
+
+  const deleteConversation = (targetConv: Conversation, confirmMessage: string) => {
+    if (!user?._id) return;
+    setChatHeaderMenuOpen(false);
+    setDeleteConfirm({
+      type: "conversation",
+      conv: targetConv,
+      peerName: targetConv.freelancerName || "this user",
+      title: confirmMessage,
     });
   };
 
@@ -3059,7 +3462,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
 
   return (
     <div
-      className={`h-full flex flex-col relative overflow-hidden rounded-2xl border ${darkMode ? "border-cyan-500/25" : "border-cyan-200/80"
+      className={`h-full flex flex-col relative overflow-hidden rounded-2xl border ${darkMode ? "border-cyan-500/25" : "bg-white text-gray-900 border-gray-200"
         }`}
     >
       <link
@@ -3124,34 +3527,36 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
         .dark .glass-card { background: rgba(0, 0, 0, 0.4); }
       `}</style>
 
-      <div className="absolute inset-0 -z-10 overflow-hidden">
-        <motion.div
-          className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-cyan-500/10 blur-[120px]"
-          animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.5, 0.3] }}
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <motion.div
-          className="absolute -bottom-40 -left-40 w-[500px] h-[500px] rounded-full bg-blue-500/10 blur-[150px]"
-          animate={{ scale: [1.2, 1, 1.2], opacity: [0.2, 0.4, 0.2] }}
-          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <motion.div
-          className="absolute top-1/3 left-1/4 w-64 h-64 rounded-full bg-cyan-500/5 blur-[100px]"
-          animate={{ scale: [1, 1.3, 1], opacity: [0.2, 0.3, 0.2] }}
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-        />
-      </div>
+      {darkMode && (
+        <div className="absolute inset-0 -z-10 overflow-hidden">
+          <motion.div
+            className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-cyan-500/10 blur-[120px]"
+            animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.5, 0.3] }}
+            transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+          />
+          <motion.div
+            className="absolute -bottom-40 -left-40 w-[500px] h-[500px] rounded-full bg-blue-500/10 blur-[150px]"
+            animate={{ scale: [1.2, 1, 1.2], opacity: [0.2, 0.4, 0.2] }}
+            transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+          />
+          <motion.div
+            className="absolute top-1/3 left-1/4 w-64 h-64 rounded-full bg-cyan-500/5 blur-[100px]"
+            animate={{ scale: [1, 1.3, 1], opacity: [0.2, 0.3, 0.2] }}
+            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+          />
+        </div>
+      )}
 
       {/* Header */}
       <motion.div
-        initial={{ opacity: 0, y: -20 }}
+        initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
-        className={`p-4 border-b rounded-t-2xl rounded-b-xl backdrop-blur-xl relative z-10 ${darkMode
-          ? "bg-black/40 border-cyan-500/30"
-          : "bg-white/60 border-cyan-200"
+        className={`px-5 py-3.5 border-b relative z-10 ${darkMode
+          ? "bg-black/60 backdrop-blur-xl border-cyan-500/20"
+          : "bg-white border-gray-100"
           }`}
       >
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             {location.pathname === "/chat" && (
               <button
@@ -3163,7 +3568,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                 aria-label={isClient ? "Back to Hiring Dashboard" : "Back to Dashboard"}
                 className={`p-2 rounded-xl border transition-all ${darkMode
                   ? "bg-white/5 border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/15 hover:border-cyan-400"
-                  : "bg-white/80 border-cyan-200 text-cyan-700 hover:bg-cyan-50 hover:border-cyan-400"
+                  : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300"
                   }`}
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -3172,227 +3577,352 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
             <motion.div
               className={`p-2.5 rounded-xl ${darkMode
                 ? "bg-gradient-to-br from-cyan-500/20 to-blue-500/20 border border-cyan-500/30"
-                : "bg-gradient-to-br from-cyan-100 to-blue-100 border border-cyan-200"
+                : "bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-sm shadow-cyan-500/20"
                 }`}
               whileHover={{ scale: 1.05, rotate: -5 }}
               transition={{ type: "spring", stiffness: 400 }}
             >
-              <MessageSquare className={`w-5 h-5 ${darkMode ? "text-cyan-400" : "text-cyan-600"
+              <MessageSquare className={`w-5 h-5 ${darkMode ? "text-cyan-400" : "text-white"
                 }`} />
             </motion.div>
             <div>
-              <h2 className="text-xl font-bold font-display cyan-gradient-text">
+              <h2 className={`text-lg font-bold font-display tracking-tight ${darkMode ? "cyan-gradient-text" : "text-gray-900"}`}>
                 Messages
               </h2>
-              <p className={`text-xs font-body ${darkMode ? "text-gray-400" : "text-gray-600"
+              <p className={`text-xs font-body ${darkMode ? "text-gray-400" : "text-gray-500"
                 }`}>
                 {displayConversations.length} {displayConversations.length === 1 ? "conversation" : "conversations"}
               </p>
             </div>
           </div>
+          <div className="flex items-center gap-2">
+            <motion.button
+              type="button"
+              onClick={() => {
+                if (selectedConversation) {
+                  setSelectedConversation(null);
+                  setShowHeaderSearch(true);
+                  setTimeout(() => headerSearchInputRef.current?.focus(), 60);
+                } else {
+                  setShowHeaderSearch((prev) => {
+                    const next = !prev;
+                    if (next) {
+                      setTimeout(() => headerSearchInputRef.current?.focus(), 60);
+                    } else {
+                      setConversationSearch("");
+                    }
+                    return next;
+                  });
+                }
+              }}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              title="Search conversations"
+              aria-label="Search conversations"
+              className={`p-2 rounded-xl border transition-all ${showHeaderSearch
+                ? darkMode
+                  ? "bg-cyan-500/20 border-cyan-400 text-cyan-300"
+                  : "bg-cyan-50 border-cyan-400 text-cyan-600"
+                : darkMode
+                  ? "bg-white/5 border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/15 hover:border-cyan-400"
+                  : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300"
+                }`}
+            >
+              <Search className="w-4 h-4" />
+            </motion.button>
+            <FloatingDarkModeToggle />
+          </div>
         </div>
+        <AnimatePresence>
+          {showHeaderSearch && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, marginTop: 0 }}
+              animate={{ opacity: 1, height: "auto", marginTop: 10 }}
+              exit={{ opacity: 0, height: 0, marginTop: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="relative">
+                <Search className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 ${darkMode ? "text-gray-400" : "text-gray-400"}`} />
+                <input
+                  ref={headerSearchInputRef}
+                  type="text"
+                  value={conversationSearch}
+                  onChange={(e) => {
+                    if (selectedConversation) setSelectedConversation(null);
+                    setConversationSearch(e.target.value);
+                  }}
+                  placeholder="Search conversations by name, email, or message..."
+                  className={`w-full pl-9 pr-8 py-2 rounded-xl text-xs font-body border transition-all focus:outline-none ${darkMode
+                    ? "bg-white/[0.06] border-cyan-500/30 text-white placeholder-gray-400 focus:border-cyan-400"
+                    : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:bg-white focus:border-cyan-500"
+                    }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConversationSearch("");
+                    setShowHeaderSearch(false);
+                  }}
+                  aria-label="Close search"
+                  className={`absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full ${darkMode ? "text-gray-400 hover:text-white" : "text-gray-400 hover:text-gray-700"}`}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.div>
 
-      <div className="flex-1 flex overflow-hidden">
-        {/* Conversations List */}
+      <div className="flex-1 flex overflow-hidden min-h-0">
+        {/* Conversations List — full screen until a profile is clicked */}
         <div
-          className={`w-full md:w-96 border-r-2 md:rounded-r-2xl md:rounded-bl-2xl overflow-y-auto custom-scrollbar ${darkMode
-            ? "border-cyan-500/30 bg-black/20 backdrop-blur-xl"
-            : "border-cyan-200 bg-gray-50/50 backdrop-blur-xl"
-            } ${selectedConversation ? "hidden md:block" : ""}`}
+          className={`w-full flex flex-col overflow-hidden ${darkMode
+            ? "bg-black/30 backdrop-blur-xl"
+            : "bg-white"
+            } ${selectedConversation ? "hidden" : "flex"}`}
         >
-          {displayConversations.length === 0 ? (
-            <div className="p-4 h-full flex flex-col">
-              <p className={`text-sm font-semibold mb-1 font-display ${darkMode ? "text-gray-200" : "text-gray-800"}`}>
-                No messages yet
-              </p>
-              <p className={`text-xs mb-4 font-body ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
-                {isClient ? "Go to Find Freelancers to start a conversation" : "Go to Find Jobs to start a conversation"}
-              </p>
-
-              {freelancersLoading ? (
-                <p className={`text-sm font-body ${darkMode ? "text-gray-400" : "text-gray-600"}`}>{isClient ? "Loading freelancers..." : "Loading clients..."}</p>
-              ) : browseLoadError ? (
-                <div className="space-y-3">
-                  <p className={`text-sm font-body ${darkMode ? (browseJobRequired.locked ? "text-amber-300" : "text-red-400") : (browseJobRequired.locked ? "text-amber-700" : "text-red-600")}`}>
-                    {browseLoadError}
+          {pendingForward && (
+            <div className={`px-4 py-2.5 border-b flex items-center justify-between gap-3 ${darkMode
+              ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-200"
+              : "bg-cyan-50 border-cyan-200 text-cyan-900"
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Forward className="w-4 h-4 shrink-0 text-cyan-500" />
+                <div className="min-w-0">
+                  <p className="text-xs font-bold font-display">Forwarding message — click a profile to send</p>
+                  <p className={`text-[11px] truncate font-body ${darkMode ? "text-cyan-300/80" : "text-cyan-700"}`}>
+                    {pendingForward.previewLabel}
                   </p>
-                  {browseJobRequired.locked ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        browseJobRequired.hasPendingJob
-                          ? navigate("/hiring-dashboard", { state: { tab: "jobs" } })
-                          : navigate("/post-job")
-                      }
-                      className="w-full py-2.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold font-body hover:from-cyan-400 hover:to-blue-500 shadow-lg shadow-cyan-500/20 inline-flex items-center justify-center gap-2"
-                    >
-                      <Briefcase className="w-4 h-4" />
-                      <span>{browseJobRequired.hasPendingJob ? "View My Jobs" : "Post a Job"}</span>
-                    </button>
-                  ) : onGoToFindFreelancers ? (
-                    <button
-                      type="button"
-                      onClick={onGoToFindFreelancers}
-                      className="w-full py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold font-body hover:from-cyan-400 hover:to-blue-500 shadow-lg shadow-cyan-500/20"
-                    >
-                      Open Find Freelancers
-                    </button>
-                  ) : null}
                 </div>
-              ) : browseFreelancers.length === 0 ? (
-                <div className="space-y-3 text-center">
-                  <p className={`text-sm font-body ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
-                    {isClient ? "No freelancers registered yet." : "No clients registered yet."}
-                  </p>
-                  {onGoToFindFreelancers && (
-                    <button
-                      type="button"
-                      onClick={onGoToFindFreelancers}
-                      className="w-full py-2 rounded-lg glass-card border-2 border-cyan-500/50 text-cyan-500 text-sm font-bold font-body hover:bg-cyan-500/10 hover:shadow-[0_0_20px_rgba(6,242,242,0.15)]"
-                    >
-                      Browse Find Freelancers
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="flex-1 overflow-y-auto space-y-2 custom-scrollbar min-h-0">
-                  {browseFreelancers.map((freelancer) => {
-                    const profile = freelancer.profile || {};
-                    const name = getFreelancerDisplayName(freelancer);
-                    const skill = profile.primarySkill || profile.skills?.[0] || "Freelancer";
-                    return (
-                      <button
-                        key={freelancer._id}
-                        type="button"
-                        onClick={() => startConversationWithFreelancer(freelancer)}
-                        className={`w-full text-left p-3 rounded-xl border transition-colors glass-card ${darkMode
-                          ? "bg-gray-800/50 border-gray-700 hover:border-cyan-500/50 hover:bg-gray-800"
-                          : "bg-white border-gray-200 hover:border-cyan-400 hover:bg-cyan-50/50"
-                          }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`w-10 h-10 rounded-lg flex items-center justify-center font-bold shrink-0 font-display ${darkMode ? "bg-cyan-500/20 text-cyan-300" : "bg-cyan-100 text-cyan-700"
-                              }`}
-                          >
-                            {name.charAt(0).toUpperCase()}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className={`font-semibold text-sm truncate font-display ${darkMode ? "text-white" : "text-gray-900"}`}>
-                              {name}
-                            </p>
-                            <p className={`text-xs truncate font-body ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
-                              {skill}
-                            </p>
-                          </div>
-                          <span className="text-xs font-medium text-cyan-500 shrink-0 font-body">Message</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="divide-y divide-cyan-500/10 dark:divide-cyan-500/20">
-              {displayConversations.map((conv, index) => (
-                <motion.div
-                  key={conv.id}
-                  initial={{ opacity: 0, x: -24 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.04, type: "spring", stiffness: 200, damping: 25 }}
-                  onClick={() => setSelectedConversation(conv)}
-                  className={`p-3.5 cursor-pointer transition-all duration-300 relative group glass-card ${selectedConversation?.id === conv.id
-                    ? darkMode
-                      ? "bg-gradient-to-r from-cyan-500/20 via-blue-500/10 to-cyan-500/20 border-l-[3px] border-cyan-400 shadow-lg shadow-cyan-500/15"
-                      : "bg-gradient-to-r from-cyan-50 via-blue-50/50 to-cyan-50 border-l-[3px] border-cyan-500 shadow-md shadow-cyan-500/10"
-                    : darkMode
-                      ? "hover:bg-white/[0.03] hover:border-l-[3px] hover:border-cyan-500/40 hover:shadow-sm hover:shadow-cyan-500/5"
-                      : "hover:bg-cyan-50/30 hover:border-l-[3px] hover:border-cyan-400/60 hover:shadow-sm"
-                    }`}
-                  whileHover={{ x: 3, scale: 1.005 }}
-                  whileTap={{ scale: 0.995 }}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="relative flex-shrink-0">
-                      <motion.div
-                        className={`w-11 h-11 rounded-xl ${darkMode
-                          ? "bg-gradient-to-br from-cyan-500/30 to-blue-500/30 border border-cyan-500/50"
-                          : "bg-gradient-to-br from-cyan-100 to-blue-100 border border-cyan-300"
-                          } flex items-center justify-center shadow-sm`}
-                        whileHover={{ scale: 1.05, rotate: -5 }}
-                        transition={{ type: "spring", stiffness: 400 }}
-                      >
-                        <span className={`text-base font-bold font-display ${darkMode ? "text-cyan-300" : "text-cyan-700"
-                          }`}>
-                          {conv.freelancerName.charAt(0).toUpperCase()}
-                        </span>
-                      </motion.div>
-                      <motion.div
-                        className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 ${darkMode ? "border-gray-900" : "border-white"} ${(presence[String(conv.freelancerId)]?.online ?? conv.freelancer?.status === "online") ? "bg-green-500" : "bg-gray-400"}`}
-                        animate={(presence[String(conv.freelancerId)]?.online ?? conv.freelancer?.status === "online") ? { scale: [1, 1.15, 1] } : {}}
-                        transition={{ duration: 2, repeat: Infinity }}
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-0.5 gap-2">
-                        <h3 className={`font-bold text-sm truncate font-display ${darkMode ? "text-white" : "text-gray-900"
-                          }`}>
-                          {renderTextWithPickerEmojis(conv.freelancerName, 16)}
-                        </h3>
-                        <div className="flex items-center gap-1.5 flex-shrink-0">
-                          <motion.span
-                            className={`text-[9px] font-medium px-1.5 py-0.5 rounded-full font-body ${darkMode
-                              ? "bg-white/10 text-gray-400"
-                              : "bg-gray-200/80 text-gray-600"
-                              }`}
-                            whileHover={{ scale: 1.05 }}
-                          >
-                            {formatTime(conv.lastMessageTime)}
-                          </motion.span>
-                          <button
-                            type="button"
-                            onClick={(e) => handleDeleteConversationFromList(e, conv)}
-                            title={`Delete conversation with ${conv.freelancerName}`}
-                            aria-label={`Delete conversation with ${conv.freelancerName}`}
-                            className={`p-1 rounded-lg transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 ${darkMode
-                              ? "text-gray-400 hover:text-red-400 hover:bg-red-500/20"
-                              : "text-gray-500 hover:text-red-600 hover:bg-red-50"
-                              }`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <p className={`text-xs truncate font-body min-w-0 flex-1 ${conv.unreadCount > 0
-                          ? darkMode ? "text-white font-medium" : "text-gray-900 font-medium"
-                          : darkMode ? "text-gray-400" : "text-gray-600"
-                          }`}>
-                          {conv.lastMessage ? renderTextWithPickerEmojis(conv.lastMessage, 14) : "Start a conversation..."}
-                        </p>
-                        {conv.unreadCount > 0 && (
-                          <motion.div
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
-                            className="shrink-0 min-w-[20px] h-[20px] rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-[10px] font-bold font-body flex items-center justify-center px-1.5 shadow-md shadow-cyan-500/30"
-                          >
-                            {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
-                          </motion.div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingForward(null)}
+                aria-label="Cancel forward"
+                className={`p-1 rounded-lg transition-colors shrink-0 ${darkMode ? "hover:bg-white/10 text-cyan-300" : "hover:bg-cyan-100 text-cyan-700"}`}
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
           )}
+          <div className="flex-1 overflow-y-auto custom-scrollbar">
+            {displayConversations.length === 0 ? (
+              <div className="p-4 h-full flex flex-col">
+                <p className={`text-sm font-semibold mb-1 font-display ${darkMode ? "text-gray-200" : "text-gray-800"}`}>
+                  No messages yet
+                </p>
+                <p className={`text-xs mb-4 font-body ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
+                  {isClient ? "Go to Find Freelancers to start a conversation" : "Go to Find Jobs to start a conversation"}
+                </p>
+
+                {freelancersLoading ? (
+                  <p className={`text-sm font-body ${darkMode ? "text-gray-400" : "text-gray-600"}`}>{isClient ? "Loading freelancers..." : "Loading clients..."}</p>
+                ) : browseLoadError ? (
+                  <div className="space-y-3">
+                    <p className={`text-sm font-body ${darkMode ? (browseJobRequired.locked ? "text-amber-300" : "text-red-400") : (browseJobRequired.locked ? "text-amber-700" : "text-red-600")}`}>
+                      {browseLoadError}
+                    </p>
+                    {browseJobRequired.locked ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          browseJobRequired.hasPendingJob
+                            ? navigate("/hiring-dashboard", { state: { tab: "jobs" } })
+                            : navigate("/post-job")
+                        }
+                        className="w-full py-2.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold font-body hover:from-cyan-400 hover:to-blue-500 shadow-lg shadow-cyan-500/20 inline-flex items-center justify-center gap-2"
+                      >
+                        <Briefcase className="w-4 h-4" />
+                        <span>{browseJobRequired.hasPendingJob ? "View My Jobs" : "Post a Job"}</span>
+                      </button>
+                    ) : onGoToFindFreelancers ? (
+                      <button
+                        type="button"
+                        onClick={onGoToFindFreelancers}
+                        className="w-full py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold font-body hover:from-cyan-400 hover:to-blue-500 shadow-lg shadow-cyan-500/20"
+                      >
+                        Open Find Freelancers
+                      </button>
+                    ) : null}
+                  </div>
+                ) : browseFreelancers.length === 0 ? (
+                  <div className="space-y-3 text-center">
+                    <p className={`text-sm font-body ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
+                      {isClient ? "No freelancers registered yet." : "No clients registered yet."}
+                    </p>
+                    {onGoToFindFreelancers && (
+                      <button
+                        type="button"
+                        onClick={onGoToFindFreelancers}
+                        className="w-full py-2 rounded-lg glass-card border-2 border-cyan-500/50 text-cyan-500 text-sm font-bold font-body hover:bg-cyan-500/10 hover:shadow-[0_0_20px_rgba(6,242,242,0.15)]"
+                      >
+                        Browse Find Freelancers
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex-1 overflow-y-auto space-y-2 custom-scrollbar min-h-0">
+                    {browseFreelancers.map((freelancer) => {
+                      const profile = freelancer.profile || {};
+                      const name = getFreelancerDisplayName(freelancer);
+                      const skill = profile.primarySkill || profile.skills?.[0] || "Freelancer";
+                      const browseAvatarUrl = getPeerAvatarUrl(freelancer);
+                      return (
+                        <button
+                          key={freelancer._id}
+                          type="button"
+                          onClick={() => startConversationWithFreelancer(freelancer)}
+                          className={`w-full text-left p-3 rounded-xl border transition-colors glass-card ${darkMode
+                            ? "bg-gray-800/50 border-gray-700 hover:border-cyan-500/50 hover:bg-gray-800"
+                            : "bg-white border-gray-200 hover:border-cyan-400 hover:bg-cyan-50/50"
+                            }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`w-10 h-10 rounded-full overflow-hidden flex items-center justify-center font-bold shrink-0 font-display ${darkMode ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40" : "bg-cyan-100 text-cyan-700 border border-cyan-200"
+                                }`}
+                            >
+                              {browseAvatarUrl ? (
+                                <img src={browseAvatarUrl} alt={name} className="w-full h-full object-cover" />
+                              ) : (
+                                name.charAt(0).toUpperCase()
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className={`font-semibold text-sm truncate font-display ${darkMode ? "text-white" : "text-gray-900"}`}>
+                                {name}
+                              </p>
+                              <p className={`text-xs truncate font-body ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
+                                {skill}
+                              </p>
+                            </div>
+                            <span className="text-xs font-medium text-cyan-500 shrink-0 font-body">Message</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="p-2 space-y-1">
+                {filteredConversations.length === 0 ? (
+                  <p className={`text-center py-8 text-xs font-body ${darkMode ? "text-gray-500" : "text-gray-400"}`}>
+                    No conversations matching "{conversationSearch}"
+                  </p>
+                ) : filteredConversations.map((conv, index) => (
+                  <motion.div
+                    key={conv.id}
+                    initial={{ opacity: 0, x: -16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: Math.min(index * 0.03, 0.25), type: "spring", stiffness: 220, damping: 26 }}
+                    onClick={() => setSelectedConversation(conv)}
+                    className={`p-3 cursor-pointer transition-all duration-200 relative group rounded-2xl border ${selectedConversation?.id === conv.id
+                      ? darkMode
+                        ? "bg-gradient-to-r from-cyan-500/20 via-blue-500/10 to-transparent border-cyan-500/40 shadow-lg shadow-cyan-500/10"
+                        : "bg-slate-50 border-slate-200 shadow-sm"
+                      : darkMode
+                        ? "border-transparent hover:bg-white/[0.04] hover:border-white/10"
+                        : "border-transparent hover:bg-gray-50"
+                      }`}
+                    whileHover={{ x: 2 }}
+                    whileTap={{ scale: 0.99 }}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="relative flex-shrink-0">
+                        {(() => {
+                          const convAvatarUrl = getPeerAvatarUrl(conv);
+                          return (
+                            <motion.div
+                              className={`w-11 h-11 rounded-full overflow-hidden ${darkMode
+                                ? "bg-gradient-to-br from-cyan-500/30 to-blue-500/30 border border-cyan-500/50"
+                                : "bg-gradient-to-br from-cyan-100 to-blue-100 border border-cyan-300"
+                                } flex items-center justify-center shadow-sm`}
+                              whileHover={{ scale: 1.05 }}
+                              transition={{ type: "spring", stiffness: 400 }}
+                            >
+                              {convAvatarUrl ? (
+                                <img
+                                  src={convAvatarUrl}
+                                  alt={conv.freelancerName}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <span className={`text-base font-bold font-display ${darkMode ? "text-cyan-300" : "text-cyan-700"
+                                  }`}>
+                                  {conv.freelancerName.charAt(0).toUpperCase()}
+                                </span>
+                              )}
+                            </motion.div>
+                          );
+                        })()}
+                        <motion.div
+                          className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 ${darkMode ? "border-gray-900" : "border-white"} ${(presence[String(conv.freelancerId)]?.online ?? conv.freelancer?.status === "online") ? "bg-green-500" : "bg-gray-400"}`}
+                          animate={(presence[String(conv.freelancerId)]?.online ?? conv.freelancer?.status === "online") ? { scale: [1, 1.15, 1] } : {}}
+                          transition={{ duration: 2, repeat: Infinity }}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between mb-0.5 gap-2">
+                          <h3 className={`font-bold text-sm truncate font-display ${darkMode ? "text-white" : "text-gray-900"
+                            }`}>
+                            {renderTextWithPickerEmojis(conv.freelancerName, 16)}
+                          </h3>
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                            <motion.span
+                              className={`text-[9px] font-medium px-1.5 py-0.5 rounded-full font-body ${darkMode
+                                ? "bg-white/10 text-gray-400"
+                                : "bg-gray-200/80 text-gray-600"
+                                }`}
+                              whileHover={{ scale: 1.05 }}
+                            >
+                              {formatTime(conv.lastMessageTime)}
+                            </motion.span>
+                            <button
+                              type="button"
+                              onClick={(e) => handleDeleteConversationFromList(e, conv)}
+                              title={`Delete conversation with ${conv.freelancerName}`}
+                              aria-label={`Delete conversation with ${conv.freelancerName}`}
+                              className={`p-1 rounded-lg transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 ${darkMode
+                                ? "text-gray-400 hover:text-red-400 hover:bg-red-500/20"
+                                : "text-gray-500 hover:text-red-600 hover:bg-red-50"
+                                }`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className={`text-xs truncate font-body min-w-0 flex-1 ${conv.unreadCount > 0
+                            ? darkMode ? "text-white font-medium" : "text-gray-900 font-medium"
+                            : darkMode ? "text-gray-400" : "text-gray-600"
+                            }`}>
+                            {conv.lastMessage ? renderTextWithPickerEmojis(conv.lastMessage, 14) : "Start a conversation..."}
+                          </p>
+                          {conv.unreadCount > 0 && (
+                            <motion.div
+                              initial={{ scale: 0 }}
+                              animate={{ scale: 1 }}
+                              className="shrink-0 min-w-[20px] h-[20px] rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-[10px] font-bold font-body flex items-center justify-center px-1.5 shadow-md shadow-cyan-500/30"
+                            >
+                              {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
+                            </motion.div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Chat Area */}
+        {/* Chat Area — opens when a profile is clicked */}
         <AnimatePresence>
-          {selectedConversation ? (
+          {selectedConversation && (
             <motion.div
               key={selectedConversation.id}
               initial={{ opacity: 0, x: 30, scale: 0.95 }}
@@ -3405,37 +3935,50 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
               <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className={`p-3 border-b rounded-b-2xl md:rounded-tl-2xl backdrop-blur-xl flex items-center justify-between relative z-30 ${darkMode
-                  ? "bg-black/40 border-cyan-500/30"
-                  : "bg-white/60 border-cyan-200"
+                className={`px-5 py-3.5 border-b flex items-center justify-between relative z-30 ${darkMode
+                  ? "bg-black/50 backdrop-blur-xl border-cyan-500/20"
+                  : "bg-white border-gray-100"
                   }`}
               >
                 <div className="flex items-center gap-2">
-                  {/* Mobile back button — returns to conversations list */}
+                  {/* Back button — returns to profiles list */}
                   <motion.button
-                    className={`md:hidden p-2 rounded-lg mr-0.5 glass-card ${darkMode ? "text-gray-300 hover:bg-white/10" : "text-gray-600 hover:bg-gray-100"}`}
+                    className={`p-2 rounded-lg mr-0.5 glass-card ${darkMode ? "text-gray-300 hover:bg-white/10" : "text-gray-600 hover:bg-gray-100"}`}
                     onClick={() => setSelectedConversation(null)}
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
-                    title="Back to conversations"
+                    title="Back to profiles"
                   >
                     <ChevronLeft className="w-5 h-5" />
                   </motion.button>
                   <div className="relative flex-shrink-0">
-                    <motion.div
-                      className={`w-10 h-10 rounded-xl ${darkMode
-                        ? "bg-gradient-to-br from-cyan-500/30 to-blue-500/30 border border-cyan-500/50"
-                        : "bg-gradient-to-br from-cyan-100 to-blue-100 border border-cyan-200"
-                        } flex items-center justify-center shadow-sm cursor-pointer`}
-                      whileHover={{ scale: 1.05, rotate: -5 }}
-                      transition={{ type: "spring", stiffness: 400 }}
-                      onClick={() => openFreelancerProfile(selectedConversation)}
-                    >
-                      <span className={`text-base font-bold font-display ${darkMode ? "text-cyan-300" : "text-cyan-700"
-                        }`}>
-                        {selectedConversation.freelancerName.charAt(0).toUpperCase()}
-                      </span>
-                    </motion.div>
+                    {(() => {
+                      const headerAvatarUrl = getPeerAvatarUrl(selectedConversation);
+                      return (
+                        <motion.div
+                          className={`w-10 h-10 rounded-full overflow-hidden ${darkMode
+                            ? "bg-gradient-to-br from-cyan-500/30 to-blue-500/30 border border-cyan-500/50"
+                            : "bg-gradient-to-br from-cyan-100 to-blue-100 border border-cyan-200"
+                            } flex items-center justify-center shadow-sm cursor-pointer`}
+                          whileHover={{ scale: 1.05 }}
+                          transition={{ type: "spring", stiffness: 400 }}
+                          onClick={() => openFreelancerProfile(selectedConversation)}
+                        >
+                          {headerAvatarUrl ? (
+                            <img
+                              src={headerAvatarUrl}
+                              alt={selectedConversation.freelancerName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className={`text-base font-bold font-display ${darkMode ? "text-cyan-300" : "text-cyan-700"
+                              }`}>
+                              {selectedConversation.freelancerName.charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                        </motion.div>
+                      );
+                    })()}
                   </div>
                   <div
                     className="cursor-pointer"
@@ -3456,6 +3999,36 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 relative">
+                  {/* Search Messages Button */}
+                  <motion.button
+                    type="button"
+                    onClick={() => {
+                      setShowMessageSearch((prev) => {
+                        const next = !prev;
+                        if (next) {
+                          setTimeout(() => messageSearchInputRef.current?.focus(), 60);
+                        } else {
+                          setMessageSearch("");
+                        }
+                        return next;
+                      });
+                    }}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className={`p-2 rounded-lg transition-all glass-card ${showMessageSearch
+                      ? darkMode
+                        ? "bg-cyan-500/30 text-cyan-300 border border-cyan-400"
+                        : "bg-cyan-100 text-cyan-700 border border-cyan-400"
+                      : darkMode
+                        ? "bg-gradient-to-r from-cyan-500/20 to-teal-500/20 hover:from-cyan-500/30 hover:to-teal-500/30 text-cyan-400 border border-cyan-500/30"
+                        : "bg-gradient-to-r from-cyan-50 to-teal-50 hover:from-cyan-100 hover:to-teal-100 text-cyan-600 border border-cyan-200"
+                      }`}
+                    title="Search messages"
+                    aria-label="Search messages"
+                  >
+                    <Search className="w-4 h-4" />
+                  </motion.button>
+
                   {/* Call Buttons */}
                   <motion.button
                     onClick={initiateVideoCall}
@@ -3507,7 +4080,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                           animate={{ opacity: 1, scale: 1, y: 0 }}
                           exit={{ opacity: 0, scale: 0.9, y: -10 }}
                           className={`absolute right-0 top-full mt-1 z-50 min-w-[180px] rounded-xl shadow-2xl overflow-hidden ${darkMode
-                            ? "bg-gray-900 border border-gray-700"
+                            ? "bg-black border border-white/15"
                             : "bg-white border border-gray-200"
                             }`}
                           style={{
@@ -3563,6 +4136,113 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                   </motion.button>
                 </div>
               </motion.div>
+
+              {/* In-Chat Message Search Bar */}
+              <AnimatePresence>
+                {showMessageSearch && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className={`px-4 py-2.5 border-b overflow-hidden ${darkMode
+                      ? "bg-black/40 border-cyan-500/20"
+                      : "bg-gray-50/80 border-gray-100"
+                      }`}
+                  >
+                    <div className="relative flex items-center gap-2">
+                      <div className="relative flex-1">
+                        <Search className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 ${darkMode ? "text-gray-400" : "text-gray-400"}`} />
+                        <input
+                          ref={messageSearchInputRef}
+                          type="text"
+                          value={messageSearch}
+                          onChange={(e) => setMessageSearch(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && searchMatchIds.length > 0) {
+                              e.preventDefault();
+                              setActiveSearchMatchIndex((prev) =>
+                                e.shiftKey
+                                  ? (prev + 1) % searchMatchIds.length
+                                  : (prev - 1 + searchMatchIds.length) % searchMatchIds.length
+                              );
+                            }
+                          }}
+                          placeholder="Search messages in this chat..."
+                          className={`w-full pl-9 pr-8 py-2 rounded-xl text-xs font-body border transition-all focus:outline-none ${darkMode
+                            ? "bg-white/[0.06] border-cyan-500/30 text-white placeholder-gray-400 focus:border-cyan-400"
+                            : "bg-white border-gray-200 text-gray-900 placeholder-gray-400 focus:border-cyan-500"
+                            }`}
+                        />
+                        {messageSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setMessageSearch("")}
+                            aria-label="Clear message search"
+                            className={`absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full ${darkMode ? "text-gray-400 hover:text-white" : "text-gray-400 hover:text-gray-700"}`}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      {messageSearch.trim() && (
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span className={`text-[11px] font-medium font-body px-1.5 ${darkMode ? "text-gray-300" : "text-gray-600"}`}>
+                            {searchMatchIds.length > 0 ? `${activeSearchMatchIndex + 1} / ${searchMatchIds.length}` : "0 / 0"}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={searchMatchIds.length === 0}
+                            onClick={() =>
+                              setActiveSearchMatchIndex((prev) =>
+                                (prev - 1 + searchMatchIds.length) % searchMatchIds.length
+                              )
+                            }
+                            title="Previous (older) match"
+                            aria-label="Previous match"
+                            className={`p-1.5 rounded-lg border transition-colors disabled:opacity-40 ${darkMode
+                              ? "bg-white/5 border-white/10 text-gray-200 hover:bg-white/10"
+                              : "bg-white border-gray-200 text-gray-700 hover:bg-gray-100"
+                              }`}
+                          >
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={searchMatchIds.length === 0}
+                            onClick={() =>
+                              setActiveSearchMatchIndex((prev) =>
+                                (prev + 1) % searchMatchIds.length
+                              )
+                            }
+                            title="Next (newer) match"
+                            aria-label="Next match"
+                            className={`p-1.5 rounded-lg border transition-colors disabled:opacity-40 ${darkMode
+                              ? "bg-white/5 border-white/10 text-gray-200 hover:bg-white/10"
+                              : "bg-white border-gray-200 text-gray-700 hover:bg-gray-100"
+                              }`}
+                          >
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMessageSearch("");
+                          setShowMessageSearch(false);
+                        }}
+                        aria-label="Close message search"
+                        className={`px-2.5 py-2 rounded-xl text-xs font-medium border transition-colors ${darkMode
+                          ? "bg-white/5 border-white/10 text-gray-300 hover:bg-white/10"
+                          : "bg-white border-gray-200 text-gray-600 hover:bg-gray-100"
+                          }`}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {/* Multi-Select Action Bar */}
               {selectedMessageIds.length > 0 && (
@@ -3830,7 +4510,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
               })()}
 
               {/* Messages */}
-              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-visible p-4 pb-12 space-y-3 custom-scrollbar-chat bg-gradient-to-b from-transparent via-transparent to-transparent">
+              <div className={`flex-1 min-h-0 overflow-y-auto overflow-x-visible p-4 pb-12 space-y-3 custom-scrollbar-chat ${darkMode ? "bg-gradient-to-b from-transparent via-transparent to-transparent" : "bg-white"}`}>
                 {messages.length === 0 ? (
                   <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
@@ -3867,8 +4547,12 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                   </motion.div>
                 ) : (
                   messages.map((msg, index) => {
-                    const isOwnMessage = isSameUser(msg.senderId, user?._id);
-                    const messageId = msg._id || msg.id || `msg_${msg.createdAt}_${getUserId(msg.senderId)}`;
+                    const currentUserId = getUserId(user as unknown as ChatUser) || user?._id || "";
+                    const resolvedSenderId = getUserId(msg.senderId ?? msg.sender);
+                    const isOwnMessage = resolvedSenderId
+                      ? isSameUser(resolvedSenderId, currentUserId)
+                      : isSameUser(msg.receiverId, selectedConversation.freelancerId);
+                    const messageId = msg._id || msg.id || `msg_${msg.createdAt}_${resolvedSenderId}`;
                     const avatarInitial = getMessageAvatarInitial(
                       msg,
                       isOwnMessage,
@@ -3883,90 +4567,153 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                     const voiceDuration = msg.voiceDuration || 0;
                     const isPinned = pinnedMessageIds.includes(messageId);
                     const isSelected = selectedMessageIds.includes(messageId);
+                    const isSearchMatch = searchMatchIds.includes(messageId);
+                    const isActiveSearchMatch =
+                      searchMatchIds.length > 0 && searchMatchIds[activeSearchMatchIndex] === messageId;
+                    const msgDayKey = new Date(timestamp).toDateString();
+                    const prevMsg = index > 0 ? messages[index - 1] : null;
+                    const prevDayKey = prevMsg
+                      ? new Date(prevMsg.createdAt || prevMsg.timestamp || timestamp).toDateString()
+                      : null;
+                    const showDateSeparator = index === 0 || msgDayKey !== prevDayKey;
+                    const dateLabel = (() => {
+                      const d = new Date(timestamp);
+                      const today = new Date();
+                      const yesterday = new Date();
+                      yesterday.setDate(today.getDate() - 1);
+                      if (d.toDateString() === today.toDateString()) return "Today";
+                      if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
+                      return d.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+                    })();
 
                     return (
-                      <motion.div
-                        key={messageId}
-                        data-message-id={messageId}
-                        initial={{ opacity: 0, y: 20, scale: 0.9 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        transition={{ delay: index * 0.02 }}
-                        onClick={(e: React.MouseEvent<HTMLDivElement>) => {
-                          const target = e.target as HTMLElement;
-                          if (target.closest("button, a, audio, video, input, [role='button']")) return;
-                          const selection = window.getSelection()?.toString();
-                          if (selection && selection.length > 0) return;
-                          toggleSelectMessage(messageId);
-                        }}
-                        className={`flex ${isOwnMessage ? "justify-end" : "justify-start"} items-end gap-1.5 cursor-pointer rounded-xl px-2 py-0.5 transition-colors ${isSelected
-                          ? darkMode
-                            ? "bg-cyan-500/15 ring-1 ring-cyan-400/40"
-                            : "bg-cyan-100/80 ring-1 ring-cyan-400/50"
-                          : ""
-                          }`}
-                      >
-                        {selectedMessageIds.length > 0 && (
-                          <div className={`flex-shrink-0 self-center mr-1 ${isOwnMessage ? "order-first" : ""}`}>
-                            <div
-                              className={`w-4 h-4 rounded-full border flex items-center justify-center ${isSelected
-                                ? "bg-cyan-500 border-cyan-500 text-white"
-                                : darkMode
-                                  ? "border-gray-500"
-                                  : "border-gray-400"
-                                }`}
-                            >
-                              {isSelected && <CheckCircle2 className="w-3 h-3" />}
-                            </div>
-                          </div>
-                        )}
-                        {!isOwnMessage && (
-                          <motion.div
-                            className={`w-6 h-6 rounded-full ${darkMode
-                              ? "bg-gradient-to-br from-cyan-500/30 to-blue-500/30"
-                              : "bg-gradient-to-br from-cyan-100 to-blue-100"
-                              } flex items-center justify-center flex-shrink-0`}
-                            whileHover={{ scale: 1.05 }}
-                          >
-                            <span className={`text-[10px] font-bold ${darkMode ? "text-cyan-300" : "text-cyan-700"
+                      <React.Fragment key={messageId}>
+                        {showDateSeparator && (
+                          <div className="flex justify-center my-3">
+                            <span className={`px-3 py-1 rounded-full text-[11px] font-semibold font-body border ${darkMode
+                              ? "bg-white/[0.04] border-white/10 text-gray-400"
+                              : "bg-gray-50 border-gray-200 text-gray-500"
                               }`}>
-                              {avatarInitial}
+                              {dateLabel}
                             </span>
-                          </motion.div>
-                        )}
-                        {/* Message Container with Options Menu */}
-                        <div className="relative group max-w-[75%]">
-                          {/* 3-Dot Options Menu Button */}
-                          <div className={`absolute ${isOwnMessage ? '-left-8' : '-right-8'} top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity z-10`}>
-                            <motion.button
-                              onClick={() => toggleMessageMenu(messageId)}
-                              whileHover={{ scale: 1.1 }}
-                              whileTap={{ scale: 0.9 }}
-                              className={`p-1.5 rounded-full ${darkMode
-                                ? "bg-gray-700/80 hover:bg-gray-600 text-gray-300"
-                                : "bg-gray-200/80 hover:bg-gray-300 text-gray-600"
-                                }`}
-                            >
-                              <MoreVertical className="w-4 h-4" />
-                            </motion.button>
                           </div>
-
-                          {/* Options Dropdown Menu */}
-                          <AnimatePresence>
-                            {messageMenuOpen === messageId && (
-                              <motion.div
-                                ref={messageMenuRef}
-                                initial={{ opacity: 0, scale: 0.9, y: -10 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.9, y: -10 }}
-                                className={`absolute ${isOwnMessage ? 'right-0' : 'left-0'} top-2 z-20 min-w-[160px] rounded-xl shadow-xl overflow-hidden ${darkMode
-                                  ? "bg-gray-800 border border-gray-700"
-                                  : "bg-white border border-gray-200"
+                        )}
+                        <motion.div
+                          data-message-id={messageId}
+                          initial={{ opacity: 0, y: 20, scale: 0.9 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          transition={{ delay: index * 0.02 }}
+                          onClick={(e: React.MouseEvent<HTMLDivElement>) => {
+                            const target = e.target as HTMLElement;
+                            if (target.closest("button, a, audio, video, input, [role='button']")) return;
+                            const selection = window.getSelection()?.toString();
+                            if (selection && selection.length > 0) return;
+                            toggleSelectMessage(messageId);
+                          }}
+                          className={`flex ${isOwnMessage ? "justify-end" : "justify-start"} items-end gap-1.5 cursor-pointer rounded-xl px-2 py-0.5 transition-colors ${isSelected
+                            ? darkMode
+                              ? "bg-cyan-500/15 ring-1 ring-cyan-400/40"
+                              : "bg-cyan-100/80 ring-1 ring-cyan-400/50"
+                            : highlightedMessageId === messageId
+                              ? darkMode
+                                ? "bg-cyan-500/25 ring-2 ring-cyan-400"
+                                : "bg-cyan-100 ring-2 ring-cyan-500"
+                              : isActiveSearchMatch
+                                ? darkMode
+                                  ? "bg-cyan-500/20 ring-2 ring-cyan-400/70"
+                                  : "bg-cyan-100/90 ring-2 ring-cyan-500/70"
+                                : isSearchMatch
+                                  ? darkMode
+                                    ? "bg-amber-500/10 ring-1 ring-amber-400/35"
+                                    : "bg-amber-50 ring-1 ring-amber-300"
+                                  : ""
+                            }`}
+                        >
+                          {selectedMessageIds.length > 0 && (
+                            <div className={`flex-shrink-0 self-center mr-1 ${isOwnMessage ? "order-first" : ""}`}>
+                              <div
+                                className={`w-4 h-4 rounded-full border flex items-center justify-center ${isSelected
+                                  ? "bg-cyan-500 border-cyan-500 text-white"
+                                  : darkMode
+                                    ? "border-gray-500"
+                                    : "border-gray-400"
                                   }`}
                               >
-                                {/* Reply Option */}
-                                {messageText && (
+                                {isSelected && <CheckCircle2 className="w-3 h-3" />}
+                              </div>
+                            </div>
+                          )}
+                          {!isOwnMessage && (() => {
+                            const msgAvatarUrl = getPeerAvatarUrl(selectedConversation, msg.senderId);
+                            return (
+                              <motion.div
+                                className={`w-7 h-7 rounded-full overflow-hidden ${darkMode
+                                  ? "bg-gradient-to-br from-cyan-500/30 to-blue-500/30 border border-cyan-500/30"
+                                  : "bg-gradient-to-br from-cyan-100 to-blue-100 border border-cyan-200"
+                                  } flex items-center justify-center flex-shrink-0`}
+                                whileHover={{ scale: 1.05 }}
+                              >
+                                {msgAvatarUrl ? (
+                                  <img
+                                    src={msgAvatarUrl}
+                                    alt={selectedConversation.freelancerName}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <span className={`text-[10px] font-bold ${darkMode ? "text-cyan-300" : "text-cyan-700"
+                                    }`}>
+                                    {avatarInitial}
+                                  </span>
+                                )}
+                              </motion.div>
+                            );
+                          })()}
+                          {/* Message Container with Options Menu */}
+                          <div className="relative group max-w-[75%]">
+                            {/* 3-Dot Options Menu Button */}
+                            <div className={`absolute ${isOwnMessage ? '-left-8' : '-right-8'} top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity z-10`}>
+                              <motion.button
+                                onClick={() => toggleMessageMenu(messageId)}
+                                whileHover={{ scale: 1.1 }}
+                                whileTap={{ scale: 0.9 }}
+                                className={`p-1.5 rounded-full ${darkMode
+                                  ? "bg-gray-700/80 hover:bg-gray-600 text-gray-300"
+                                  : "bg-gray-200/80 hover:bg-gray-300 text-gray-600"
+                                  }`}
+                              >
+                                <MoreVertical className="w-4 h-4" />
+                              </motion.button>
+                            </div>
+
+                            {/* Options Dropdown Menu */}
+                            <AnimatePresence>
+                              {messageMenuOpen === messageId && (
+                                <motion.div
+                                  ref={messageMenuRef}
+                                  initial={{ opacity: 0, scale: 0.9, y: -10 }}
+                                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                                  exit={{ opacity: 0, scale: 0.9, y: -10 }}
+                                  className={`absolute ${isOwnMessage ? 'right-0' : 'left-0'} top-2 z-20 min-w-[160px] rounded-xl shadow-xl overflow-hidden ${darkMode
+                                    ? "bg-black border border-white/15"
+                                    : "bg-white border border-gray-200"
+                                    }`}
+                                >
+                                  {/* Reply Option */}
                                   <button
-                                    onClick={() => handleReplyToMessage(messageId, messageText || '')}
+                                    onClick={() => {
+                                      const preview =
+                                        (messageText && !messageText.startsWith("🎤") && !messageText.startsWith("📎") ? messageText : "") ||
+                                        (hasVoice
+                                          ? "🎤 Voice message"
+                                          : hasFiles
+                                            ? `📎 ${msg.files?.[0]?.name || "Attachment"}`
+                                            : "Message");
+                                      handleReplyToMessage(
+                                        messageId,
+                                        preview,
+                                        isOwnMessage ? "You" : selectedConversation.freelancerName
+                                      );
+                                    }}
                                     className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors ${darkMode
                                       ? "text-gray-300 hover:bg-gray-700"
                                       : "text-gray-700 hover:bg-gray-100"
@@ -3975,12 +4722,10 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                                     <Reply className="w-4 h-4" />
                                     Reply
                                   </button>
-                                )}
 
-                                {/* Forward Option */}
-                                {messageText && (
+                                  {/* Forward Option */}
                                   <button
-                                    onClick={() => handleForwardMessage(messageText || '')}
+                                    onClick={() => handleForwardMessage(msg)}
                                     className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors ${darkMode
                                       ? "text-gray-300 hover:bg-gray-700"
                                       : "text-gray-700 hover:bg-gray-100"
@@ -3989,236 +4734,333 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                                     <Forward className="w-4 h-4" />
                                     Forward
                                   </button>
-                                )}
 
-                                {/* Pin / Unpin Option */}
-                                <button
-                                  onClick={() => togglePinMessage(messageId)}
-                                  className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors ${darkMode
-                                    ? "text-yellow-300 hover:bg-yellow-500/10"
-                                    : "text-yellow-700 hover:bg-yellow-50"
-                                    }`}
-                                >
-                                  <Pin className="w-4 h-4" />
-                                  {pinnedMessageIds.includes(messageId) ? "Unpin" : "Pin"}
-                                </button>
-
-                                {/* Copy Option */}
-                                <button
-                                  onClick={() => handleCopyMessage(messageText || '')}
-                                  className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors ${darkMode
-                                    ? "text-gray-300 hover:bg-gray-700"
-                                    : "text-gray-700 hover:bg-gray-100"
-                                    }`}
-                                >
-                                  <Copy className="w-4 h-4" />
-                                  Copy
-                                </button>
-
-                                {/* Edit Option - Only for own messages */}
-                                {isOwnMessage && messageText && !hasVoice && !hasFiles && (
+                                  {/* Pin / Unpin Option */}
                                   <button
-                                    onClick={() => handleEditMessage(messageId, messageText)}
+                                    onClick={() => togglePinMessage(messageId)}
                                     className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors ${darkMode
-                                      ? "text-cyan-400 hover:bg-cyan-500/20"
-                                      : "text-cyan-600 hover:bg-cyan-50"
+                                      ? "text-yellow-300 hover:bg-yellow-500/10"
+                                      : "text-yellow-700 hover:bg-yellow-50"
                                       }`}
                                   >
-                                    <Pencil className="w-4 h-4" />
-                                    Edit
+                                    <Pin className="w-4 h-4" />
+                                    {pinnedMessageIds.includes(messageId) ? "Unpin" : "Pin"}
                                   </button>
-                                )}
 
-                                {/* Delete Option */}
-                                <button
-                                  onClick={() => handleDeleteMessage(messageId)}
-                                  className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors ${darkMode
-                                    ? "text-red-400 hover:bg-red-500/20"
-                                    : "text-red-500 hover:bg-red-50"
+                                  {/* Copy Option */}
+                                  <button
+                                    onClick={() => handleCopyMessage(messageText || '')}
+                                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors ${darkMode
+                                      ? "text-gray-300 hover:bg-gray-700"
+                                      : "text-gray-700 hover:bg-gray-100"
+                                      }`}
+                                  >
+                                    <Copy className="w-4 h-4" />
+                                    Copy
+                                  </button>
+
+                                  {/* Edit Option - Only for own messages */}
+                                  {isOwnMessage && messageText && !hasVoice && !hasFiles && (
+                                    <button
+                                      onClick={() => handleEditMessage(messageId, messageText)}
+                                      className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors ${darkMode
+                                        ? "text-cyan-400 hover:bg-cyan-500/20"
+                                        : "text-cyan-600 hover:bg-cyan-50"
+                                        }`}
+                                    >
+                                      <Pencil className="w-4 h-4" />
+                                      Edit
+                                    </button>
+                                  )}
+
+                                  {/* Delete Option */}
+                                  <button
+                                    onClick={() => handleDeleteMessage(messageId)}
+                                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors ${darkMode
+                                      ? "text-red-400 hover:bg-red-500/20"
+                                      : "text-red-500 hover:bg-red-50"
+                                      }`}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                    Delete
+                                  </button>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+
+                            <motion.div
+                              className={`min-w-[140px] px-4 py-2.5 ${hasVoice ? "w-[220px] sm:w-[260px]" : "w-fit"
+                                } ${isOwnMessage
+                                  ? darkMode
+                                    ? "rounded-2xl rounded-br-sm bg-gradient-to-br from-cyan-500 via-cyan-400 to-blue-500 text-white"
+                                    : "rounded-2xl rounded-br-sm bg-gradient-to-br from-cyan-600 to-blue-600 text-white shadow-sm"
+                                  : darkMode
+                                    ? "rounded-2xl rounded-bl-sm glass-card bg-gray-800/70 backdrop-blur-xl text-white border border-white/10"
+                                    : "rounded-2xl rounded-bl-sm bg-slate-50 text-slate-900 border border-slate-200/80 shadow-xs"
+                                }`}
+                              whileHover={{ scale: 1.01 }}
+                              transition={{ type: "spring", stiffness: 400 }}
+                              style={{
+                                minHeight: 'min-content',
+                                boxShadow: isOwnMessage
+                                  ? darkMode
+                                    ? "0 6px 22px rgba(6, 182, 212, 0.22), inset 0 1px 0 rgba(255,255,255,0.2)"
+                                    : "0 2px 10px rgba(8, 145, 178, 0.18)"
+                                  : darkMode
+                                    ? "0 4px 16px rgba(0,0,0,0.25)"
+                                    : "0 1px 4px rgba(15,23,42,0.04)"
+                              }}
+                            >
+                              {isPinned && (
+                                <div className="flex items-center gap-1 mb-1 text-[10px] text-yellow-100/90 dark:text-yellow-200/90">
+                                  <Pin className="w-3 h-3" />
+                                  <span>Pinned message</span>
+                                </div>
+                              )}
+                              {/* Attached Reply Quote — click to slide to original message */}
+                              {msg.replyTo && (
+                                <div
+                                  role="button"
+                                  tabIndex={0}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (msg.replyTo?.messageId) {
+                                      scrollToMessageById(msg.replyTo.messageId);
+                                    }
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      if (msg.replyTo?.messageId) {
+                                        scrollToMessageById(msg.replyTo.messageId);
+                                      }
+                                    }
+                                  }}
+                                  title="Click to jump to replied message"
+                                  className={`mb-2 px-2.5 py-1.5 rounded-lg border-l-2 cursor-pointer transition-colors ${isOwnMessage
+                                    ? "bg-white/15 hover:bg-white/25 border-white/80 text-white"
+                                    : darkMode
+                                      ? "bg-white/[0.06] hover:bg-white/10 border-cyan-400 text-gray-200"
+                                      : "bg-cyan-50/90 hover:bg-cyan-100/80 border-cyan-500 text-slate-800"
                                     }`}
                                 >
-                                  <Trash2 className="w-4 h-4" />
-                                  Delete
-                                </button>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-
-                          <motion.div
-                            className={`min-w-[140px] rounded-xl px-4 py-3 shadow-sm ${hasVoice ? "w-[220px] sm:w-[260px]" : "w-fit"
-                              } ${isOwnMessage
-                                ? darkMode
-                                  ? "bg-gradient-to-r from-cyan-500 via-cyan-400 to-blue-500 text-white animate-border-shimmer"
-                                  : "bg-gradient-to-r from-cyan-600 to-blue-600 text-white"
-                                : darkMode
-                                  ? "glass-card bg-gray-800/60 backdrop-blur-xl text-white border border-white/10"
-                                  : "bg-slate-100 text-slate-900 border border-slate-200 shadow-sm"
-                              }`}
-                            whileHover={{ scale: 1.015 }}
-                            transition={{ type: "spring", stiffness: 400 }}
-                            style={{
-                              minHeight: 'min-content',
-                              boxShadow: isOwnMessage
-                                ? darkMode
-                                  ? "0 4px 24px rgba(6, 242, 242, 0.25), inset 0 1px 0 rgba(255,255,255,0.2)"
-                                  : "0 4px 24px rgba(6, 242, 242, 0.3), inset 0 1px 0 rgba(255,255,255,0.3)"
-                                : darkMode
-                                  ? "0 4px 16px rgba(0,0,0,0.2)"
-                                  : "0 2px 12px rgba(0,0,0,0.06)"
-                            }}
-                          >
-                            {isPinned && (
-                              <div className="flex items-center gap-1 mb-1 text-[10px] text-yellow-100/90 dark:text-yellow-200/90">
-                                <Pin className="w-3 h-3" />
-                                <span>Pinned message</span>
-                              </div>
-                            )}
-                            {/* Voice Message Player */}
-                            {hasVoice && (
-                              <div className={`mb-1.5 p-2 rounded-xl border ${isOwnMessage
-                                ? "bg-white/20 border-white/20"
-                                : darkMode
-                                  ? "bg-white/10 border-white/10"
-                                  : "bg-gray-100 border-gray-200"
-                                }`}>
-                                <div className="flex items-center gap-2 justify-between w-full">
-                                  <VoicePlayer
-                                    src={msg.voiceData || ""}
-                                    duration={voiceDuration}
-                                    isOwnMessage={isOwnMessage}
-                                    darkMode={darkMode}
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (!msg.voiceData) return;
-                                      try {
-                                        const link = document.createElement('a');
-                                        link.href = msg.voiceData;
-                                        link.download = `voice-message-${messageId}.webm`;
-                                        document.body.appendChild(link);
-                                        link.click();
-                                        document.body.removeChild(link);
-                                      } catch (e) {
-                                        console.error("Failed to download voice message:", e);
-                                      }
-                                    }}
-                                    className={`p-1.5 rounded-full flex-shrink-0 ${isOwnMessage
-                                      ? "bg-white/30 hover:bg-white/40 text-white"
-                                      : darkMode
-                                        ? "bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300"
-                                        : "bg-cyan-100 hover:bg-cyan-200 text-cyan-700"
-                                      }`}
-                                    title="Download voice message"
-                                  >
-                                    <Download className="w-3 h-3" />
-                                  </button>
+                                  {msg.replyTo.senderName && (
+                                    <p className={`text-[10px] font-bold truncate font-display ${isOwnMessage ? "text-cyan-100" : darkMode ? "text-cyan-300" : "text-cyan-700"}`}>
+                                      {msg.replyTo.senderName}
+                                    </p>
+                                  )}
+                                  <p className={`text-[11px] truncate font-body ${isOwnMessage ? "text-white/90" : darkMode ? "text-gray-300" : "text-slate-600"}`}>
+                                    {renderTextWithPickerEmojis(msg.replyTo.text, 13)}
+                                  </p>
                                 </div>
-                              </div>
-                            )}
+                              )}
+                              {/* Voice Message Player */}
+                              {hasVoice && (
+                                <div className={`mb-1.5 p-2 rounded-xl border ${isOwnMessage
+                                  ? "bg-white/20 border-white/20"
+                                  : darkMode
+                                    ? "bg-white/10 border-white/10"
+                                    : "bg-gray-100 border-gray-200"
+                                  }`}>
+                                  <div className="flex items-center gap-2 justify-between w-full">
+                                    <VoicePlayer
+                                      src={msg.voiceData || ""}
+                                      duration={voiceDuration}
+                                      isOwnMessage={isOwnMessage}
+                                      darkMode={darkMode}
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (!msg.voiceData) return;
+                                        try {
+                                          const link = document.createElement('a');
+                                          link.href = msg.voiceData;
+                                          link.download = `voice-message-${messageId}.webm`;
+                                          document.body.appendChild(link);
+                                          link.click();
+                                          document.body.removeChild(link);
+                                        } catch (e) {
+                                          console.error("Failed to download voice message:", e);
+                                        }
+                                      }}
+                                      className={`p-1.5 rounded-full flex-shrink-0 ${isOwnMessage
+                                        ? "bg-white/30 hover:bg-white/40 text-white"
+                                        : darkMode
+                                          ? "bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300"
+                                          : "bg-cyan-100 hover:bg-cyan-200 text-cyan-700"
+                                        }`}
+                                      title="Download voice message"
+                                    >
+                                      <Download className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
 
-                            {/* File Attachments */}
-                            {hasFiles && (
-                              <div className="mb-1.5 space-y-1.5">
-                                {(msg.files ?? []).map((file, fileIndex) => {
-                                  const FileIcon = (() => {
+                              {/* File Attachments */}
+                              {hasFiles && (
+                                <div className="mb-1.5 space-y-1.5">
+                                  {(msg.files ?? []).map((file, fileIndex) => {
                                     const type = file.type?.toLowerCase() || '';
                                     const name = file.name?.toLowerCase() || '';
-                                    if (type.startsWith('image/')) return Image;
-                                    if (type.startsWith('video/')) return Film;
-                                    if (type.startsWith('audio/')) return Music;
-                                    if (type.includes('pdf')) return FileText;
-                                    if (type.includes('zip') || type.includes('rar')) return Archive;
-                                    if (['.js', '.ts', '.py', '.java', '.html', '.css'].some(ext => name.endsWith(ext))) return Code;
-                                    return File;
-                                  })();
+                                    const isImageFile =
+                                      type.startsWith('image/') ||
+                                      /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(name);
 
-                                  return (
-                                    <div
-                                      key={fileIndex}
-                                      className={`flex items-center gap-1.5 p-1.5 rounded ${isOwnMessage
-                                        ? "bg-white/20 hover:bg-white/30"
-                                        : darkMode
-                                          ? "bg-white/10 hover:bg-white/20"
-                                          : "bg-gray-100 hover:bg-gray-200"
-                                        } cursor-pointer transition-all`}
-                                      onClick={() => {
-                                        // Download file
-                                        const link = document.createElement('a');
-                                        link.href = file.dataUrl;
-                                        link.download = file.name;
-                                        link.click();
-                                      }}
-                                    >
-                                      <FileIcon className={`w-3 h-3 flex-shrink-0 ${isOwnMessage ? "text-white" : darkMode ? "text-cyan-400" : "text-cyan-600"
-                                        }`} />
-                                      <div className="flex-1 min-w-0">
-                                        <p className={`text-[10px] font-medium truncate ${isOwnMessage ? "text-white" : darkMode ? "text-white" : "text-gray-900"
+                                    if (isImageFile && file.dataUrl) {
+                                      return (
+                                        <div
+                                          key={fileIndex}
+                                          className="relative group/img rounded-xl overflow-hidden cursor-zoom-in"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setPreviewImage({ url: file.dataUrl, name: file.name || 'image' });
+                                          }}
+                                        >
+                                          <img
+                                            src={file.dataUrl}
+                                            alt={file.name || 'Image attachment'}
+                                            loading="lazy"
+                                            className="max-w-[240px] sm:max-w-[320px] max-h-[360px] w-auto h-auto rounded-xl object-contain block"
+                                          />
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              const link = document.createElement('a');
+                                              link.href = file.dataUrl;
+                                              link.download = file.name || 'image';
+                                              link.click();
+                                            }}
+                                            title="Download original image"
+                                            aria-label="Download original image"
+                                            className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white opacity-0 group-hover/img:opacity-100 transition-opacity shadow-md"
+                                          >
+                                            <Download className="w-3.5 h-3.5" />
+                                          </button>
+                                        </div>
+                                      );
+                                    }
+
+                                    const FileIcon = (() => {
+                                      if (type.startsWith('image/')) return Image;
+                                      if (type.startsWith('video/')) return Film;
+                                      if (type.startsWith('audio/')) return Music;
+                                      if (type.includes('pdf')) return FileText;
+                                      if (type.includes('zip') || type.includes('rar')) return Archive;
+                                      if (['.js', '.ts', '.py', '.java', '.html', '.css'].some(ext => name.endsWith(ext))) return Code;
+                                      return File;
+                                    })();
+
+                                    return (
+                                      <div
+                                        key={fileIndex}
+                                        className={`flex items-center gap-1.5 p-1.5 rounded ${isOwnMessage
+                                          ? "bg-white/20 hover:bg-white/30"
+                                          : darkMode
+                                            ? "bg-white/10 hover:bg-white/20"
+                                            : "bg-gray-100 hover:bg-gray-200"
+                                          } cursor-pointer transition-all`}
+                                        onClick={() => {
+                                          // Download file
+                                          const link = document.createElement('a');
+                                          link.href = file.dataUrl;
+                                          link.download = file.name;
+                                          link.click();
+                                        }}
+                                      >
+                                        <FileIcon className={`w-3 h-3 flex-shrink-0 ${isOwnMessage ? "text-white" : darkMode ? "text-cyan-400" : "text-cyan-600"
+                                          }`} />
+                                        <div className="flex-1 min-w-0">
+                                          <p className={`text-[10px] font-medium truncate ${isOwnMessage ? "text-white" : darkMode ? "text-white" : "text-gray-900"
+                                            }`}>
+                                            {file.name}
+                                          </p>
+                                          <p className={`text-[10px] ${isOwnMessage ? "text-white/70" : darkMode ? "text-gray-400" : "text-gray-500"
+                                            }`}>
+                                            {formatFileSize(file.size)}
+                                          </p>
+                                        </div>
+                                        <span className={`text-[10px] ${isOwnMessage ? "text-white/70" : darkMode ? "text-cyan-400" : "text-cyan-600"
                                           }`}>
-                                          {file.name}
-                                        </p>
-                                        <p className={`text-[10px] ${isOwnMessage ? "text-white/70" : darkMode ? "text-gray-400" : "text-gray-500"
-                                          }`}>
-                                          {formatFileSize(file.size)}
-                                        </p>
+                                          Download
+                                        </span>
                                       </div>
-                                      <span className={`text-[10px] ${isOwnMessage ? "text-white/70" : darkMode ? "text-cyan-400" : "text-cyan-600"
-                                        }`}>
-                                        Download
-                                      </span>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
+                                    );
+                                  })}
+                                </div>
+                              )}
 
-                            {/* Text Message */}
-                            {messageText && !messageText.startsWith('🎤') && !messageText.startsWith('📎') && (
-                              <div className="flex items-start gap-1">
-                                <p className="text-xs whitespace-pre-wrap break-words font-medium leading-snug flex-1 font-body">
-                                  {renderTextWithPickerEmojis(messageText)}
+                              {/* Text Message */}
+                              {messageText && !messageText.startsWith('🎤') && !messageText.startsWith('📎') && (
+                                <div className="flex items-start gap-1">
+                                  <p className="text-xs whitespace-pre-wrap break-words font-medium leading-snug flex-1 font-body">
+                                    {renderTextWithPickerEmojis(messageText)}
+                                  </p>
+                                  {msg.isEdited && (
+                                    <span className={`text-[9px] flex-shrink-0 font-body ${isOwnMessage ? "text-cyan-100/60" : darkMode ? "text-gray-500" : "text-gray-400"}`} title="Edited">
+                                      (edited)
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+
+                              <div className="flex items-center justify-end gap-1.5 mt-2 pt-1 w-full">
+                                <p className={`text-[10px] whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded-full font-body ${isOwnMessage
+                                  ? darkMode
+                                    ? "text-cyan-100/90 bg-white/15"
+                                    : "text-white/95 bg-black/15"
+                                  : darkMode
+                                    ? "text-gray-300 bg-white/10"
+                                    : "text-slate-600 bg-slate-200/80"
+                                  }`}>
+                                  {formatTime(timestamp)}
                                 </p>
-                                {msg.isEdited && (
-                                  <span className={`text-[9px] flex-shrink-0 font-body ${isOwnMessage ? "text-cyan-100/60" : darkMode ? "text-gray-500" : "text-gray-400"}`} title="Edited">
-                                    (edited)
-                                  </span>
+                                {isOwnMessage && (
+                                  msg.read ? (
+                                    <CheckCheck
+                                      className={`w-3.5 h-3.5 flex-shrink-0 ${darkMode ? "text-cyan-100" : "text-white"}`}
+                                      aria-label="Seen"
+                                    />
+                                  ) : (
+                                    <Check
+                                      className={`w-3.5 h-3.5 flex-shrink-0 ${darkMode ? "text-cyan-200/75" : "text-white/75"}`}
+                                      aria-label="Sent"
+                                    />
+                                  )
                                 )}
                               </div>
-                            )}
-
-                            <div className="flex items-center justify-end gap-1.5 mt-2 pt-1 w-full">
-                              <p className={`text-[10px] whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded-full font-body ${isOwnMessage
-                                ? darkMode
-                                  ? "text-cyan-100/90 bg-white/15"
-                                  : "text-white/95 bg-black/15"
-                                : darkMode
-                                  ? "text-gray-300 bg-white/10"
-                                  : "text-slate-600 bg-slate-200/80"
-                                }`}>
-                                {formatTime(timestamp)}
-                              </p>
-                              {isOwnMessage && (
-                                <CheckCircle2 className={`w-2.5 h-2.5 flex-shrink-0 ${darkMode ? "text-cyan-200/80" : "text-cyan-100/80"
-                                  }`} />
-                              )}
-                            </div>
-                          </motion.div>
-                        </div>
-                        {isOwnMessage && (
-                          <motion.div
-                            className={`w-6 h-6 rounded-full ${darkMode
-                              ? "bg-gradient-to-br from-cyan-500/30 to-blue-500/30"
-                              : "bg-gradient-to-br from-cyan-100 to-blue-100"
-                              } flex items-center justify-center flex-shrink-0`}
-                            whileHover={{ scale: 1.05 }}
-                          >
-                            <span className={`text-[10px] font-bold ${darkMode ? "text-cyan-300" : "text-cyan-700"
-                              }`}>
-                              {avatarInitial}
-                            </span>
-                          </motion.div>
-                        )}
-                      </motion.div>
+                            </motion.div>
+                          </div>
+                          {isOwnMessage && (() => {
+                            const ownAvatarUrl = getPeerAvatarUrl(user, msg.senderId ?? msg.sender);
+                            return (
+                              <motion.div
+                                className={`w-7 h-7 rounded-full overflow-hidden ${darkMode
+                                  ? "bg-gradient-to-br from-cyan-500/30 to-blue-500/30 border border-cyan-500/30"
+                                  : "bg-gradient-to-br from-cyan-100 to-blue-100 border border-cyan-200"
+                                  } flex items-center justify-center flex-shrink-0`}
+                                whileHover={{ scale: 1.05 }}
+                              >
+                                {ownAvatarUrl ? (
+                                  <img
+                                    src={ownAvatarUrl}
+                                    alt="You"
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <span className={`text-[10px] font-bold ${darkMode ? "text-cyan-300" : "text-cyan-700"
+                                    }`}>
+                                    {avatarInitial}
+                                  </span>
+                                )}
+                              </motion.div>
+                            );
+                          })()}
+                        </motion.div>
+                      </React.Fragment>
                     );
                   })
                 )}
@@ -4227,11 +5069,11 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
 
               {/* Message Input */}
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                className={`p-3 border-t rounded-t-2xl md:rounded-br-2xl backdrop-blur-xl glass-card ${darkMode
-                  ? "bg-black/40 border-cyan-500/30"
-                  : "bg-white/60 border-cyan-200"
+                className={`mx-3 mb-3 p-2.5 border rounded-2xl shadow-sm ${darkMode
+                  ? "bg-white/[0.04] backdrop-blur-xl border-cyan-500/25"
+                  : "bg-white border-gray-200"
                   }`}
               >
                 {/* Edit Mode Indicator */}
@@ -4264,11 +5106,10 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                 )}
                 {sendBlockError && (
                   <div
-                    className={`mb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-xs ${
-                      darkMode
-                        ? "bg-amber-500/15 border-amber-500/35 text-amber-200"
-                        : "bg-amber-50 border-amber-300 text-amber-800"
-                    }`}
+                    className={`mb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-xs ${darkMode
+                      ? "bg-amber-500/15 border-amber-500/35 text-amber-200"
+                      : "bg-amber-50 border-amber-300 text-amber-800"
+                      }`}
                   >
                     <div className="flex items-center gap-2">
                       <Lock className="w-4 h-4 shrink-0 text-amber-400" />
@@ -4309,11 +5150,23 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                       : "bg-purple-50 border border-purple-300"
                       }`}
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Reply className={`w-4 h-4 ${darkMode ? "text-purple-300" : "text-purple-600"}`} />
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => scrollToMessageById(replyToMessage.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          scrollToMessageById(replyToMessage.id);
+                        }
+                      }}
+                      title="Click to jump to message"
+                      className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer"
+                    >
+                      <Reply className={`w-4 h-4 shrink-0 ${darkMode ? "text-purple-300" : "text-purple-600"}`} />
                       <div className="min-w-0">
                         <span className={`text-xs font-semibold block font-body ${darkMode ? "text-purple-200" : "text-purple-700"}`}>
-                          Replying to
+                          Replying to {replyToMessage.senderName || "message"}
                         </span>
                         <span className={`text-xs truncate block font-body ${darkMode ? "text-gray-200" : "text-gray-700"}`}>
                           {renderTextWithPickerEmojis(replyToMessage.text, 14)}
@@ -4522,11 +5375,10 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
 
                 {threadLock.locked ? (
                   <div
-                    className={`rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                      darkMode
-                        ? "bg-amber-500/10 border-amber-500/30 text-amber-200"
-                        : "bg-amber-50 border-amber-200 text-amber-900"
-                    }`}
+                    className={`rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${darkMode
+                      ? "bg-amber-500/10 border-amber-500/30 text-amber-200"
+                      : "bg-amber-50 border-amber-200 text-amber-900"
+                      }`}
                   >
                     <div className="flex items-start sm:items-center gap-2.5 text-xs sm:text-sm">
                       <Lock className="w-4 h-4 shrink-0 text-amber-400 mt-0.5 sm:mt-0" />
@@ -4562,253 +5414,357 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                     </button>
                   </div>
                 ) : (
-                <div className="flex items-center gap-2 relative">
-                  {/* Hidden File Input - Accepts ALL file types with no limits */}
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    multiple
-                    onChange={handleFileSelect}
-                    className="hidden"
-                  />
+                  <div className="flex items-center gap-2 relative">
+                    {/* Hidden File Input - Accepts ALL file types with no limits */}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      multiple
+                      onChange={handleFileSelect}
+                      className="hidden"
+                    />
 
-                  {/* Emoji Picker Button */}
-                  <motion.button
-                    onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                    className={`p-2 rounded-lg transition-all glass-card ${showEmojiPicker
-                      ? darkMode
-                        ? "bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-md shadow-cyan-500/20"
-                        : "bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-md shadow-cyan-500/20"
-                      : darkMode
-                        ? "bg-white/10 hover:bg-white/20 text-gray-300"
-                        : "bg-gray-100 hover:bg-gray-200 text-gray-600"
-                      }`}
-                    whileHover={{ scale: 1.05, rotate: 10 }}
-                    whileTap={{ scale: 0.95 }}
-                    title="Add Emoji"
-                  >
-                    <Smile className="w-4 h-4" />
-                  </motion.button>
-
-                  {/* File Attachment Button */}
-                  <div className="relative">
+                    {/* Emoji Picker Button */}
                     <motion.button
-                      onClick={() => fileInputRef.current?.click()}
-                      className={`p-2 rounded-lg transition-all glass-card ${attachedFiles.length > 0
+                      onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                      className={`p-2 rounded-lg transition-all glass-card ${showEmojiPicker
                         ? darkMode
-                          ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md shadow-purple-500/20"
-                          : "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md shadow-purple-500/20"
+                          ? "bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-md shadow-cyan-500/20"
+                          : "bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-md shadow-cyan-500/20"
                         : darkMode
                           ? "bg-white/10 hover:bg-white/20 text-gray-300"
                           : "bg-gray-100 hover:bg-gray-200 text-gray-600"
                         }`}
-                      whileHover={{ scale: 1.05, rotate: -10 }}
+                      whileHover={{ scale: 1.05, rotate: 10 }}
                       whileTap={{ scale: 0.95 }}
-                      title={`Attach Files (${attachedFiles.length} attached)`}
+                      title="Add Emoji"
                     >
-                      <Paperclip className="w-4 h-4" />
+                      <Smile className="w-4 h-4" />
                     </motion.button>
-                    {/* File Count Badge */}
-                    {attachedFiles.length > 0 && (
-                      <motion.div
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-gradient-to-r from-red-500 to-orange-500 text-white text-[10px] font-bold flex items-center justify-center shadow-lg shadow-red-500/30"
-                      >
-                        {attachedFiles.length > 99 ? '99+' : attachedFiles.length}
-                      </motion.div>
-                    )}
-                  </div>
 
-                  {/* Voice Recording Button */}
-                  <motion.button
-                    onClick={isRecording ? stopRecording : startRecording}
-                    className={`p-2 rounded-lg transition-all glass-card ${isRecording
-                      ? darkMode
-                        ? "bg-gradient-to-r from-red-500 to-orange-500 text-white shadow-md shadow-red-500/20"
-                        : "bg-gradient-to-r from-red-500 to-orange-500 text-white shadow-md shadow-red-500/20"
-                      : audioBlob
-                        ? darkMode
-                          ? "bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-md shadow-green-500/20"
-                          : "bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-md shadow-green-500/20"
-                        : darkMode
-                          ? "bg-white/10 hover:bg-white/20 text-gray-300"
-                          : "bg-gray-100 hover:bg-gray-200 text-gray-600"
-                      }`}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    title={isRecording ? "Stop Recording" : "Start Voice Recording"}
-                  >
-                    {isRecording ? (
-                      <motion.div
-                        animate={{ scale: [1, 1.2, 1] }}
-                        transition={{ duration: 0.5, repeat: Infinity }}
-                      >
-                        <MicOff className="w-4 h-4" />
-                      </motion.div>
-                    ) : (
-                      <Mic className="w-4 h-4" />
-                    )}
-                  </motion.button>
-
-                  {/* Emoji Picker */}
-                  <AnimatePresence>
-                    {showEmojiPicker && (
-                      <motion.div
-                        ref={emojiPickerRef}
-                        initial={{ opacity: 0, y: 20, scale: 0.9 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 20, scale: 0.9 }}
-                        className="absolute bottom-full left-0 mb-3 z-50 max-w-[calc(100vw-2rem)]"
-                      >
-                        <div className={`rounded-2xl overflow-hidden shadow-2xl glass-card ${darkMode
-                          ? "bg-gray-900/95 border-2 border-cyan-500/30 backdrop-blur-2xl"
-                          : "bg-white/95 border-2 border-cyan-200 backdrop-blur-2xl"
+                    {/* File Attachment Button */}
+                    <div className="relative">
+                      <motion.button
+                        onClick={() => fileInputRef.current?.click()}
+                        className={`p-2 rounded-lg transition-all glass-card ${attachedFiles.length > 0
+                          ? darkMode
+                            ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md shadow-purple-500/20"
+                            : "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md shadow-purple-500/20"
+                          : darkMode
+                            ? "bg-white/10 hover:bg-white/20 text-gray-300"
+                            : "bg-gray-100 hover:bg-gray-200 text-gray-600"
                           }`}
-                          style={{
-                            boxShadow: darkMode
-                              ? "0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(6,242,242,0.1)"
-                              : "0 20px 60px rgba(0,0,0,0.12), 0 0 40px rgba(6,242,242,0.06)"
-                          }}
+                        whileHover={{ scale: 1.05, rotate: -10 }}
+                        whileTap={{ scale: 0.95 }}
+                        title={`Attach Files (${attachedFiles.length} attached)`}
+                      >
+                        <Paperclip className="w-4 h-4" />
+                      </motion.button>
+                      {/* File Count Badge */}
+                      {attachedFiles.length > 0 && (
+                        <motion.div
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-gradient-to-r from-red-500 to-orange-500 text-white text-[10px] font-bold flex items-center justify-center shadow-lg shadow-red-500/30"
                         >
-                          <EmojiPicker
-                            onEmojiClick={handleEmojiClick}
-                            theme={darkMode ? Theme.DARK : Theme.LIGHT}
-                            width="100%"
-                            height={350}
-                            style={{ width: '100%', maxWidth: '350px', maxHeight: '400px' }}
-                          />
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                          {attachedFiles.length > 99 ? '99+' : attachedFiles.length}
+                        </motion.div>
+                      )}
+                    </div>
 
-                  <div className="relative flex-1 min-w-0">
-                    {!newMessage && (
-                      <span
-                        className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-body ${darkMode ? "text-gray-500" : "text-gray-500"
-                          }`}
-                      >
-                        Type your message...
-                      </span>
-                    )}
-                    <div
-                      ref={chatInputRef}
-                      contentEditable
-                      suppressContentEditableWarning
-                      role="textbox"
-                      aria-label="Type your message"
-                      onInput={(e) => {
-                        const text = extractTextFromChatInput(e.currentTarget);
-                        setNewMessage(text);
-                      }}
-                      onPaste={(e) => {
-                        e.preventDefault();
-                        const pasted = e.clipboardData.getData("text/plain");
-                        document.execCommand("insertHTML", false, buildAppleEmojiHtml(pasted));
-                        if (chatInputRef.current) {
-                          setNewMessage(extractTextFromChatInput(chatInputRef.current));
-                        }
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey) {
+                    {/* Voice Recording Button */}
+                    <motion.button
+                      onClick={isRecording ? stopRecording : startRecording}
+                      className={`p-2 rounded-lg transition-all glass-card ${isRecording
+                        ? darkMode
+                          ? "bg-gradient-to-r from-red-500 to-orange-500 text-white shadow-md shadow-red-500/20"
+                          : "bg-gradient-to-r from-red-500 to-orange-500 text-white shadow-md shadow-red-500/20"
+                        : audioBlob
+                          ? darkMode
+                            ? "bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-md shadow-green-500/20"
+                            : "bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-md shadow-green-500/20"
+                          : darkMode
+                            ? "bg-white/10 hover:bg-white/20 text-gray-300"
+                            : "bg-gray-100 hover:bg-gray-200 text-gray-600"
+                        }`}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      title={isRecording ? "Stop Recording" : "Start Voice Recording"}
+                    >
+                      {isRecording ? (
+                        <motion.div
+                          animate={{ scale: [1, 1.2, 1] }}
+                          transition={{ duration: 0.5, repeat: Infinity }}
+                        >
+                          <MicOff className="w-4 h-4" />
+                        </motion.div>
+                      ) : (
+                        <Mic className="w-4 h-4" />
+                      )}
+                    </motion.button>
+
+                    {/* Emoji Picker */}
+                    <AnimatePresence>
+                      {showEmojiPicker && (
+                        <motion.div
+                          ref={emojiPickerRef}
+                          initial={{ opacity: 0, y: 20, scale: 0.9 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 20, scale: 0.9 }}
+                          className="absolute bottom-full left-0 mb-3 z-50 max-w-[calc(100vw-2rem)]"
+                        >
+                          <div className={`rounded-2xl overflow-hidden shadow-2xl glass-card ${darkMode
+                            ? "bg-gray-900/95 border-2 border-cyan-500/30 backdrop-blur-2xl"
+                            : "bg-white/95 border-2 border-cyan-200 backdrop-blur-2xl"
+                            }`}
+                            style={{
+                              boxShadow: darkMode
+                                ? "0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(6,242,242,0.1)"
+                                : "0 20px 60px rgba(0,0,0,0.12), 0 0 40px rgba(6,242,242,0.06)"
+                            }}
+                          >
+                            <EmojiPicker
+                              onEmojiClick={handleEmojiClick}
+                              theme={darkMode ? Theme.DARK : Theme.LIGHT}
+                              width="100%"
+                              height={350}
+                              style={{ width: '100%', maxWidth: '350px', maxHeight: '400px' }}
+                            />
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    <div className="relative flex-1 min-w-0">
+                      {!newMessage && (
+                        <span
+                          className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-body ${darkMode ? "text-gray-500" : "text-gray-500"
+                            }`}
+                        >
+                          Type your message...
+                        </span>
+                      )}
+                      <div
+                        ref={chatInputRef}
+                        contentEditable
+                        suppressContentEditableWarning
+                        role="textbox"
+                        aria-label="Type your message"
+                        onInput={(e) => {
+                          const text = extractTextFromChatInput(e.currentTarget);
+                          setNewMessage(text);
+                        }}
+                        onPaste={(e) => {
                           e.preventDefault();
-                          handleSendMessage();
-                        }
-                      }}
-                      className={`w-full min-h-[42px] max-h-28 overflow-y-auto px-4 py-2.5 rounded-xl border text-sm backdrop-blur-xl transition-all font-body break-words ${darkMode
-                        ? "bg-white/[0.04] border-cyan-500/30 text-white focus:border-cyan-400 focus:bg-white/[0.08]"
-                        : "bg-white/80 border-cyan-200 text-black focus:border-cyan-400 focus:bg-white"
-                        } focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:shadow-[0_0_20px_rgba(6,242,242,0.08)]`}
-                      style={{
-                        boxShadow: darkMode
-                          ? "inset 0 2px 4px rgba(0,0,0,0.2)"
-                          : "inset 0 1px 3px rgba(0,0,0,0.04)"
-                      }}
-                    />
+                          const pasted = e.clipboardData.getData("text/plain");
+                          document.execCommand("insertHTML", false, buildAppleEmojiHtml(pasted));
+                          if (chatInputRef.current) {
+                            setNewMessage(extractTextFromChatInput(chatInputRef.current));
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSendMessage();
+                          }
+                        }}
+                        className={`w-full min-h-[42px] max-h-28 overflow-y-auto px-4 py-2.5 rounded-xl border text-sm backdrop-blur-xl transition-all font-body break-words ${darkMode
+                          ? "bg-white/[0.04] border-cyan-500/30 text-white focus:border-cyan-400 focus:bg-white/[0.08]"
+                          : "bg-white/80 border-cyan-200 text-black focus:border-cyan-400 focus:bg-white"
+                          } focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:shadow-[0_0_20px_rgba(6,242,242,0.08)]`}
+                        style={{
+                          boxShadow: darkMode
+                            ? "inset 0 2px 4px rgba(0,0,0,0.2)"
+                            : "inset 0 1px 3px rgba(0,0,0,0.04)"
+                        }}
+                      />
+                    </div>
+                    <motion.button
+                      onClick={handleSendMessage}
+                      disabled={(!newMessage.trim() && attachedFiles.length === 0 && !audioBlob) || sending}
+                      className={`p-2.5 rounded-xl transition-all relative overflow-hidden ${(newMessage.trim() || attachedFiles.length > 0 || audioBlob) && !sending
+                        ? darkMode
+                          ? "bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/25"
+                          : "bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white shadow-lg shadow-cyan-500/25"
+                        : darkMode
+                          ? "bg-white/10 text-gray-500 cursor-not-allowed"
+                          : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                        }`}
+                      whileHover={(newMessage.trim() || attachedFiles.length > 0 || audioBlob) && !sending ? { scale: 1.05 } : {}}
+                      whileTap={(newMessage.trim() || attachedFiles.length > 0 || audioBlob) && !sending ? { scale: 0.95 } : {}}
+                      title={editingMessageId ? "Save changes" : "Send message"}
+                    >
+                      {(newMessage.trim() || attachedFiles.length > 0 || audioBlob) && !sending && (
+                        <motion.div
+                          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                          animate={{ x: ["-200%", "200%"] }}
+                          transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
+                        />
+                      )}
+                      {sending ? (
+                        <motion.div
+                          className="w-4 h-4 border-2 border-white border-t-transparent rounded-full"
+                          animate={{ rotate: 360 }}
+                          transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                        />
+                      ) : (
+                        <Send className="w-4 h-4 relative z-10" />
+                      )}
+                    </motion.button>
                   </div>
-                  <motion.button
-                    onClick={handleSendMessage}
-                    disabled={(!newMessage.trim() && attachedFiles.length === 0 && !audioBlob) || sending}
-                    className={`p-2.5 rounded-xl transition-all relative overflow-hidden ${(newMessage.trim() || attachedFiles.length > 0 || audioBlob) && !sending
-                      ? darkMode
-                        ? "bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/25"
-                        : "bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white shadow-lg shadow-cyan-500/25"
-                      : darkMode
-                        ? "bg-white/10 text-gray-500 cursor-not-allowed"
-                        : "bg-gray-200 text-gray-400 cursor-not-allowed"
-                      }`}
-                    whileHover={(newMessage.trim() || attachedFiles.length > 0 || audioBlob) && !sending ? { scale: 1.05 } : {}}
-                    whileTap={(newMessage.trim() || attachedFiles.length > 0 || audioBlob) && !sending ? { scale: 0.95 } : {}}
-                    title={editingMessageId ? "Save changes" : "Send message"}
-                  >
-                    {(newMessage.trim() || attachedFiles.length > 0 || audioBlob) && !sending && (
-                      <motion.div
-                        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
-                        animate={{ x: ["-200%", "200%"] }}
-                        transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
-                      />
-                    )}
-                    {sending ? (
-                      <motion.div
-                        className="w-4 h-4 border-2 border-white border-t-transparent rounded-full"
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                      />
-                    ) : (
-                      <Send className="w-4 h-4 relative z-10" />
-                    )}
-                  </motion.button>
-                </div>
                 )}
               </motion.div>
-            </motion.div>
-          ) : (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="flex-1 flex items-center justify-center"
-            >
-              <div className="text-center px-6">
-                <motion.div
-                  className={`w-36 h-36 rounded-2xl mx-auto mb-6 ${darkMode
-                    ? "bg-gradient-to-br from-gray-800/80 to-gray-900/80 border-2 border-cyan-500/20"
-                    : "bg-gradient-to-br from-gray-100/80 to-gray-200/80 border-2 border-cyan-200"
-                    } flex items-center justify-center shadow-2xl relative overflow-hidden`}
-                  animate={{ scale: [1, 1.08, 1], rotate: [0, 3, -3, 0] }}
-                  transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                  style={{
-                    boxShadow: darkMode
-                      ? "0 0 60px rgba(6, 242, 242, 0.08)"
-                      : "0 0 60px rgba(6, 242, 242, 0.06)"
-                  }}
-                >
-                  <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/10 to-blue-500/10" />
-                  <MessageSquare className={`w-16 h-16 relative z-10 ${darkMode ? "text-cyan-400/60" : "text-cyan-500/60"
-                    }`} />
-                  <motion.div
-                    className="absolute -top-10 -right-10 w-20 h-20 rounded-full bg-cyan-500/20 blur-xl"
-                    animate={{ scale: [1, 1.3, 1], opacity: [0.3, 0.6, 0.3] }}
-                    transition={{ duration: 3, repeat: Infinity }}
-                  />
-                </motion.div>
-                <motion.p
-                  className={`text-2xl font-bold mb-3 font-display ${darkMode ? "text-gray-200" : "text-gray-800"
-                    }`}
-                  animate={{ opacity: [0.8, 1, 0.8] }}
-                  transition={{ duration: 3, repeat: Infinity }}
-                >
-                  Select a conversation
-                </motion.p>
-                <p className={`text-sm font-body max-w-xs mx-auto leading-relaxed ${darkMode ? "text-gray-500" : "text-gray-500"
-                  }`}>
-                  Choose a conversation from the list to start chatting
-                </p>
-              </div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
+
+      {/* ─── Delete Confirmation Modal ─────────────────────────────────── */}
+      <AnimatePresence>
+        {deleteConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setDeleteConfirm(null)}
+            className="fixed inset-0 z-[120] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              onClick={(e: React.MouseEvent) => e.stopPropagation()}
+              className={`w-full max-w-sm rounded-2xl border p-5 shadow-2xl ${darkMode
+                ? "bg-black border-white/15 text-white"
+                : "bg-white border-gray-200 text-gray-900"
+                }`}
+            >
+              <div className="flex items-center gap-3 mb-3">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${darkMode ? "bg-red-500/20 text-red-400" : "bg-red-50 text-red-600"}`}>
+                  <Trash2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold font-display">{deleteConfirm.title}</h3>
+                  <p className={`text-xs font-body mt-0.5 ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
+                    Do you want to delete for <span className="font-semibold">{deleteConfirm.peerName}</span> too?
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2 mt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = deleteConfirm;
+                    setDeleteConfirm(null);
+                    if (current.type === "single" && current.messageId) {
+                      performDeleteMessage(current.messageId, true);
+                    } else if (current.type === "selected" && current.messageIds) {
+                      setSelectedMessageIds([]);
+                      for (const id of current.messageIds) {
+                        performDeleteMessage(id, true);
+                      }
+                    } else if (current.type === "conversation" && current.conv) {
+                      performDeleteConversation(current.conv, true);
+                    }
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold font-body transition-colors"
+                >
+                  Delete for me and {deleteConfirm.peerName}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = deleteConfirm;
+                    setDeleteConfirm(null);
+                    if (current.type === "single" && current.messageId) {
+                      performDeleteMessage(current.messageId, false);
+                    } else if (current.type === "selected" && current.messageIds) {
+                      setSelectedMessageIds([]);
+                      for (const id of current.messageIds) {
+                        performDeleteMessage(id, false);
+                      }
+                    } else if (current.type === "conversation" && current.conv) {
+                      performDeleteConversation(current.conv, false);
+                    }
+                  }}
+                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold font-body border transition-colors ${darkMode
+                    ? "bg-white/5 hover:bg-white/10 border-white/15 text-gray-200"
+                    : "bg-gray-100 hover:bg-gray-200 border-gray-200 text-gray-800"
+                    }`}
+                >
+                  Delete for me only
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirm(null)}
+                  className={`w-full py-2 px-4 rounded-xl text-xs font-medium font-body transition-colors ${darkMode
+                    ? "text-gray-400 hover:text-white hover:bg-white/5"
+                    : "text-gray-500 hover:text-gray-800 hover:bg-gray-50"
+                    }`}
+                >
+                  Cancel
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ─── Image Lightbox Modal ──────────────────────────────────────── */}
+      <AnimatePresence>
+        {previewImage && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setPreviewImage(null)}
+            className="fixed inset-0 z-[110] bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-4"
+          >
+            <div
+              className="absolute top-4 right-4 flex items-center gap-2 z-10"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  const link = document.createElement('a');
+                  link.href = previewImage.url;
+                  link.download = previewImage.name || 'image';
+                  link.click();
+                }}
+                title="Download original image"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium backdrop-blur-md border border-white/15 transition-colors"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewImage(null)}
+                title="Close preview"
+                aria-label="Close preview"
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border border-white/15 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <motion.img
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              src={previewImage.url}
+              alt={previewImage.name}
+              onClick={(e: React.MouseEvent) => e.stopPropagation()}
+              className="max-w-[92vw] max-h-[86vh] w-auto h-auto object-contain rounded-xl shadow-2xl"
+            />
+            {previewImage.name && (
+              <p className="mt-3 text-xs text-gray-300 font-body truncate max-w-[80vw]">
+                {previewImage.name}
+              </p>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ─── Video Call Modal ──────────────────────────────────────────── */}
       <AnimatePresence>

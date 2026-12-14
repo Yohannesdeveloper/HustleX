@@ -50,7 +50,7 @@ const ChatInterface: React.FC = () => {
   }, [isClient, user?._id, user?.currentRole]);
 
   return (
-    <div className="h-screen w-full flex flex-col">
+    <div className={`h-screen w-full flex flex-col ${darkMode ? "bg-black" : "bg-white"}`}>
       <link
         href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap"
         rel="stylesheet"

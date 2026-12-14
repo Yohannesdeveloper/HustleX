@@ -149,8 +149,8 @@ const FreelancerProfilePage: React.FC = () => {
   const primaryEducationLabel =
     educationList.length > 0
       ? [educationList[0].degree, educationList[0].field].filter(Boolean).join(" — ") ||
-        educationList[0].school ||
-        "Degree"
+      educationList[0].school ||
+      "Degree"
       : education !== "Not specified"
         ? education
         : "Degree";
@@ -203,7 +203,7 @@ const FreelancerProfilePage: React.FC = () => {
   );
   const isAdmin = Boolean(
     (Array.isArray(currentUser?.roles) && currentUser.roles.includes("admin")) ||
-      currentUser?.currentRole === "admin"
+    currentUser?.currentRole === "admin"
   );
   const isContactUnlocked = Boolean(freelancer?.contactUnlocked || isOwner || isAdmin);
   const canInvite = Boolean(freelancer?.canInvite && !isOwner);
@@ -323,8 +323,8 @@ const FreelancerProfilePage: React.FC = () => {
           <button
             onClick={() => navigate(-1)}
             className={`group flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold backdrop-blur-md transition-all duration-300 border ${darkMode
-                ? "bg-slate-900/60 hover:bg-slate-800/80 text-cyan-400 border-cyan-500/30 hover:border-cyan-400/50 shadow-[0_0_20px_rgba(6,182,212,0.15)]"
-                : "bg-white/85 hover:bg-white text-cyan-600 border-cyan-100 hover:border-cyan-200 shadow-sm"
+              ? "bg-slate-900/60 hover:bg-slate-800/80 text-cyan-400 border-cyan-500/30 hover:border-cyan-400/50 shadow-[0_0_20px_rgba(6,182,212,0.15)]"
+              : "bg-white/85 hover:bg-white text-cyan-600 border-cyan-100 hover:border-cyan-200 shadow-sm"
               }`}
           >
             <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
@@ -344,8 +344,8 @@ const FreelancerProfilePage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, cubicBezier: [0.16, 1, 0.3, 1] }}
               className={`rounded-3xl border p-8 shadow-2xl backdrop-blur-xl transition-all duration-300 ${darkMode
-                  ? "bg-slate-900/70 border-slate-800/80 shadow-[0_20px_50px_rgba(0,0,0,0.3)] hover:border-cyan-500/20"
-                  : "bg-white border-slate-200 shadow-[0_20px_40px_rgba(15,23,42,0.05)] hover:border-cyan-200"
+                ? "bg-slate-900/70 border-slate-800/80 shadow-[0_20px_50px_rgba(0,0,0,0.3)] hover:border-cyan-500/20"
+                : "bg-white border-slate-200 shadow-[0_20px_40px_rgba(15,23,42,0.05)] hover:border-cyan-200"
                 }`}
             >
               {/* Avatar & Verification Status */}
@@ -405,13 +405,12 @@ const FreelancerProfilePage: React.FC = () => {
                 {/* Message / Invite Freelancer Button */}
                 <button
                   onClick={handleMessage}
-                  className={`mt-8 relative group overflow-hidden w-full py-4 rounded-2xl font-bold transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] text-white shadow-xl ${
-                    isContactUnlocked || canInvite
-                      ? "bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 shadow-cyan-500/25 hover:shadow-cyan-500/40"
-                      : isPendingJob
-                        ? "bg-gradient-to-r from-amber-500 to-orange-600 shadow-amber-500/25 hover:shadow-amber-500/40"
-                        : "bg-gradient-to-r from-slate-700 via-cyan-700 to-blue-700 shadow-cyan-500/20 hover:shadow-cyan-500/35"
-                  }`}
+                  className={`mt-8 relative group overflow-hidden w-full py-4 rounded-2xl font-bold transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] text-white shadow-xl ${isContactUnlocked || canInvite
+                    ? "bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 shadow-cyan-500/25 hover:shadow-cyan-500/40"
+                    : isPendingJob
+                      ? "bg-gradient-to-r from-amber-500 to-orange-600 shadow-amber-500/25 hover:shadow-amber-500/40"
+                      : "bg-gradient-to-r from-slate-700 via-cyan-700 to-blue-700 shadow-cyan-500/20 hover:shadow-cyan-500/35"
+                    }`}
                 >
                   <span className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   <div className="flex items-center justify-center gap-2.5">
@@ -506,11 +505,10 @@ const FreelancerProfilePage: React.FC = () => {
                 <h3 className={`font-extrabold text-[10px] uppercase tracking-widest text-left ${darkMode ? "text-slate-400" : "text-slate-600"}`}>Connect & Contact</h3>
                 {!isContactUnlocked ? (
                   <div
-                    className={`rounded-2xl border p-4 text-left space-y-2.5 ${
-                      darkMode
-                        ? "bg-slate-800/30 border-cyan-500/25 text-slate-300"
-                        : "bg-slate-50 border-slate-200 text-slate-700"
-                    }`}
+                    className={`rounded-2xl border p-4 text-left space-y-2.5 ${darkMode
+                      ? "bg-slate-800/30 border-cyan-500/25 text-slate-300"
+                      : "bg-slate-50 border-slate-200 text-slate-700"
+                      }`}
                   >
                     <div className="flex items-center gap-2 text-xs font-bold text-cyan-400">
                       <Lock className="w-4 h-4 shrink-0" />
@@ -527,90 +525,90 @@ const FreelancerProfilePage: React.FC = () => {
                     </p>
                   </div>
                 ) : (
-                <div className="flex flex-col gap-2.5">
-                  {freelancer.email && (
-                  <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border ${darkMode ? "bg-slate-800/20 border-slate-800" : "bg-slate-50 border-slate-100"
-                    }`}>
-                    <Mail className="w-4.5 h-4.5 text-cyan-400 flex-shrink-0" />
-                    <span className="truncate text-sm font-semibold text-slate-350">{freelancer.email}</span>
-                  </div>
-                  )}
-                  {profile.phone && (
-                    <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border ${darkMode ? "bg-slate-800/20 border-slate-800" : "bg-slate-50 border-slate-100"
-                      }`}>
-                      <Phone className="w-4.5 h-4.5 text-emerald-400 flex-shrink-0" />
-                      <span className="text-sm font-semibold text-slate-350">{profile.phone}</span>
-                    </div>
-                  )}
-                  {portfolioUrl && (
-                    <a
-                      href={portfolioUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`flex items-center justify-between px-4 py-3 rounded-2xl border transition-all duration-300 group ${darkMode
+                  <div className="flex flex-col gap-2.5">
+                    {freelancer.email && (
+                      <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border ${darkMode ? "bg-slate-800/20 border-slate-800" : "bg-slate-50 border-slate-100"
+                        }`}>
+                        <Mail className="w-4.5 h-4.5 text-cyan-400 flex-shrink-0" />
+                        <span className="truncate text-sm font-semibold text-slate-350">{freelancer.email}</span>
+                      </div>
+                    )}
+                    {profile.phone && (
+                      <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border ${darkMode ? "bg-slate-800/20 border-slate-800" : "bg-slate-50 border-slate-100"
+                        }`}>
+                        <Phone className="w-4.5 h-4.5 text-emerald-400 flex-shrink-0" />
+                        <span className="text-sm font-semibold text-slate-350">{profile.phone}</span>
+                      </div>
+                    )}
+                    {portfolioUrl && (
+                      <a
+                        href={portfolioUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`flex items-center justify-between px-4 py-3 rounded-2xl border transition-all duration-300 group ${darkMode
                           ? "bg-slate-800/20 border-slate-800 hover:border-cyan-500/40 hover:bg-cyan-500/5 text-slate-350 hover:text-cyan-400"
                           : "bg-slate-50 border-slate-100 hover:border-cyan-200 hover:bg-cyan-50 text-slate-600 hover:text-cyan-600"
-                        }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <Globe className="w-4.5 h-4.5 text-cyan-400 group-hover:rotate-12 transition-transform duration-300" />
-                        <span className="text-sm font-bold">Portfolio Site</span>
-                      </div>
-                      <ExternalLink className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
-                    </a>
-                  )}
-                  {profile.linkedinUrl && (
-                    <a
-                      href={profile.linkedinUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`flex items-center justify-between px-4 py-3 rounded-2xl border transition-all duration-300 group ${darkMode
+                          }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <Globe className="w-4.5 h-4.5 text-cyan-400 group-hover:rotate-12 transition-transform duration-300" />
+                          <span className="text-sm font-bold">Portfolio Site</span>
+                        </div>
+                        <ExternalLink className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
+                      </a>
+                    )}
+                    {profile.linkedinUrl && (
+                      <a
+                        href={profile.linkedinUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`flex items-center justify-between px-4 py-3 rounded-2xl border transition-all duration-300 group ${darkMode
                           ? "bg-slate-800/20 border-slate-800 hover:border-blue-500/40 hover:bg-blue-500/5 text-slate-350 hover:text-blue-400"
                           : "bg-slate-50 border-slate-100 hover:border-blue-200 hover:bg-blue-50 text-slate-600 hover:text-blue-600"
-                        }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <Linkedin className="w-4.5 h-4.5 text-[#0077b5] group-hover:scale-110 transition-transform duration-300" />
-                        <span className="text-sm font-bold">LinkedIn Profile</span>
-                      </div>
-                      <ExternalLink className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
-                    </a>
-                  )}
-                  {profile.githubUrl && (
-                    <a
-                      href={profile.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`flex items-center justify-between px-4 py-3 rounded-2xl border transition-all duration-300 group ${darkMode
+                          }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <Linkedin className="w-4.5 h-4.5 text-[#0077b5] group-hover:scale-110 transition-transform duration-300" />
+                          <span className="text-sm font-bold">LinkedIn Profile</span>
+                        </div>
+                        <ExternalLink className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
+                      </a>
+                    )}
+                    {profile.githubUrl && (
+                      <a
+                        href={profile.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`flex items-center justify-between px-4 py-3 rounded-2xl border transition-all duration-300 group ${darkMode
                           ? "bg-slate-800/20 border-slate-800 hover:border-purple-500/40 hover:bg-purple-500/5 text-slate-350 hover:text-purple-400"
                           : "bg-slate-50 border-slate-100 hover:border-purple-200 hover:bg-purple-50 text-slate-600 hover:text-purple-600"
-                        }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <Github className="w-4.5 h-4.5 text-[#24292e] dark:text-white group-hover:rotate-6 transition-transform duration-300" />
-                        <span className="text-sm font-bold">GitHub Profile</span>
-                      </div>
-                      <ExternalLink className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
-                    </a>
-                  )}
-                  {websiteUrl && (
-                    <a
-                      href={websiteUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`flex items-center justify-between px-4 py-3 rounded-2xl border transition-all duration-300 group ${darkMode
+                          }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <Github className="w-4.5 h-4.5 text-[#24292e] dark:text-white group-hover:rotate-6 transition-transform duration-300" />
+                          <span className="text-sm font-bold">GitHub Profile</span>
+                        </div>
+                        <ExternalLink className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
+                      </a>
+                    )}
+                    {websiteUrl && (
+                      <a
+                        href={websiteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`flex items-center justify-between px-4 py-3 rounded-2xl border transition-all duration-300 group ${darkMode
                           ? "bg-slate-800/20 border-slate-800 hover:border-cyan-500/40 hover:bg-cyan-500/5 text-slate-350 hover:text-cyan-400"
                           : "bg-slate-50 border-slate-100 hover:border-cyan-200 hover:bg-cyan-50 text-slate-600 hover:text-cyan-600"
-                        }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <Globe className="w-4.5 h-4.5 text-cyan-400 group-hover:rotate-12 transition-transform duration-300" />
-                        <span className="text-sm font-bold">Personal Website</span>
-                      </div>
-                      <ExternalLink className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
-                    </a>
-                  )}
-                </div>
+                          }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <Globe className="w-4.5 h-4.5 text-cyan-400 group-hover:rotate-12 transition-transform duration-300" />
+                          <span className="text-sm font-bold">Personal Website</span>
+                        </div>
+                        <ExternalLink className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
+                      </a>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -621,8 +619,8 @@ const FreelancerProfilePage: React.FC = () => {
                     href={apiService.getFileUrl(cvUrl)}
                     download
                     className={`flex items-center justify-center gap-2.5 w-full py-3.5 rounded-2xl text-sm font-bold transition-all border ${darkMode
-                        ? "border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10 shadow-[0_0_15px_rgba(6,182,212,0.05)] hover:shadow-[0_0_20px_rgba(6,182,212,0.15)]"
-                        : "border-cyan-200 text-cyan-600 hover:bg-cyan-50"
+                      ? "border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10 shadow-[0_0_15px_rgba(6,182,212,0.05)] hover:shadow-[0_0_20px_rgba(6,182,212,0.15)]"
+                      : "border-cyan-200 text-cyan-600 hover:bg-cyan-50"
                       }`}
                   >
                     <Download className="w-4.5 h-4.5 animate-bounce" />
@@ -652,8 +650,8 @@ const FreelancerProfilePage: React.FC = () => {
                     key={tab}
                     onClick={() => setActiveTab(tab)}
                     className={`relative flex-1 py-3.5 text-xs font-black tracking-wider uppercase rounded-xl transition-all duration-300 z-10 ${isActive
-                        ? "text-white"
-                        : darkMode ? "text-slate-400 hover:text-slate-200" : "text-slate-500 hover:text-slate-800"
+                      ? "text-white"
+                      : darkMode ? "text-slate-400 hover:text-slate-200" : "text-slate-500 hover:text-slate-800"
                       }`}
                   >
                     {isActive && (
@@ -710,8 +708,8 @@ const FreelancerProfilePage: React.FC = () => {
                             key={skill}
                             whileHover={{ scale: 1.05, y: -2 }}
                             className={`px-5 py-3 rounded-2xl text-xs font-black tracking-wide transition-all border flex items-center gap-2 shadow-sm ${darkMode
-                                ? "bg-slate-800/35 hover:bg-cyan-500/10 text-cyan-300 border-slate-700/60 hover:border-cyan-500/40"
-                                : "bg-cyan-50 hover:bg-cyan-100/50 text-cyan-700 border-cyan-100 hover:border-cyan-200"
+                              ? "bg-slate-800/35 hover:bg-cyan-500/10 text-cyan-300 border-slate-700/60 hover:border-cyan-500/40"
+                              : "bg-cyan-50 hover:bg-cyan-100/50 text-cyan-700 border-cyan-100 hover:border-cyan-200"
                               }`}
                           >
                             <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" />
@@ -869,9 +867,8 @@ const FreelancerProfilePage: React.FC = () => {
                                   href={resolvedUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className={`group flex items-center gap-4 p-4 rounded-2xl border transition-all hover:border-cyan-500/40 ${
-                                    darkMode ? "bg-slate-800/20 border-slate-800 hover:bg-slate-800/40" : "bg-slate-50 border-slate-150 hover:bg-white"
-                                  }`}
+                                  className={`group flex items-center gap-4 p-4 rounded-2xl border transition-all hover:border-cyan-500/40 ${darkMode ? "bg-slate-800/20 border-slate-800 hover:bg-slate-800/40" : "bg-slate-50 border-slate-150 hover:bg-white"
+                                    }`}
                                 >
                                   {isPdf ? (
                                     <div className="w-12 h-12 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center flex-shrink-0">
@@ -940,9 +937,9 @@ const FreelancerProfilePage: React.FC = () => {
                     isAdmin={isAdmin}
                     canAddFeedback={Boolean(
                       freelancer?.canLeaveFeedback ||
-                        (isAuthenticated &&
-                          !isOwner &&
-                          (isContactUnlocked || freelancer?.hasPastRelationship || isAdmin))
+                      (isAuthenticated &&
+                        !isOwner &&
+                        (isContactUnlocked || freelancer?.hasPastRelationship || isAdmin))
                     )}
                     onAddFeedback={async (comment, rating, jobTitle) => {
                       if (!freelancer?._id) return;
@@ -957,12 +954,12 @@ const FreelancerProfilePage: React.FC = () => {
                       setFreelancer((prev: any) => {
                         const updated = prev
                           ? {
-                              ...prev,
-                              profile: {
-                                ...prev.profile,
-                                feedbacks: res.feedbacks,
-                              },
-                            }
+                            ...prev,
+                            profile: {
+                              ...prev.profile,
+                              feedbacks: res.feedbacks,
+                            },
+                          }
                           : prev;
                         console.log('Updated freelancer state:', updated);
                         return updated;
@@ -979,12 +976,12 @@ const FreelancerProfilePage: React.FC = () => {
                       setFreelancer((prev: any) =>
                         prev
                           ? {
-                              ...prev,
-                              profile: {
-                                ...prev.profile,
-                                feedbacks: res.feedbacks,
-                              },
-                            }
+                            ...prev,
+                            profile: {
+                              ...prev.profile,
+                              feedbacks: res.feedbacks,
+                            },
+                          }
                           : prev
                       );
                     }}
@@ -997,12 +994,12 @@ const FreelancerProfilePage: React.FC = () => {
                       setFreelancer((prev: any) =>
                         prev
                           ? {
-                              ...prev,
-                              profile: {
-                                ...prev.profile,
-                                feedbacks: res.feedbacks,
-                              },
-                            }
+                            ...prev,
+                            profile: {
+                              ...prev.profile,
+                              feedbacks: res.feedbacks,
+                            },
+                          }
                           : prev
                       );
                     }}
@@ -1032,8 +1029,8 @@ const FreelancerProfilePage: React.FC = () => {
                             key={idx}
                             whileHover={{ y: -6 }}
                             className={`p-6 rounded-2xl border transition-all duration-300 flex flex-col justify-between ${darkMode
-                                ? "bg-slate-800/20 border-slate-800 hover:border-cyan-500/30 hover:bg-slate-800/40 shadow-lg hover:shadow-cyan-500/5"
-                                : "bg-slate-50 border-slate-200 hover:border-cyan-300 hover:bg-white shadow-sm hover:shadow-md"
+                              ? "bg-slate-800/20 border-slate-800 hover:border-cyan-500/30 hover:bg-slate-800/40 shadow-lg hover:shadow-cyan-500/5"
+                              : "bg-slate-50 border-slate-200 hover:border-cyan-300 hover:bg-white shadow-sm hover:shadow-md"
                               }`}
                           >
                             <div>
@@ -1062,8 +1059,8 @@ const FreelancerProfilePage: React.FC = () => {
                                   <span
                                     key={tag}
                                     className={`text-[9px] px-2.5 py-1 rounded-lg font-black tracking-wider uppercase border ${darkMode
-                                        ? "bg-slate-900/60 border-slate-700/50 text-slate-400"
-                                        : "bg-slate-200/50 border-slate-350 text-slate-505"
+                                      ? "bg-slate-900/60 border-slate-700/50 text-slate-400"
+                                      : "bg-slate-200/50 border-slate-350 text-slate-505"
                                       }`}
                                   >
                                     {tag}
@@ -1223,9 +1220,8 @@ const FreelancerProfilePage: React.FC = () => {
                                   href={resolvedUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className={`group flex items-center gap-4 p-4 rounded-2xl border transition-all hover:border-cyan-500/40 ${
-                                    darkMode ? "bg-slate-800/20 border-slate-800 hover:bg-slate-800/40" : "bg-slate-50 border-slate-150 hover:bg-white"
-                                  }`}
+                                  className={`group flex items-center gap-4 p-4 rounded-2xl border transition-all hover:border-cyan-500/40 ${darkMode ? "bg-slate-800/20 border-slate-800 hover:bg-slate-800/40" : "bg-slate-50 border-slate-150 hover:bg-white"
+                                    }`}
                                 >
                                   {isPdf ? (
                                     <div className="w-14 h-14 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center flex-shrink-0">
@@ -1319,8 +1315,8 @@ const FreelancerProfilePage: React.FC = () => {
                         key={sf.slug}
                         to={`/freelancers/${sf.slug}`}
                         className={`p-4 rounded-2xl border text-sm font-semibold transition-all duration-300 flex items-center justify-between group ${darkMode
-                            ? "bg-slate-800/20 border-slate-805 hover:bg-slate-800/40 hover:border-cyan-500/30 text-slate-200"
-                            : "bg-slate-50 border-slate-200 hover:bg-white hover:border-cyan-300 text-slate-700 shadow-sm"
+                          ? "bg-slate-800/20 border-slate-805 hover:bg-slate-800/40 hover:border-cyan-500/30 text-slate-200"
+                          : "bg-slate-50 border-slate-200 hover:bg-white hover:border-cyan-300 text-slate-700 shadow-sm"
                           }`}
                       >
                         <div className="truncate pr-3 text-left">

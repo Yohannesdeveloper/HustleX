@@ -18,6 +18,11 @@ interface WebSocketContextType {
     voiceDuration?: number;
     files?: any[];
     clientMessageId?: string;
+    replyTo?: {
+      messageId: string;
+      text: string;
+      senderName?: string;
+    };
   }) => void;
   onMessage: (callback: (data: any) => void) => void;
   offMessage: (callback: (data: any) => void) => void;

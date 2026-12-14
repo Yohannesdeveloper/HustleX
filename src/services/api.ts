@@ -1312,13 +1312,15 @@ class ApiService {
   }
 
   // Delete a single message
-  async deleteMessage(messageId: string): Promise<any> {
+  async deleteMessage(messageId: string, forEveryone = false): Promise<any> {
     const token = localStorage.getItem("token") || this.token;
     if (!token) {
       throw new Error("Authentication required");
     }
     try {
-      const response = await axios.delete(`${this.baseUrl}/messages/${messageId}`);
+      const response = await axios.delete(
+        `${this.baseUrl}/messages/${messageId}?forEveryone=${forEveryone}`
+      );
       return response.data;
     } catch (error: any) {
       console.error("Error deleting message:", error);
@@ -1327,14 +1329,14 @@ class ApiService {
   }
 
   // Clear (bulk-delete) every message in a conversation
-  async clearConversationMessages(conversationId: string): Promise<any> {
+  async clearConversationMessages(conversationId: string, forEveryone = false): Promise<any> {
     const token = localStorage.getItem("token") || this.token;
     if (!token) {
       throw new Error("Authentication required");
     }
     try {
       const response = await axios.delete(
-        `${this.baseUrl}/messages/conversation/${conversationId}/all`
+        `${this.baseUrl}/messages/conversation/${conversationId}/all?forEveryone=${forEveryone}`
       );
       return response.data;
     } catch (error: any) {

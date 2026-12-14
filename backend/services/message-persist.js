@@ -44,6 +44,7 @@ async function persistChatMessage(data) {
     messageType,
     voiceData,
     voiceDuration,
+    replyTo,
   } = data;
 
   const files = normalizeFiles(data);
@@ -59,6 +60,7 @@ async function persistChatMessage(data) {
     voiceData: voiceData || undefined,
     voiceDuration: voiceDuration || undefined,
     files: files || [],
+    replyTo: replyTo || undefined,
   });
 
   await newMessage.save();
@@ -89,6 +91,7 @@ function buildOptimisticMessage(data) {
     voiceData,
     voiceDuration,
     clientMessageId,
+    replyTo,
   } = data;
 
   const files = normalizeFiles(data);
@@ -108,6 +111,7 @@ function buildOptimisticMessage(data) {
     voiceData: voiceData || undefined,
     voiceDuration: voiceDuration || undefined,
     files: files || [],
+    replyTo: replyTo || undefined,
     pending: true,
     createdAt: new Date().toISOString(),
   };
