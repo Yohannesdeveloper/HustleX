@@ -42,6 +42,15 @@ const MIME = {
     "application/msword",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ],
+  certification: [
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "image/gif",
+    "image/webp",
+    "image/avif",
+    "image/bmp",
+  ],
 };
 
 module.exports = {
@@ -64,6 +73,11 @@ module.exports = {
     maxSize: 10 * 1024 * 1024,
     allowedMimes: MIME.tradeLicense,
     errorMessage: "Invalid trade license file type.",
+  }),
+  certificationUpload: createUpload({
+    maxSize: 10 * 1024 * 1024,
+    allowedMimes: MIME.certification,
+    errorMessage: "Invalid certification file type. Only PDF and images (JPG, PNG, GIF, WebP) are allowed.",
   }),
   avatarUpload: createUpload({
     maxSize: 5 * 1024 * 1024,

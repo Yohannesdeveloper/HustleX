@@ -60,7 +60,7 @@ const HiringDashboard: React.FC = () => {
     | "jobs"
     | "freelancers"
     | "profile"
-  >("overview");
+  >("freelancers");
 
   // Analytics state
   const [analyticsData, setAnalyticsData] = useState({
@@ -1068,9 +1068,6 @@ const HiringDashboard: React.FC = () => {
                  )}
                  <span className="hidden sm:inline">{tab.label}</span>
                  <span className="sm:hidden">{tab.label.split(" ")[0]}</span>
-                 {tab.id === "freelancers" && clientAccess.loaded && !clientAccess.unlocked && (
-                   <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                 )}
                </motion.button>
              ))}
             </div>

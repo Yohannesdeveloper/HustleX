@@ -42,6 +42,10 @@ const FreelancerProfileView: React.FC<FreelancerProfileViewProps> = ({
   const isProfileComplete = profile.isProfileComplete || false;
   const experience = profile.experience || '';
   const education = profile.education || 'Not specified';
+  const educationList = Array.isArray(profile.educationList) ? profile.educationList : [];
+  const workExperienceList = Array.isArray(profile.workExperienceList) ? profile.workExperienceList : [];
+  const certifications = Array.isArray(profile.certifications) ? profile.certifications : [];
+  const certificationFiles = Array.isArray(profile.certificationFiles) ? profile.certificationFiles : [];
   const portfolio = profile.portfolio || [];
   const languages = profile.languages || [];
   const availability = profile.availability || 'Not specified';
@@ -139,22 +143,28 @@ const FreelancerProfileView: React.FC<FreelancerProfileViewProps> = ({
               </div>
 
               {/* Professional Details Section */}
-              {(primarySkill || experience || profile.yearsOfExperience || availability || monthlyRate !== '0' || profile.portfolioUrl || profile.linkedinUrl || profile.githubUrl) && (
+              {(primarySkill || profile.category || experience || profile.yearsOfExperience || availability || monthlyRate !== '0' || profile.workLocation || (Array.isArray(profile.preferredJobTypes) && profile.preferredJobTypes.length > 0) || profile.portfolioUrl || profile.linkedinUrl || profile.githubUrl || profile.websiteUrl) && (
                 <div className={`rounded-2xl p-6 glass-card ${
                   darkMode ? "bg-black/40 border-cyan-500/20" : "bg-white/70 border-cyan-400/20"
                 }`}>
                   <h3 className="text-xl font-bold font-display mb-4 cyan-gradient-text">Professional Details</h3>
                   <div className="space-y-3">
+                    {profile.category && (
+                      <div>
+                        <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>Category:</span>
+                        <span className={`ml-2 font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{profile.category}</span>
+                      </div>
+                    )}
                     {primarySkill && (
                       <div>
                         <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>Primary Skill:</span>
                         <span className={`ml-2 font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{primarySkill}</span>
                       </div>
                     )}
-                    {experience && (
+                    {profile.experienceLevel && (
                       <div>
                         <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>Experience Level:</span>
-                        <span className={`ml-2 font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{experience}</span>
+                        <span className={`ml-2 font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{profile.experienceLevel}</span>
                       </div>
                     )}
                     {profile.yearsOfExperience && (
@@ -167,6 +177,18 @@ const FreelancerProfileView: React.FC<FreelancerProfileViewProps> = ({
                       <div>
                         <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>Availability:</span>
                         <span className={`ml-2 font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{availability}</span>
+                      </div>
+                    )}
+                    {profile.workLocation && (
+                      <div>
+                        <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>Work Location:</span>
+                        <span className={`ml-2 font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{profile.workLocation}</span>
+                      </div>
+                    )}
+                    {Array.isArray(profile.preferredJobTypes) && profile.preferredJobTypes.length > 0 && (
+                      <div>
+                        <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>Preferred Job Types:</span>
+                        <span className={`ml-2 font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{profile.preferredJobTypes.join(', ')}</span>
                       </div>
                     )}
                     {monthlyRate !== '0' && (
@@ -196,6 +218,14 @@ const FreelancerProfileView: React.FC<FreelancerProfileViewProps> = ({
                         <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>GitHub:</span>
                         <a href={profile.githubUrl} target="_blank" rel="noopener noreferrer" className="ml-2 text-cyan-400 hover:text-cyan-300 font-body">
                           {profile.githubUrl}
+                        </a>
+                      </div>
+                    )}
+                    {profile.websiteUrl && (
+                      <div>
+                        <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>Website:</span>
+                        <a href={profile.websiteUrl} target="_blank" rel="noopener noreferrer" className="ml-2 text-cyan-400 hover:text-cyan-300 font-body">
+                          {profile.websiteUrl}
                         </a>
                       </div>
                     )}
@@ -253,15 +283,118 @@ const FreelancerProfileView: React.FC<FreelancerProfileViewProps> = ({
                 </div>
               )}
 
+              {/* Work Experience Section */}
+              {(workExperienceList.length > 0 || experience) && (
+                <div className={`rounded-2xl p-6 glass-card ${
+                  darkMode ? "bg-black/40 border-cyan-500/20" : "bg-white/70 border-cyan-400/20"
+                }`}>
+                  <h3 className="text-xl font-bold font-display mb-4 cyan-gradient-text">Work Experience</h3>
+                  {workExperienceList.length > 0 ? (
+                    <div className="space-y-3">
+                      {workExperienceList.map((exp: any, idx: number) => (
+                        <div key={idx} className={`p-4 rounded-xl border ${darkMode ? "bg-white/[0.03] border-cyan-500/20" : "bg-white/60 border-cyan-400/20"}`}>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h4 className={`font-bold text-sm ${darkMode ? "text-white" : "text-gray-900"}`}>
+                              {exp.title || exp.company || `Experience #${idx + 1}`}
+                            </h4>
+                            {(exp.startDate || exp.endDate || exp.current) && (
+                              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/25">
+                                {exp.startDate || '—'} – {exp.current ? 'Present' : exp.endDate || '—'}
+                              </span>
+                            )}
+                          </div>
+                          {exp.company && exp.title && (
+                            <p className="text-xs font-semibold text-cyan-400 mt-0.5">{exp.company}</p>
+                          )}
+                          {exp.description && (
+                            <p className={`text-sm mt-1.5 font-body whitespace-pre-line ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{exp.description}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className={`font-body whitespace-pre-line ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                      {experience}
+                    </p>
+                  )}
+                </div>
+              )}
+
               {/* Education Section */}
-              {education && education !== 'Not specified' && (
+              {(educationList.length > 0 || (education && education !== 'Not specified')) && (
                 <div className={`rounded-2xl p-6 glass-card ${
                   darkMode ? "bg-black/40 border-cyan-500/20" : "bg-white/70 border-cyan-400/20"
                 }`}>
                   <h3 className="text-xl font-bold font-display mb-4 cyan-gradient-text">Education</h3>
-                  <p className={`font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                    {education}
-                  </p>
+                  {educationList.length > 0 ? (
+                    <div className="space-y-3">
+                      {educationList.map((edu: any, idx: number) => (
+                        <div key={idx} className={`p-4 rounded-xl border ${darkMode ? "bg-white/[0.03] border-cyan-500/20" : "bg-white/60 border-cyan-400/20"}`}>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h4 className={`font-bold text-sm ${darkMode ? "text-white" : "text-gray-900"}`}>
+                              {[edu.degree, edu.field].filter(Boolean).join(' — ') || edu.school || `Education #${idx + 1}`}
+                            </h4>
+                            {(edu.startDate || edu.endDate || edu.current) && (
+                              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/25">
+                                {edu.startDate || '—'} – {edu.current ? 'Present' : edu.endDate || '—'}
+                              </span>
+                            )}
+                          </div>
+                          {edu.school && (edu.degree || edu.field) && (
+                            <p className="text-xs font-semibold text-cyan-400 mt-0.5">{edu.school}</p>
+                          )}
+                          {edu.cgpa && (
+                            <span className="inline-block mt-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                              CGPA: {edu.cgpa}
+                            </span>
+                          )}
+                          {edu.description && (
+                            <p className={`text-sm mt-1.5 font-body whitespace-pre-line ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{edu.description}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className={`font-body whitespace-pre-line ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                      {education}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Certifications Section */}
+              {(certifications.length > 0 || certificationFiles.length > 0) && (
+                <div className={`rounded-2xl p-6 glass-card ${
+                  darkMode ? "bg-black/40 border-cyan-500/20" : "bg-white/70 border-cyan-400/20"
+                }`}>
+                  <h3 className="text-xl font-bold font-display mb-4 cyan-gradient-text">Certifications</h3>
+                  {certifications.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {certifications.map((cert: string, i: number) => (
+                        <span key={i} className="px-3 py-1 rounded-full text-sm font-body glass-card border border-cyan-500/30 text-cyan-400">
+                          {cert}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {certificationFiles.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {certificationFiles.map((cf: any, i: number) => (
+                        <a
+                          key={i}
+                          href={cf.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`flex items-center gap-3 p-3 rounded-xl border ${darkMode ? "bg-white/[0.03] border-cyan-500/20" : "bg-white/60 border-cyan-400/20"}`}
+                        >
+                          <FileText className="w-5 h-5 text-cyan-400 shrink-0" />
+                          <span className={`text-sm font-semibold truncate ${darkMode ? "text-white" : "text-gray-900"}`}>
+                            {cf.title || cf.fileName || "Certification"}
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 

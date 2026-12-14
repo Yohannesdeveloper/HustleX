@@ -21,6 +21,55 @@ function normalizePhone(phone) {
   return (phone || '').replace(/\D/g, '');
 }
 
+/** Sanitize structured education or work experience entries for safe persistence */
+function sanitizeTimelineEntries(entries, kind) {
+  if (!Array.isArray(entries)) return [];
+  const trimStr = (v) => (typeof v === "string" ? v.trim() : "");
+  return entries
+    .filter((item) => item && typeof item === "object")
+    .map((item) => {
+      const current = Boolean(item.current);
+      const base = {
+        startDate: trimStr(item.startDate),
+        endDate: current ? "" : trimStr(item.endDate),
+        current,
+        description: trimStr(item.description),
+      };
+      if (kind === "education") {
+        return {
+          ...base,
+          school: trimStr(item.school),
+          degree: trimStr(item.degree),
+          field: trimStr(item.field),
+          cgpa: trimStr(item.cgpa),
+        };
+      }
+      return {
+        ...base,
+        title: trimStr(item.title),
+        company: trimStr(item.company),
+      };
+    })
+    .filter((item) =>
+      kind === "education"
+        ? Boolean(item.school || item.degree || item.field || item.description)
+        : Boolean(item.title || item.company || item.description)
+    );
+}
+
+function sanitizeCertificationFiles(entries) {
+  if (!Array.isArray(entries)) return [];
+  const trimStr = (v) => (typeof v === "string" ? v.trim() : "");
+  return entries
+    .filter((item) => item && typeof item === "object" && trimStr(item.fileUrl))
+    .map((item) => ({
+      title: trimStr(item.title) || trimStr(item.fileName) || "Certification",
+      fileUrl: trimStr(item.fileUrl),
+      fileName: trimStr(item.fileName),
+      fileType: trimStr(item.fileType) || (trimStr(item.fileUrl).toLowerCase().endsWith(".pdf") ? "pdf" : "image"),
+    }));
+}
+
 // ── Shared store for pending Telegram login confirmations (Redis with Local Fallback) ──
 // We must not use in-memory Map solely because webhook callbacks can hit a different
 // server instance (Railway/K8s). Redis ensures requestId correlation works.
@@ -900,6 +949,12 @@ router.post("/freelancer-profile", async (req, res) => {
     setIfPresent("education", profileData.education);
     setIfPresent("experience", profileData.experience || profileData.workExperience);
     setIfPresent("workExperience", profileData.workExperience || profileData.experience);
+    if (Array.isArray(profileData.educationList)) {
+      profile.educationList = sanitizeTimelineEntries(profileData.educationList, "education");
+    }
+    if (Array.isArray(profileData.workExperienceList)) {
+      profile.workExperienceList = sanitizeTimelineEntries(profileData.workExperienceList, "experience");
+    }
 
     // Skills & expertise
     setArrayIfPresent("skills", profileData.skills);
@@ -911,6 +966,9 @@ router.post("/freelancer-profile", async (req, res) => {
     setIfPresent("yearsOfExperience", profileData.yearsOfExperience);
     setIfPresent("portfolioUrl", profileData.portfolioUrl);
     setArrayIfPresent("certifications", profileData.certifications);
+    if (Array.isArray(profileData.certificationFiles)) {
+      profile.certificationFiles = sanitizeCertificationFiles(profileData.certificationFiles);
+    }
 
     // Availability & rates
     setIfPresent("availability", profileData.availability);
@@ -1031,6 +1089,8 @@ router.post("/profile/freelancer", auth, [
   body("bio").optional({ values: "falsy" }).trim(),
   body("education").optional({ values: "falsy" }).trim(),
   body("experience").optional({ values: "falsy" }).trim(),
+  body("educationList").optional().isArray(),
+  body("workExperienceList").optional().isArray(),
   body("skills").optional().isArray(),
   body("category").optional({ values: "falsy" }).trim(),
   body("primarySkill").optional({ values: "falsy" }).trim(),
@@ -1038,6 +1098,7 @@ router.post("/profile/freelancer", auth, [
   body("yearsOfExperience").optional({ values: "falsy" }).trim(),
   body("portfolioUrl").optional({ values: "falsy" }).trim(),
   body("certifications").optional().isArray(),
+  body("certificationFiles").optional().isArray(),
   body("availability").optional({ values: "falsy" }).trim(),
   body("monthlyRate").optional({ values: "falsy" }).trim(),
   body("currency").optional({ values: "falsy" }).trim(),
@@ -1057,7 +1118,7 @@ router.post("/profile/freelancer", auth, [
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { firstName, lastName, email, phone, location, bio, education, experience, category, skills, primarySkill, experienceLevel, yearsOfExperience, portfolioUrl, certifications, availability, monthlyRate, currency, preferredJobTypes, workLocation, linkedinUrl, githubUrl, websiteUrl, cvUrl, avatar } = req.body;
+    const { firstName, lastName, email, phone, location, bio, education, experience, educationList, workExperienceList, category, skills, primarySkill, experienceLevel, yearsOfExperience, portfolioUrl, certifications, certificationFiles, availability, monthlyRate, currency, preferredJobTypes, workLocation, linkedinUrl, githubUrl, websiteUrl, cvUrl, avatar } = req.body;
 
     const profile = req.user.profile || {};
 
@@ -1093,6 +1154,12 @@ router.post("/profile/freelancer", auth, [
     } else {
       delete profile.experience;
     }
+    if (Array.isArray(educationList)) {
+      profile.educationList = sanitizeTimelineEntries(educationList, "education");
+    }
+    if (Array.isArray(workExperienceList)) {
+      profile.workExperienceList = sanitizeTimelineEntries(workExperienceList, "experience");
+    }
     if (category) {
       profile.category = category;
     } else {
@@ -1120,6 +1187,9 @@ router.post("/profile/freelancer", auth, [
       delete profile.portfolioUrl;
     }
     profile.certifications = Array.isArray(certifications) ? certifications : (profile.certifications || []);
+    if (Array.isArray(certificationFiles)) {
+      profile.certificationFiles = sanitizeCertificationFiles(certificationFiles);
+    }
     if (availability) {
       profile.availability = availability;
     } else {

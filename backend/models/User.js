@@ -70,6 +70,14 @@ const userSchema = new mongoose.Schema(
       yearsOfExperience: String,
       portfolioUrl: String,
       certifications: [String],
+      certificationFiles: [
+        {
+          title: { type: String, trim: true },
+          fileUrl: { type: String, trim: true },
+          fileName: { type: String, trim: true },
+          fileType: { type: String, trim: true },
+        },
+      ],
       cvUrl: String,
       cvText: String,
       cvEmbedding: [Number],
@@ -93,6 +101,28 @@ const userSchema = new mongoose.Schema(
       portfolio: String,
       experience: String,
       education: String,
+      educationList: [
+        {
+          school: { type: String, trim: true },
+          degree: { type: String, trim: true },
+          field: { type: String, trim: true },
+          cgpa: { type: String, trim: true },
+          startDate: { type: String, trim: true },
+          endDate: { type: String, trim: true },
+          current: { type: Boolean, default: false },
+          description: { type: String, trim: true },
+        },
+      ],
+      workExperienceList: [
+        {
+          title: { type: String, trim: true },
+          company: { type: String, trim: true },
+          startDate: { type: String, trim: true },
+          endDate: { type: String, trim: true },
+          current: { type: Boolean, default: false },
+          description: { type: String, trim: true },
+        },
+      ],
       avatar: String,
 
       // Profile completion tracking

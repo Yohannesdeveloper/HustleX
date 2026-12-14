@@ -320,6 +320,12 @@ class ApiService {
     yearsOfExperience?: string;
     portfolioUrl?: string;
     certifications?: string[];
+    certificationFiles?: Array<{
+      title: string;
+      fileUrl: string;
+      fileName?: string;
+      fileType?: string;
+    }>;
     availability?: string;
     monthlyRate?: string;
     currency?: string;
@@ -938,6 +944,15 @@ class ApiService {
       axios.post(`${base}/upload/trade-license`, formData)
     );
     return response.data as { fileUrl: string };
+  }
+
+  async uploadCertification(file: File): Promise<{ fileUrl: string; filename?: string; mimetype?: string }> {
+    const formData = new FormData();
+    formData.append("certification", file);
+    const response = await this.withPortRetry(async (base) =>
+      axios.post(`${base}/upload/certification`, formData)
+    );
+    return response.data as { fileUrl: string; filename?: string; mimetype?: string };
   }
 
   async uploadPortfolio(file: File): Promise<{ fileUrl: string }> {

@@ -8,6 +8,7 @@ const {
   portfolioUpload,
   logoUpload,
   tradeLicenseUpload,
+  certificationUpload,
   avatarUpload,
   blogImageUpload,
   receiptUpload,
@@ -137,6 +138,10 @@ router.post("/logo", logoUpload.single("logo"), (req, res) =>
 
 router.post("/trade-license", tradeLicenseUpload.single("tradeLicense"), (req, res) =>
   respondWithUpload(req, res, "trade-licenses", "Trade license uploaded successfully")
+);
+
+router.post("/certification", certificationUpload.single("certification"), (req, res) =>
+  respondWithUpload(req, res, "certifications", "Certification uploaded successfully")
 );
 
 router.post("/avatar", avatarUpload.single("avatar"), (req, res) =>

@@ -70,20 +70,6 @@ router.get("/freelancers", auth, cacheMiddleware(60), async (req, res) => {
       });
     }
 
-    if (!canAccessAllFreelancers) {
-      const access = await getClientJobAccess(req.user);
-      if (!access.unlocked) {
-        return res.status(403).json({
-          message: access.hasPendingJob
-            ? "Your job posting is awaiting admin approval. Find Freelancers will unlock once approved."
-            : "Please post a job first before browsing freelancers.",
-          code: "JOB_REQUIRED",
-          hasApprovedJob: false,
-          hasPendingJob: access.hasPendingJob,
-        });
-      }
-    }
-
     const { page, limit, skip, meta } = parsePagination(req.query, {
       defaultLimit: 50,
       maxLimit: 100,
@@ -109,7 +95,7 @@ router.get("/freelancers", auth, cacheMiddleware(60), async (req, res) => {
 
     const [freelancers, total] = await Promise.all([
       User.find(filter)
-        .select("email profile roles currentRole createdAt isActive")
+        .select("email profile roles currentRole createdAt isActive slug")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -451,10 +437,17 @@ router.get("/public/profile/:idOrSlug", optionalAuth, async (req, res) => {
         location: user.profile?.location,
         bio: user.profile?.bio,
         skills: user.profile?.skills,
+        category: user.profile?.category,
         primarySkill: user.profile?.primarySkill,
         experienceLevel: user.profile?.experienceLevel,
         yearsOfExperience: user.profile?.yearsOfExperience,
+        education: user.profile?.education,
+        experience: user.profile?.experience,
+        educationList: user.profile?.educationList,
+        workExperienceList: user.profile?.workExperienceList,
+        languages: user.profile?.languages,
         certifications: user.profile?.certifications,
+        certificationFiles: user.profile?.certificationFiles,
         availability: user.profile?.availability,
         monthlyRate: user.profile?.monthlyRate,
         currency: user.profile?.currency,

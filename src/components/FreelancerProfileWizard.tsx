@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSelector } from 'react-redux';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { FaArrowLeft } from 'react-icons/fa';
+import { FaArrowLeft, FaPlus, FaTrash } from 'react-icons/fa';
 import { RootState } from '../store';
 import { User } from '../types';
 import apiService from '../services/api';
@@ -14,6 +14,87 @@ import { formatLocation, parseLocation } from '../utils/location';
 import { isFreelancerProfileComplete, getPendingJobRedirect, setPendingJobRedirect, clearPendingJobRedirect } from '../utils/activeRole';
 import { EditableField } from './ui/EditableField';
 import { JOB_CATEGORIES } from '../constants/jobCategories';
+
+interface EducationEntry {
+  school: string;
+  degree: string;
+  field: string;
+  cgpa: string;
+  startDate: string;
+  endDate: string;
+  current: boolean;
+  description: string;
+}
+
+interface WorkExperienceEntry {
+  title: string;
+  company: string;
+  startDate: string;
+  endDate: string;
+  current: boolean;
+  description: string;
+}
+
+const emptyEducationEntry = (): EducationEntry => ({
+  school: '',
+  degree: '',
+  field: '',
+  cgpa: '',
+  startDate: '',
+  endDate: '',
+  current: false,
+  description: '',
+});
+
+const emptyWorkExperienceEntry = (): WorkExperienceEntry => ({
+  title: '',
+  company: '',
+  startDate: '',
+  endDate: '',
+  current: false,
+  description: '',
+});
+
+const formatDateRange = (startDate?: string, endDate?: string, current?: boolean) => {
+  if (!startDate && !endDate && !current) return '';
+  const start = startDate || '—';
+  const end = current ? 'Present' : endDate || '—';
+  return `${start} – ${end}`;
+};
+
+const summarizeEducation = (entries: EducationEntry[], fallback: string) => {
+  const valid = entries.filter((e) => e.school || e.degree || e.field || e.description);
+  if (valid.length === 0) return fallback;
+  return valid
+    .map((e) => {
+      const head = [e.degree, e.field, e.school].filter(Boolean).join(' • ');
+      const cgpa = e.cgpa ? `CGPA: ${e.cgpa}` : '';
+      const dates = formatDateRange(e.startDate, e.endDate, e.current);
+      return [head, cgpa, dates ? `(${dates})` : '', e.description].filter(Boolean).join(' ');
+    })
+    .join('\n');
+};
+
+const summarizeWorkExperience = (entries: WorkExperienceEntry[], fallback: string) => {
+  const valid = entries.filter((e) => e.title || e.company || e.description);
+  if (valid.length === 0) return fallback;
+  return valid
+    .map((e) => {
+      const head = [e.title, e.company ? `at ${e.company}` : ''].filter(Boolean).join(' ');
+      const dates = formatDateRange(e.startDate, e.endDate, e.current);
+      return [head, dates ? `(${dates})` : '', e.description].filter(Boolean).join(' ');
+    })
+    .join('\n');
+};
+
+interface CertificationFileEntry {
+  title: string;
+  fileUrl: string;
+  fileName: string;
+  fileType: 'pdf' | 'image';
+  file?: File | null;
+  previewUrl?: string;
+}
 
 interface FreelancerProfileData {
   // Basic Information
@@ -39,11 +120,14 @@ interface FreelancerProfileData {
   bio: string;
   education: string;
   workExperience: string;
+  educationList: EducationEntry[];
+  workExperienceList: WorkExperienceEntry[];
   skills: string[];
   category: string;
   primarySkill: string;
   yearsOfExperience: string;
   certifications: string[];
+  certificationFiles: CertificationFileEntry[];
   availability: string;
   monthlyRate: string;
   currency: string;
@@ -203,7 +287,15 @@ const FreelancerProfileWizard: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, isAuthenticated, loading, refreshUser } = useAuth();
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStep, setCurrentStep] = useState<number>(() => {
+    try {
+      const savedStep = Number(localStorage.getItem('freelancerProfileStep'));
+      return savedStep >= 1 && savedStep <= 3 ? savedStep : 1;
+    } catch {
+      return 1;
+    }
+  });
+  const hasHydratedDraftRef = React.useRef(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [isSavingDraft, setIsSavingDraft] = useState(false);
@@ -229,11 +321,14 @@ const FreelancerProfileWizard: React.FC = () => {
     bio: '',
     education: '',
     workExperience: '',
+    educationList: [emptyEducationEntry()],
+    workExperienceList: [emptyWorkExperienceEntry()],
     skills: [],
     category: '',
     primarySkill: '',
     yearsOfExperience: '',
     certifications: [],
+    certificationFiles: [],
     availability: 'Available',
     monthlyRate: '',
     currency: 'USD',
@@ -271,11 +366,31 @@ const FreelancerProfileWizard: React.FC = () => {
       bio: p.bio ?? prev.bio,
       education: p.education ?? prev.education,
       workExperience: p.experience ?? p.workExperience ?? prev.workExperience,
+      educationList:
+        Array.isArray(p.educationList) && p.educationList.length > 0
+          ? p.educationList.map((item: any) => ({ ...emptyEducationEntry(), ...item }))
+          : p.education
+            ? [{ ...emptyEducationEntry(), degree: p.education }]
+            : prev.educationList,
+      workExperienceList:
+        Array.isArray(p.workExperienceList) && p.workExperienceList.length > 0
+          ? p.workExperienceList.map((item: any) => ({ ...emptyWorkExperienceEntry(), ...item }))
+          : p.experience || p.workExperience
+            ? [{ ...emptyWorkExperienceEntry(), title: p.experience || p.workExperience }]
+            : prev.workExperienceList,
       skills: Array.isArray(p.skills) ? p.skills : prev.skills,
       category: p.category ?? prev.category,
       primarySkill: p.primarySkill ?? prev.primarySkill,
       yearsOfExperience: p.yearsOfExperience ?? prev.yearsOfExperience,
       certifications: Array.isArray(p.certifications) ? p.certifications : prev.certifications,
+      certificationFiles: Array.isArray(p.certificationFiles)
+        ? p.certificationFiles.map((cf: any) => ({
+            title: cf.title || cf.fileName || 'Certification',
+            fileUrl: cf.fileUrl || '',
+            fileName: cf.fileName || '',
+            fileType: cf.fileType === 'pdf' || String(cf.fileUrl || '').toLowerCase().endsWith('.pdf') ? 'pdf' : 'image',
+          }))
+        : prev.certificationFiles,
       availability: p.availability ?? prev.availability,
       monthlyRate: p.monthlyRate ?? prev.monthlyRate,
       currency: p.currency ?? prev.currency,
@@ -307,49 +422,52 @@ const FreelancerProfileWizard: React.FC = () => {
   // Load saved data from Telegram WebApp storage or localStorage on mount
   useEffect(() => {
     const loadSavedData = async () => {
-      // Wait a bit to ensure user profile data has loaded first
-      await new Promise(resolve => setTimeout(resolve, 100));
+      try {
+        const savedData = await loadFromStorage('freelancerProfileData', isAuthenticated);
 
-      const savedData = await loadFromStorage('freelancerProfileData', isAuthenticated);
-
-      if (savedData) {
-        try {
+        if (savedData) {
           const parsedData = JSON.parse(savedData);
 
-          // Merge saved data with existing data, but only fill empty fields
-          // This prevents overwriting user profile data with old saved data
           setProfileData(prev => {
             const merged = { ...prev };
 
-            // Only merge fields that are empty in the current state
             Object.keys(parsedData).forEach(key => {
+              if (key === 'profilePicture' || key === 'cvFile' || key === 'profilePicturePreview') return;
               const typedKey = key as keyof FreelancerProfileData;
-              const currentValue = merged[typedKey];
               const savedValue = parsedData[typedKey];
 
-              // If current value is empty/falsy, use saved value
-              // Skip arrays and objects to avoid complex merging issues
-              if (
-                (currentValue === '' || currentValue === null || currentValue === undefined) &&
+              if (Array.isArray(savedValue)) {
+                if (savedValue.length > 0) {
+                  if (typedKey === 'certificationFiles') {
+                    const validFiles = savedValue.filter((cf: any) => cf && cf.fileUrl);
+                    if (validFiles.length > 0) {
+                      (merged as any)[typedKey] = validFiles;
+                    }
+                  } else {
+                    (merged as any)[typedKey] = savedValue;
+                  }
+                }
+              } else if (
                 savedValue !== null &&
                 savedValue !== undefined &&
-                !Array.isArray(savedValue) &&
+                savedValue !== '' &&
                 typeof savedValue !== 'object'
               ) {
-                merged[typedKey] = savedValue;
+                (merged as any)[typedKey] = savedValue;
               }
             });
 
-            // Preserve file objects that can't be stored
             return {
               ...merged,
               profilePicture: prev.profilePicture,
               cvFile: prev.cvFile,
             };
           });
-        } catch (error) {
-          // Silently handle parse errors
         }
+      } catch (error) {
+        // Silently handle parse/storage errors
+      } finally {
+        hasHydratedDraftRef.current = true;
       }
     };
 
@@ -360,47 +478,54 @@ const FreelancerProfileWizard: React.FC = () => {
       window.Telegram.WebApp.ready();
       window.Telegram.WebApp.expand();
     }
-  }, []); // Run only on mount
+  }, [isAuthenticated]); // Re-hydrate if auth status finishes initializing
 
-  // Save profile data to storage whenever it changes (for persistence across sessions)
+  // Persist current wizard step across refreshes
   useEffect(() => {
-    // Show saving indicator
-    setIsSavingDraft(true);
-    setShowSaveIndicator(true);
-    setSaveSuccess(false);
+    if (!hasHydratedDraftRef.current) return;
+    try {
+      localStorage.setItem('freelancerProfileStep', String(currentStep));
+    } catch {
+      /* ignore */
+    }
+  }, [currentStep]);
 
-    // Create a copy of profileData without file objects and preview (which is huge base64)
-    const dataToSave = {
-      ...profileData,
-      profilePicturePreview: undefined, // Base64 can exceed CloudStorage limits
-      profilePicture: undefined, // Can't store File objects
-      cvFile: undefined, // Can't store File objects
-    };
+  // Save profile data to storage whenever it changes (for persistence across refreshes)
+  useEffect(() => {
+    if (!hasHydratedDraftRef.current) return;
 
-    const dataString = JSON.stringify(dataToSave);
-    
-    // We make this async to handle backend sync
-    saveToStorage('freelancerProfileData', dataString, isAuthenticated).then((success) => {
-      setSaveSuccess(success);
-      
-      // Hide saving indicator after a short delay
-      setTimeout(() => {
-        setIsSavingDraft(false);
-        // Keep the "Saved" indicator visible for a bit longer if successful
-        if (success) {
+    const timer = setTimeout(() => {
+      setIsSavingDraft(true);
+      setShowSaveIndicator(true);
+      setSaveSuccess(false);
+
+      // Create a copy of profileData without unserializable File objects or large base64 previews
+      const dataToSave = {
+        ...profileData,
+        profilePicturePreview: undefined,
+        profilePicture: undefined,
+        cvFile: undefined,
+        certificationFiles: profileData.certificationFiles
+          .filter((cf) => cf.fileUrl)
+          .map(({ title, fileUrl, fileName, fileType }) => ({ title, fileUrl, fileName, fileType })),
+      };
+
+      const dataString = JSON.stringify(dataToSave);
+
+      saveToStorage('freelancerProfileData', dataString, isAuthenticated).then((success) => {
+        setSaveSuccess(success);
+
+        setTimeout(() => {
+          setIsSavingDraft(false);
           setTimeout(() => {
             setShowSaveIndicator(false);
-          }, 2000);
-        } else {
-          // If save failed, hide indicator quickly
-          setTimeout(() => {
-            setShowSaveIndicator(false);
-          }, 1000);
-        }
-      }, 500);
-    });
+          }, success ? 2000 : 1000);
+        }, 400);
+      });
+    }, 250);
 
-  }, [profileData]); // Save whenever profileData changes
+    return () => clearTimeout(timer);
+  }, [profileData, isAuthenticated]);
 
 
 
@@ -467,10 +592,6 @@ const FreelancerProfileWizard: React.FC = () => {
         newErrors.experienceLevel = "Experience level is required";
       }
 
-      if (!profileData.primarySkill) {
-        newErrors.primarySkill = "Primary skill is required";
-      }
-
       if (!profileData.yearsOfExperience.trim()) {
         newErrors.yearsOfExperience = "Years of experience is required";
       }
@@ -515,6 +636,13 @@ const FreelancerProfileWizard: React.FC = () => {
       if (profileData.monthlyRate && (isNaN(Number(profileData.monthlyRate)) || Number(profileData.monthlyRate) < 0)) {
         newErrors.monthlyRate = "Please enter a valid amount";
       }
+
+      const missingFieldIndex = profileData.educationList.findIndex(
+        (edu) => (edu.school || edu.degree || edu.startDate || edu.endDate || edu.description) && !edu.field.trim()
+      );
+      if (missingFieldIndex !== -1) {
+        newErrors.educationField = `Field of Study is required for Education #${missingFieldIndex + 1}`;
+      }
     }
 
     console.log('Validation errors:', newErrors);
@@ -544,7 +672,6 @@ const FreelancerProfileWizard: React.FC = () => {
         : [
             'bio', 
             'experienceLevel', 
-            'primarySkill', 
             'yearsOfExperience', 
             'availability', 
             'skills', 
@@ -553,7 +680,8 @@ const FreelancerProfileWizard: React.FC = () => {
             'linkedinUrl', 
             'githubUrl', 
             'websiteUrl', 
-            'monthlyRate'
+            'monthlyRate',
+            'educationField'
           ];
       
       const allTouched: Record<string, boolean> = {};
@@ -1152,36 +1280,295 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
           )}
         </div>
 
-        {/* Education */}
+        {/* Education (Multiple entries with Start/End dates) */}
         <div>
-          <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
-            Education *
-          </label>
-          <EditableField darkMode={darkMode} multiline label="Edit education">
-            <textarea
-              value={data.education}
-              onChange={(e) => updateData('education', e.target.value)}
-              rows={7}
-              className={`${getFieldClass(darkMode, false)} min-h-[200px] resize-y`}
-              placeholder="List your educational background, degrees, certifications, etc."
-            />
-          </EditableField>
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <label className={`block text-sm font-medium font-body ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
+              Education *
+            </label>
+            <button
+              type="button"
+              onClick={() => updateData('educationList', [...data.educationList, emptyEducationEntry()])}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
+                darkMode
+                  ? 'bg-cyan-500/15 border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/25'
+                  : 'bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100'
+              }`}
+            >
+              <FaPlus className="w-3 h-3" /> Add Education
+            </button>
+          </div>
+          <div className="space-y-4">
+            {data.educationList.map((edu, idx) => {
+              const updateEdu = (patch: Partial<EducationEntry>) => {
+                const next = data.educationList.map((item, i) => (i === idx ? { ...item, ...patch } : item));
+                updateData('educationList', next);
+                updateData('education', summarizeEducation(next, data.education));
+              };
+              return (
+                <div
+                  key={idx}
+                  className={`rounded-xl p-4 border space-y-3 ${
+                    darkMode ? 'bg-white/[0.03] border-cyan-500/20' : 'bg-white/70 border-cyan-200/70'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`text-xs font-semibold uppercase tracking-wider ${darkMode ? 'text-cyan-400' : 'text-cyan-700'}`}>
+                      Education #{idx + 1}
+                    </span>
+                    {data.educationList.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = data.educationList.filter((_, i) => i !== idx);
+                          updateData('educationList', next);
+                          updateData('education', summarizeEducation(next, ''));
+                        }}
+                        className="inline-flex items-center gap-1 text-xs text-red-400 hover:text-red-300 transition-colors"
+                      >
+                        <FaTrash className="w-3 h-3" /> Remove
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className={`block text-xs font-body mb-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        School / University
+                      </label>
+                      <input
+                        type="text"
+                        value={edu.school}
+                        onChange={(e) => updateEdu({ school: e.target.value })}
+                        className={getFieldClass(darkMode, false)}
+                        placeholder="e.g., Addis Ababa University"
+                      />
+                    </div>
+                    <div>
+                      <label className={`block text-xs font-body mb-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        Degree / Certificate
+                      </label>
+                      <input
+                        type="text"
+                        value={edu.degree}
+                        onChange={(e) => updateEdu({ degree: e.target.value })}
+                        className={getFieldClass(darkMode, false)}
+                        placeholder="e.g., BSc in Computer Science"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className={`block text-xs font-body mb-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        Field of Study *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={edu.field}
+                        onChange={(e) => updateEdu({ field: e.target.value })}
+                        onBlur={() => handleBlur && handleBlur('educationField')}
+                        className={getFieldClass(darkMode, Boolean(touched?.educationField && !edu.field.trim() && (edu.school || edu.degree || edu.startDate || edu.endDate || edu.description)))}
+                        placeholder="e.g., Software Engineering"
+                      />
+                      {touched?.educationField && !edu.field.trim() && (edu.school || edu.degree || edu.startDate || edu.endDate || edu.description) && (
+                        <p className="text-red-500 text-xs mt-1 font-body">Field of Study is required</p>
+                      )}
+                    </div>
+                    <div>
+                      <label className={`block text-xs font-body mb-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        CGPA (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={edu.cgpa}
+                        onChange={(e) => updateEdu({ cgpa: e.target.value })}
+                        className={getFieldClass(darkMode, false)}
+                        placeholder="e.g., 3.85 / 4.00"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className={`block text-xs font-body mb-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        Start Date
+                      </label>
+                      <input
+                        type="date"
+                        value={edu.startDate}
+                        onChange={(e) => updateEdu({ startDate: e.target.value })}
+                        style={{ colorScheme: darkMode ? 'dark' : 'light' }}
+                        className={getFieldClass(darkMode, false)}
+                      />
+                    </div>
+                    <div>
+                      <label className={`block text-xs font-body mb-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        End Date
+                      </label>
+                      <input
+                        type="date"
+                        value={edu.current ? '' : edu.endDate}
+                        disabled={edu.current}
+                        onChange={(e) => updateEdu({ endDate: e.target.value })}
+                        style={{ colorScheme: darkMode ? 'dark' : 'light' }}
+                        className={`${getFieldClass(darkMode, false)} ${edu.current ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      />
+                    </div>
+                  </div>
+                  <label className={`inline-flex items-center gap-2 text-xs cursor-pointer ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                    <input
+                      type="checkbox"
+                      checked={edu.current}
+                      onChange={(e) => updateEdu({ current: e.target.checked, endDate: e.target.checked ? '' : edu.endDate })}
+                      className="rounded border-cyan-500/40 text-cyan-500 focus:ring-cyan-500/30"
+                    />
+                    Currently studying here
+                  </label>
+                  <div>
+                    <label className={`block text-xs font-body mb-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                      Description (Optional)
+                    </label>
+                    <textarea
+                      value={edu.description}
+                      onChange={(e) => updateEdu({ description: e.target.value })}
+                      rows={2}
+                      className={`${getFieldClass(darkMode, false)} min-h-[72px] resize-y`}
+                      placeholder="Honors, coursework, or notable achievements..."
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Work Experience */}
+        {/* Work Experience (Multiple entries with Start/End dates) */}
         <div>
-          <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
-            Work Experience *
-          </label>
-          <EditableField darkMode={darkMode} multiline label="Edit work experience">
-            <textarea
-              value={data.workExperience}
-              onChange={(e) => updateData('workExperience', e.target.value)}
-              rows={10}
-              className={`${getFieldClass(darkMode, false)} min-h-[260px] resize-y`}
-              placeholder="Describe your professional experience, previous roles, achievements, etc."
-            />
-          </EditableField>
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <label className={`block text-sm font-medium font-body ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
+              Work Experience *
+            </label>
+            <button
+              type="button"
+              onClick={() => updateData('workExperienceList', [...data.workExperienceList, emptyWorkExperienceEntry()])}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
+                darkMode
+                  ? 'bg-cyan-500/15 border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/25'
+                  : 'bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100'
+              }`}
+            >
+              <FaPlus className="w-3 h-3" /> Add Work Experience
+            </button>
+          </div>
+          <div className="space-y-4">
+            {data.workExperienceList.map((exp, idx) => {
+              const updateExp = (patch: Partial<WorkExperienceEntry>) => {
+                const next = data.workExperienceList.map((item, i) => (i === idx ? { ...item, ...patch } : item));
+                updateData('workExperienceList', next);
+                updateData('workExperience', summarizeWorkExperience(next, data.workExperience));
+              };
+              return (
+                <div
+                  key={idx}
+                  className={`rounded-xl p-4 border space-y-3 ${
+                    darkMode ? 'bg-white/[0.03] border-cyan-500/20' : 'bg-white/70 border-cyan-200/70'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`text-xs font-semibold uppercase tracking-wider ${darkMode ? 'text-cyan-400' : 'text-cyan-700'}`}>
+                      Experience #{idx + 1}
+                    </span>
+                    {data.workExperienceList.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = data.workExperienceList.filter((_, i) => i !== idx);
+                          updateData('workExperienceList', next);
+                          updateData('workExperience', summarizeWorkExperience(next, ''));
+                        }}
+                        className="inline-flex items-center gap-1 text-xs text-red-400 hover:text-red-300 transition-colors"
+                      >
+                        <FaTrash className="w-3 h-3" /> Remove
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className={`block text-xs font-body mb-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        Job Title / Role
+                      </label>
+                      <input
+                        type="text"
+                        value={exp.title}
+                        onChange={(e) => updateExp({ title: e.target.value })}
+                        className={getFieldClass(darkMode, false)}
+                        placeholder="e.g., Full-Stack Developer"
+                      />
+                    </div>
+                    <div>
+                      <label className={`block text-xs font-body mb-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        Company / Organization
+                      </label>
+                      <input
+                        type="text"
+                        value={exp.company}
+                        onChange={(e) => updateExp({ company: e.target.value })}
+                        className={getFieldClass(darkMode, false)}
+                        placeholder="e.g., HustleX / Freelance"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className={`block text-xs font-body mb-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        Start Date
+                      </label>
+                      <input
+                        type="date"
+                        value={exp.startDate}
+                        onChange={(e) => updateExp({ startDate: e.target.value })}
+                        style={{ colorScheme: darkMode ? 'dark' : 'light' }}
+                        className={getFieldClass(darkMode, false)}
+                      />
+                    </div>
+                    <div>
+                      <label className={`block text-xs font-body mb-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        End Date
+                      </label>
+                      <input
+                        type="date"
+                        value={exp.current ? '' : exp.endDate}
+                        disabled={exp.current}
+                        onChange={(e) => updateExp({ endDate: e.target.value })}
+                        style={{ colorScheme: darkMode ? 'dark' : 'light' }}
+                        className={`${getFieldClass(darkMode, false)} ${exp.current ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      />
+                    </div>
+                  </div>
+                  <label className={`inline-flex items-center gap-2 text-xs cursor-pointer ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                    <input
+                      type="checkbox"
+                      checked={exp.current}
+                      onChange={(e) => updateExp({ current: e.target.checked, endDate: e.target.checked ? '' : exp.endDate })}
+                      className="rounded border-cyan-500/40 text-cyan-500 focus:ring-cyan-500/30"
+                    />
+                    Currently working here
+                  </label>
+                  <div>
+                    <label className={`block text-xs font-body mb-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                      Responsibilities & Achievements
+                    </label>
+                    <textarea
+                      value={exp.description}
+                      onChange={(e) => updateExp({ description: e.target.value })}
+                      rows={3}
+                      className={`${getFieldClass(darkMode, false)} min-h-[88px] resize-y`}
+                      placeholder="Describe your role, key projects, and achievements..."
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* Skills */}
@@ -1239,41 +1626,130 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
           </p>
         </div>
 
-        {/* Primary Skill */}
-        <div>
-          <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
-            Primary Skill *
-          </label>
-          <EditableField darkMode={darkMode} label="Edit primary skill">
-            <input
-              type="text"
-              value={data.primarySkill}
-              onChange={(e) => updateData('primarySkill', e.target.value)}
-              onBlur={() => handleBlur && handleBlur('primarySkill')}
-              className={getFieldClass(darkMode, Boolean(touched?.primarySkill && errors?.primarySkill))}
-              placeholder="e.g., Web Development, Graphic Design, Content Writing"
-            />
-          </EditableField>
-          {touched?.primarySkill && errors?.primarySkill && (
-            <p className="text-red-500 text-xs mt-1 font-body">{errors.primarySkill}</p>
-          )}
-        </div>
-
         {/* Certifications */}
         <div>
           <label className={`block text-sm font-medium font-body mb-2 ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
-            Certifications
+            Certifications (Optional)
           </label>
-          <TagInput
-            values={data.certifications}
-            onChange={(certs) => updateData('certifications', certs)}
-            placeholder="Type a certification and press Enter (e.g., AWS Certified, PMP)"
-            darkMode={darkMode}
-            maxItems={20}
-          />
-          <p className={`text-xs mt-1 font-body ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-            Press <kbd className={`px-1 py-0.5 rounded text-xs ${darkMode ? 'bg-cyan-500/20 text-cyan-300' : 'bg-cyan-100 text-cyan-700'}`}>Enter</kbd> or <kbd className={`px-1 py-0.5 rounded text-xs ${darkMode ? 'bg-cyan-500/20 text-cyan-300' : 'bg-cyan-100 text-cyan-700'}`}>,</kbd> to add
-          </p>
+
+          {/* Certification Documents (PDF or Image) */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className={`text-xs font-medium font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                Upload Certificate Files (PDF or Image)
+              </span>
+              <label
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all border ${
+                  darkMode
+                    ? 'bg-cyan-500/15 border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/25'
+                    : 'bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100'
+                }`}
+              >
+                <FaPlus className="w-3 h-3" /> Add PDF / Image
+                <input
+                  type="file"
+                  accept=".pdf,application/pdf,image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    const selected = Array.from(e.target.files || []);
+                    if (selected.length === 0) return;
+                    const valid = selected.filter((f) => {
+                      const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+                      const isImg = f.type.startsWith('image/');
+                      if (!isPdf && !isImg) {
+                        alert(`${f.name}: Please select a PDF or image file.`);
+                        return false;
+                      }
+                      if (f.size > 10 * 1024 * 1024) {
+                        alert(`${f.name}: File must be smaller than 10MB.`);
+                        return false;
+                      }
+                      return true;
+                    });
+                    const newEntries: CertificationFileEntry[] = valid.map((f) => {
+                      const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+                      return {
+                        title: f.name.replace(/\.[^/.]+$/, ''),
+                        fileUrl: '',
+                        fileName: f.name,
+                        fileType: isPdf ? 'pdf' : 'image',
+                        file: f,
+                        previewUrl: isPdf ? undefined : URL.createObjectURL(f),
+                      };
+                    });
+                    if (newEntries.length > 0) {
+                      updateData('certificationFiles', [...data.certificationFiles, ...newEntries]);
+                    }
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+
+            {data.certificationFiles.length > 0 && (
+              <div className="space-y-2.5">
+                {data.certificationFiles.map((cf, idx) => {
+                  const thumbUrl = cf.previewUrl || (cf.fileUrl ? apiService.getFileUrl(cf.fileUrl) : '');
+                  return (
+                    <div
+                      key={idx}
+                      className={`flex items-center gap-3 p-3 rounded-xl border ${
+                        darkMode ? 'bg-white/[0.03] border-cyan-500/20' : 'bg-white/70 border-cyan-200/70'
+                      }`}
+                    >
+                      {cf.fileType === 'image' && thumbUrl ? (
+                        <img
+                          src={thumbUrl}
+                          alt={cf.title || cf.fileName}
+                          className="w-12 h-12 rounded-lg object-cover border border-cyan-500/30 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-lg bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 text-xs font-bold shrink-0">
+                          PDF
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <input
+                          type="text"
+                          value={cf.title}
+                          onChange={(e) => {
+                            const next = data.certificationFiles.map((item, i) =>
+                              i === idx ? { ...item, title: e.target.value } : item
+                            );
+                            updateData('certificationFiles', next);
+                          }}
+                          placeholder="Certificate title"
+                          className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-body ${
+                            darkMode
+                              ? 'bg-white/[0.04] border-cyan-500/25 text-white placeholder-gray-500'
+                              : 'bg-white border-gray-200 text-gray-900 placeholder-gray-400'
+                          } focus:outline-none focus:border-cyan-400`}
+                        />
+                        <p className={`text-[11px] truncate ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                          {cf.fileName || cf.fileUrl}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (cf.previewUrl) URL.revokeObjectURL(cf.previewUrl);
+                          updateData(
+                            'certificationFiles',
+                            data.certificationFiles.filter((_, i) => i !== idx)
+                          );
+                        }}
+                        aria-label="Remove certification file"
+                        className="p-2 text-red-400 hover:text-red-300 transition-colors shrink-0"
+                      >
+                        <FaTrash className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
         <div>
@@ -1561,6 +2037,32 @@ const ReviewStep: React.FC<StepProps> = ({ data, updateData, onPrev, onSubmit, i
         console.log('Saving CV URL to profile:', cvUrl);
       }
 
+      // Upload any new certification PDF/image files first
+      const uploadedCertFiles: Array<{
+        title: string;
+        fileUrl: string;
+        fileName: string;
+        fileType: 'pdf' | 'image';
+      }> = [];
+      for (const cf of data.certificationFiles) {
+        if (cf.file) {
+          const uploaded = await apiService.uploadCertification(cf.file);
+          uploadedCertFiles.push({
+            title: cf.title || cf.fileName || 'Certification',
+            fileUrl: uploaded.fileUrl,
+            fileName: cf.fileName,
+            fileType: cf.fileType,
+          });
+        } else if (cf.fileUrl) {
+          uploadedCertFiles.push({
+            title: cf.title || cf.fileName || 'Certification',
+            fileUrl: cf.fileUrl,
+            fileName: cf.fileName,
+            fileType: cf.fileType,
+          });
+        }
+      }
+
       // Map wizard data to full profile payload expected by the API
       const payload = {
         firstName: data.firstName || "",
@@ -1569,16 +2071,19 @@ const ReviewStep: React.FC<StepProps> = ({ data, updateData, onPrev, onSubmit, i
         phone: data.phone || "",
         location: formatLocation(data.city, data.country) || data.location || "",
         bio: data.bio || "",
-        education: data.education || "",
-        experience: data.workExperience || "",
-        workExperience: data.workExperience || "",
+        education: summarizeEducation(data.educationList, data.education || ""),
+        experience: summarizeWorkExperience(data.workExperienceList, data.workExperience || ""),
+        workExperience: summarizeWorkExperience(data.workExperienceList, data.workExperience || ""),
+        educationList: data.educationList.filter((e) => e.school || e.degree || e.field || e.description),
+        workExperienceList: data.workExperienceList.filter((e) => e.title || e.company || e.description),
         skills: data.skills || [],
         category: data.category || "",
-        primarySkill: data.primarySkill || "",
+        primarySkill: data.primarySkill || data.skills?.[0] || "",
         experienceLevel: data.experienceLevel || "",
         yearsOfExperience: data.yearsOfExperience || "",
         portfolioUrl: data.portfolioUrl || "",
         certifications: data.certifications || [],
+        certificationFiles: uploadedCertFiles,
         availability: data.availability || "Available",
         monthlyRate: data.monthlyRate || "",
         currency: data.currency || "",
@@ -1596,6 +2101,7 @@ const ReviewStep: React.FC<StepProps> = ({ data, updateData, onPrev, onSubmit, i
 
       // Clear local and remote storage after successful save to avoid conflicts
       removeFromStorage('freelancerProfileData', isAuthenticated);
+      try { localStorage.removeItem('freelancerProfileStep'); } catch { /* ignore */ }
 
       // Refresh user data in auth context to get updated profile information
       // Don't block the redirect if refresh fails — profile is saved
@@ -1734,16 +2240,71 @@ const ReviewStep: React.FC<StepProps> = ({ data, updateData, onPrev, onSubmit, i
               <p className={`mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'} whitespace-pre-wrap`}>{data.bio}</p>
             </div>
           )}
-          {data.education && (
+          {(data.educationList.some((e) => e.school || e.degree || e.field || e.description) || data.education) && (
             <div>
               <span className={`font-medium ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Education:</span>
-              <p className={`mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'} whitespace-pre-wrap`}>{data.education}</p>
+              {data.educationList.some((e) => e.school || e.degree || e.field || e.description) ? (
+                <div className="mt-1.5 space-y-2">
+                  {data.educationList
+                    .filter((e) => e.school || e.degree || e.field || e.description)
+                    .map((edu, i) => {
+                      const dates = formatDateRange(edu.startDate, edu.endDate, edu.current);
+                      return (
+                        <div key={i} className={`p-2.5 rounded-lg border ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-gray-50 border-gray-200'}`}>
+                          <div className={`font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+                            {[edu.degree, edu.field].filter(Boolean).join(' — ') || edu.school}
+                          </div>
+                          {edu.school && (edu.degree || edu.field) && (
+                            <div className={`text-xs ${darkMode ? 'text-cyan-400' : 'text-cyan-700'}`}>{edu.school}</div>
+                          )}
+                          {edu.cgpa && (
+                            <div className={`text-xs mt-0.5 ${darkMode ? 'text-emerald-400' : 'text-emerald-700'}`}>CGPA: {edu.cgpa}</div>
+                          )}
+                          {dates && (
+                            <div className={`text-xs mt-0.5 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{dates}</div>
+                          )}
+                          {edu.description && (
+                            <p className={`text-xs mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{edu.description}</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                </div>
+              ) : (
+                <p className={`mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'} whitespace-pre-wrap`}>{data.education}</p>
+              )}
             </div>
           )}
-          {data.workExperience && (
+          {(data.workExperienceList.some((e) => e.title || e.company || e.description) || data.workExperience) && (
             <div>
               <span className={`font-medium ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Work Experience:</span>
-              <p className={`mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'} whitespace-pre-wrap`}>{data.workExperience}</p>
+              {data.workExperienceList.some((e) => e.title || e.company || e.description) ? (
+                <div className="mt-1.5 space-y-2">
+                  {data.workExperienceList
+                    .filter((e) => e.title || e.company || e.description)
+                    .map((exp, i) => {
+                      const dates = formatDateRange(exp.startDate, exp.endDate, exp.current);
+                      return (
+                        <div key={i} className={`p-2.5 rounded-lg border ${darkMode ? 'bg-white/[0.03] border-white/10' : 'bg-gray-50 border-gray-200'}`}>
+                          <div className={`font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+                            {exp.title || exp.company}
+                          </div>
+                          {exp.company && exp.title && (
+                            <div className={`text-xs ${darkMode ? 'text-cyan-400' : 'text-cyan-700'}`}>{exp.company}</div>
+                          )}
+                          {dates && (
+                            <div className={`text-xs mt-0.5 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{dates}</div>
+                          )}
+                          {exp.description && (
+                            <p className={`text-xs mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{exp.description}</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                </div>
+              ) : (
+                <p className={`mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'} whitespace-pre-wrap`}>{data.workExperience}</p>
+              )}
             </div>
           )}
           {data.skills.length > 0 && (
@@ -1760,18 +2321,29 @@ const ReviewStep: React.FC<StepProps> = ({ data, updateData, onPrev, onSubmit, i
               </div>
             </div>
           )}
-          {data.certifications.length > 0 && (
+          {(data.certifications.length > 0 || data.certificationFiles.length > 0) && (
             <div>
               <span className={`font-medium ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Certifications:</span>
-              <div className="flex flex-wrap gap-1.5 mt-1">
-                {data.certifications.map((c, i) => (
-                  <span key={i} className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                    darkMode
-                      ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
-                      : 'bg-cyan-100/80 text-cyan-700 border border-cyan-200 shadow-sm'
-                  }`}>{c}</span>
-                ))}
-              </div>
+              {data.certifications.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-1">
+                  {data.certifications.map((c, i) => (
+                    <span key={i} className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                      darkMode
+                        ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                        : 'bg-cyan-100/80 text-cyan-700 border border-cyan-200 shadow-sm'
+                    }`}>{c}</span>
+                  ))}
+                </div>
+              )}
+              {data.certificationFiles.length > 0 && (
+                <div className="mt-2 space-y-1">
+                  {data.certificationFiles.map((cf, i) => (
+                    <div key={i} className={`text-xs ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>
+                      {cf.fileType === 'pdf' ? '📄' : '🖼️'} {cf.title || cf.fileName}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           <div>

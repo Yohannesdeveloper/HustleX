@@ -51,7 +51,19 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
   const darkMode = useAppSelector((s) => s.theme.darkMode);
   const { user, addRole: addRoleToAccount } = useAuth();
   const navigate = useNavigate();
-  const [localFreelancers, setLocalFreelancers] = useState<FreelancerWithStatus[]>([]);
+  const [localFreelancers, setLocalFreelancers] = useState<FreelancerWithStatus[]>(() => {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed?.data) && Date.now() - (parsed.timestamp || 0) < CACHE_TIMEOUT) {
+        return parsed.data;
+      }
+    } catch {
+      /* ignore cache read errors */
+    }
+    return [];
+  });
   const freelancers = sharedFreelancers && sharedFreelancers.length > 0 ? sharedFreelancers : localFreelancers;
   const [currentPage, setCurrentPage] = useState(1);
   const listContainerRef = useRef<HTMLDivElement>(null);
@@ -99,7 +111,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
     }
 
     if (!hasFetchedRef.current) {
-      fetchFreelancers(3, false);
+      fetchFreelancers(3, freelancers.length > 0);
       hasFetchedRef.current = true;
     }
   }, []);
@@ -435,7 +447,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
   };
 
   const handleViewProfile = (freelancer: FreelancerWithStatus) => {
-    setSelectedFreelancer(freelancer);
+    navigate(`/freelancers/${(freelancer as any).slug || freelancer._id}`);
   };
 
   const handleMessage = (freelancer: FreelancerWithStatus) => {

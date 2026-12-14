@@ -365,7 +365,11 @@ async function canViewFreelancerContact(requester, targetUser) {
     };
   }
 
-  if (isAdminUser(requester) || String(requester._id) === String(targetUser._id)) {
+  if (
+    isAdminUser(requester) ||
+    isCreatorUser(requester) ||
+    String(requester._id) === String(targetUser._id)
+  ) {
     return {
       allowed: true,
       canInvite: false,
@@ -418,8 +422,12 @@ async function canSendDirectMessage(senderId, receiverId, conversationId) {
   }
 
   const [sender, receiver] = await Promise.all([
-    User.findById(senderId).select("roles currentRole").lean(),
-    User.findById(receiverId).select("roles currentRole").lean(),
+    User.findById(senderId)
+      .select("email roles currentRole profile.firstName profile.lastName profile.specialBadge")
+      .lean(),
+    User.findById(receiverId)
+      .select("email roles currentRole profile.firstName profile.lastName profile.specialBadge")
+      .lean(),
   ]);
 
   if (!sender || !receiver) {
@@ -431,7 +439,12 @@ async function canSendDirectMessage(senderId, receiverId, conversationId) {
     };
   }
 
-  if (isAdminUser(sender) || isAdminUser(receiver)) {
+  if (
+    isAdminUser(sender) ||
+    isAdminUser(receiver) ||
+    isCreatorUser(sender) ||
+    isCreatorUser(receiver)
+  ) {
     return { allowed: true };
   }
 
