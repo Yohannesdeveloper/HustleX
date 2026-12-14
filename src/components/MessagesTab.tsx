@@ -4,7 +4,7 @@ import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useWebSocket } from "../context/WebSocketContext";
-import { Send, MessageSquare, X, Smile, Check, CheckCheck, CheckCircle2, Paperclip, Mic, MicOff, Video, Phone, FileText, Image, File, Trash2, Play, Pause, Square, Music, Film, Archive, Code, Database, FileSpreadsheet, Presentation, MoreVertical, Copy, Forward, Reply, Pencil, Download, Pin, User, ChevronLeft, ChevronUp, ChevronDown, ArrowLeft, Lock, Briefcase, Search } from "lucide-react";
+import { Send, MessageSquare, X, Smile, Check, CheckCheck, CheckCircle2, Paperclip, Mic, MicOff, Video, Phone, FileText, Image, File, Trash2, Play, Pause, Square, Music, Film, Archive, Code, Database, FileSpreadsheet, Presentation, MoreVertical, Copy, Forward, Reply, Pencil, Download, Pin, User, ChevronLeft, ChevronUp, ChevronDown, ArrowLeft, Lock, Briefcase, Search, ExternalLink } from "lucide-react";
 import FloatingDarkModeToggle from "./FloatingDarkModeToggle";
 import {
   isPushSupported,
@@ -325,6 +325,175 @@ const dedupeConversations = (list: Conversation[]) => {
     }
   }
   return Array.from(map.values());
+};
+
+const URL_REGEX = /((?:https?:\/\/|www\.)[^\s<>"{}|\\^`[\]]+)/gi;
+
+const normalizeHref = (raw: string) => {
+  const cleaned = raw.replace(/[),.!?;:]+$/, "");
+  return /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+};
+
+const extractFirstUrl = (text?: string): string | null => {
+  if (!text) return null;
+  const match = text.match(/((?:https?:\/\/|www\.)[^\s<>"{}|\\^`[\]]+)/i);
+  if (!match || !match[1]) return null;
+  return normalizeHref(match[1]);
+};
+
+const renderMessageTextWithLinks = (text: string, isOwnMessage: boolean, darkMode: boolean) => {
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  const regex = new RegExp(URL_REGEX.source, "gi");
+
+  while ((match = regex.exec(text)) !== null) {
+    const start = match.index;
+    const rawMatched = match[0];
+    const cleaned = rawMatched.replace(/[),.!?;:]+$/, "");
+    const trailing = rawMatched.slice(cleaned.length);
+
+    if (start > lastIndex) {
+      parts.push(
+        <React.Fragment key={`txt-${lastIndex}`}>
+          {renderTextWithPickerEmojis(text.slice(lastIndex, start))}
+        </React.Fragment>
+      );
+    }
+
+    const href = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+    parts.push(
+      <a
+        key={`lnk-${start}`}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => e.stopPropagation()}
+        className={`underline underline-offset-2 font-semibold break-all transition-opacity hover:opacity-80 ${isOwnMessage
+          ? "text-white decoration-white/80"
+          : darkMode
+            ? "text-cyan-300 decoration-cyan-400/70"
+            : "text-cyan-700 decoration-cyan-600/70"
+          }`}
+      >
+        {cleaned}
+      </a>
+    );
+
+    if (trailing) {
+      parts.push(<React.Fragment key={`trl-${start}`}>{trailing}</React.Fragment>);
+    }
+    lastIndex = start + rawMatched.length;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(
+      <React.Fragment key={`txt-end-${lastIndex}`}>
+        {renderTextWithPickerEmojis(text.slice(lastIndex))}
+      </React.Fragment>
+    );
+  }
+
+  return parts.length > 0 ? parts : renderTextWithPickerEmojis(text);
+};
+
+interface LinkPreviewData {
+  url: string;
+  siteName: string;
+  title: string;
+  description: string;
+  image?: string;
+}
+
+const clientLinkPreviewCache = new Map<string, LinkPreviewData>();
+
+const LinkPreviewCard: React.FC<{
+  url: string;
+  isOwnMessage: boolean;
+  darkMode: boolean;
+}> = ({ url, isOwnMessage, darkMode }) => {
+  const [preview, setPreview] = useState<LinkPreviewData | null>(
+    () => clientLinkPreviewCache.get(url) || null
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    if (clientLinkPreviewCache.has(url)) {
+      setPreview(clientLinkPreviewCache.get(url) || null);
+      return;
+    }
+    apiService.getLinkPreview(url).then((data) => {
+      if (cancelled) return;
+      if (data) {
+        clientLinkPreviewCache.set(url, data);
+        setPreview(data);
+      } else {
+        try {
+          const parsed = new URL(url);
+          const fallback: LinkPreviewData = {
+            url,
+            siteName: parsed.hostname.replace(/^www\./, ""),
+            title: parsed.hostname.replace(/^www\./, ""),
+            description: parsed.pathname && parsed.pathname !== "/" ? parsed.pathname : url,
+          };
+          clientLinkPreviewCache.set(url, fallback);
+          setPreview(fallback);
+        } catch {
+          // ignore invalid url
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [url]);
+
+  if (!preview) return null;
+
+  return (
+    <a
+      href={preview.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      className={`mt-2 block rounded-xl border-l-2 p-2.5 transition-colors max-w-[280px] sm:max-w-[320px] ${isOwnMessage
+        ? "bg-white/15 hover:bg-white/25 border-white/80 text-white"
+        : darkMode
+          ? "bg-white/[0.06] hover:bg-white/10 border-cyan-400 text-gray-100"
+          : "bg-white hover:bg-gray-50 border-cyan-500 text-slate-900 shadow-xs"
+        }`}
+    >
+      <div className="flex items-start gap-2.5">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1 mb-0.5">
+            <span className={`text-[10px] font-bold uppercase tracking-wide truncate font-display ${isOwnMessage ? "text-cyan-100" : darkMode ? "text-cyan-300" : "text-cyan-600"}`}>
+              {preview.siteName}
+            </span>
+            <ExternalLink className="w-2.5 h-2.5 shrink-0 opacity-70" />
+          </div>
+          <p className="text-xs font-bold line-clamp-2 leading-snug font-display">
+            {preview.title}
+          </p>
+          {preview.description && (
+            <p className={`text-[11px] line-clamp-2 mt-0.5 leading-snug font-body ${isOwnMessage ? "text-white/85" : darkMode ? "text-gray-300" : "text-slate-600"}`}>
+              {preview.description}
+            </p>
+          )}
+        </div>
+        {preview.image && (
+          <img
+            src={preview.image}
+            alt={preview.title}
+            loading="lazy"
+            className="w-12 h-12 rounded-lg object-cover shrink-0"
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.display = "none";
+            }}
+          />
+        )}
+      </div>
+    </a>
+  );
 };
 
 interface VoicePlayerProps {
@@ -4993,19 +5162,31 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                                 </div>
                               )}
 
-                              {/* Text Message */}
-                              {messageText && !messageText.startsWith('🎤') && !messageText.startsWith('📎') && (
-                                <div className="flex items-start gap-1">
-                                  <p className="text-xs whitespace-pre-wrap break-words font-medium leading-snug flex-1 font-body">
-                                    {renderTextWithPickerEmojis(messageText)}
-                                  </p>
-                                  {msg.isEdited && (
-                                    <span className={`text-[9px] flex-shrink-0 font-body ${isOwnMessage ? "text-cyan-100/60" : darkMode ? "text-gray-500" : "text-gray-400"}`} title="Edited">
-                                      (edited)
-                                    </span>
-                                  )}
-                                </div>
-                              )}
+                              {/* Text Message + Linkify + Telegram-style Link Preview */}
+                              {messageText && !messageText.startsWith('🎤') && !messageText.startsWith('📎') && (() => {
+                                const firstUrl = extractFirstUrl(messageText);
+                                return (
+                                  <div>
+                                    <div className="flex items-start gap-1">
+                                      <p className="text-xs whitespace-pre-wrap break-words font-medium leading-snug flex-1 font-body">
+                                        {renderMessageTextWithLinks(messageText, isOwnMessage, darkMode)}
+                                      </p>
+                                      {msg.isEdited && (
+                                        <span className={`text-[9px] flex-shrink-0 font-body ${isOwnMessage ? "text-cyan-100/60" : darkMode ? "text-gray-500" : "text-gray-400"}`} title="Edited">
+                                          (edited)
+                                        </span>
+                                      )}
+                                    </div>
+                                    {firstUrl && (
+                                      <LinkPreviewCard
+                                        url={firstUrl}
+                                        isOwnMessage={isOwnMessage}
+                                        darkMode={darkMode}
+                                      />
+                                    )}
+                                  </div>
+                                );
+                              })()}
 
                               <div className="flex items-center justify-end gap-1.5 mt-2 pt-1 w-full">
                                 <p className={`text-[10px] whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded-full font-body ${isOwnMessage

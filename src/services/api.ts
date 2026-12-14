@@ -1345,6 +1345,29 @@ class ApiService {
     }
   }
 
+  async getLinkPreview(url: string): Promise<{
+    url: string;
+    siteName: string;
+    title: string;
+    description: string;
+    image?: string;
+  } | null> {
+    const token = localStorage.getItem("token") || this.token;
+    if (!token) return null;
+    try {
+      const response = await axios.get<{
+        url: string;
+        siteName: string;
+        title: string;
+        description: string;
+        image?: string;
+      }>(`${this.baseUrl}/messages/link-preview?url=${encodeURIComponent(url)}`);
+      return response.data;
+    } catch {
+      return null;
+    }
+  }
+
   // Send payment request to phone number via Santim Pay
   async sendPaymentRequest(phoneNumber: string, planId: string, amount: number, currency: string): Promise<any> {
     const token = localStorage.getItem("token") || this.token;

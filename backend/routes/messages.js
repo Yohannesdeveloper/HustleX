@@ -1,9 +1,117 @@
 const express = require("express");
 const mongoose = require("mongoose");
+const axios = require("axios");
 const router = express.Router();
 const Message = require("../models/Message");
 const { auth } = require("../middleware/auth");
 const { parsePagination } = require("../lib/pagination");
+
+const linkPreviewCache = new Map();
+const LINK_PREVIEW_TTL_MS = 60 * 60 * 1000;
+
+function decodeHtmlEntities(str = "") {
+  return String(str)
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x27;/g, "'")
+    .trim();
+}
+
+function extractMetaTag(html, key) {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const patterns = [
+    new RegExp(`<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']*)["']`, "i"),
+    new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["']${escaped}["']`, "i"),
+  ];
+  for (const re of patterns) {
+    const m = html.match(re);
+    if (m && m[1]) return decodeHtmlEntities(m[1]);
+  }
+  return "";
+}
+
+function isBlockedHost(hostname = "") {
+  const h = hostname.toLowerCase();
+  if (!h || h === "localhost" || h === "::1" || h.endsWith(".local")) return true;
+  if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(h)) return true;
+  if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(h)) return true;
+  return false;
+}
+
+router.get("/link-preview", auth, async (req, res) => {
+  try {
+    const rawUrl = String(req.query?.url || "").trim();
+    if (!rawUrl) return res.status(400).json({ message: "url is required" });
+    const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    let parsed;
+    try {
+      parsed = new URL(normalized);
+    } catch {
+      return res.status(400).json({ message: "Invalid URL" });
+    }
+    if (!["http:", "https:"].includes(parsed.protocol) || isBlockedHost(parsed.hostname)) {
+      return res.status(400).json({ message: "Unsupported URL host" });
+    }
+
+    const cached = linkPreviewCache.get(normalized);
+    if (cached && Date.now() - cached.ts < LINK_PREVIEW_TTL_MS) {
+      return res.json(cached.data);
+    }
+
+    const fallback = {
+      url: normalized,
+      siteName: parsed.hostname.replace(/^www\./, ""),
+      title: parsed.hostname.replace(/^www\./, ""),
+      description: parsed.pathname && parsed.pathname !== "/" ? parsed.pathname : "",
+      image: "",
+    };
+
+    try {
+      const response = await axios.get(normalized, {
+        timeout: 3500,
+        maxContentLength: 512 * 1024,
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; HustleXBot/1.0)",
+          Accept: "text/html,application/xhtml+xml",
+        },
+        responseType: "text",
+      });
+      const html = typeof response.data === "string" ? response.data.slice(0, 200000) : "";
+      const ogTitle = extractMetaTag(html, "og:title") || extractMetaTag(html, "twitter:title");
+      const titleMatch = html.match(/<title[^>]*>([^<]*)<\/title>/i);
+      const title = ogTitle || (titleMatch ? decodeHtmlEntities(titleMatch[1]) : "") || fallback.title;
+      const description =
+        extractMetaTag(html, "og:description") ||
+        extractMetaTag(html, "twitter:description") ||
+        extractMetaTag(html, "description") ||
+        "";
+      const siteName = extractMetaTag(html, "og:site_name") || fallback.siteName;
+      let image = extractMetaTag(html, "og:image") || extractMetaTag(html, "twitter:image") || "";
+      if (image && !/^https?:\/\//i.test(image)) {
+        try {
+          image = new URL(image, normalized).toString();
+        } catch {
+          image = "";
+        }
+      }
+
+      const data = { url: normalized, siteName, title, description, image };
+      if (linkPreviewCache.size >= 300) {
+        const firstKey = linkPreviewCache.keys().next().value;
+        if (firstKey) linkPreviewCache.delete(firstKey);
+      }
+      linkPreviewCache.set(normalized, { ts: Date.now(), data });
+      return res.json(data);
+    } catch {
+      return res.json(fallback);
+    }
+  } catch (error) {
+    res.status(500).json({ message: "Failed to fetch link preview" });
+  }
+});
 
 let connectedUsers = new Map();
 
