@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import Footer from "../components/Footer";
 import { JobTranslations } from "../types";
 import { getLocalizedJobText } from "../utils/jobLocalization";
+import { useTranslation } from "../hooks/useTranslation";
 import {
   ArrowLeft,
   MapPin,
@@ -173,6 +174,7 @@ const JobDetailsMongo: React.FC = () => {
 
   const darkMode = useAppSelector((s) => s.theme.darkMode);
   const language = useAppSelector((s) => s.language.language);
+  const t = useTranslation();
   const { onNewApplication, offNewApplication } = useWebSocket();
   const cachedJob = getCachedJob(jobId);
   const [job, setJob] = useState<JobPost | null>(cachedJob);
@@ -602,7 +604,7 @@ const JobDetailsMongo: React.FC = () => {
             className={`text-xl font-inter ${darkMode ? "text-gray-300" : "text-gray-600"
               } mb-2`}
           >
-            {error || "Job not found. It may have been removed or doesn't exist."}
+            {error || t.jobDetails?.jobNotFound || "Job not found. It may have been removed or doesn't exist."}
           </p>
           {jobId && (
             <p
@@ -754,7 +756,7 @@ const JobDetailsMongo: React.FC = () => {
                     }`}
                 >
                   <ArrowLeft className="w-5 h-5" />
-                  Back to Jobs
+                  {t.jobDetails?.backToJobs || "Back to Jobs"}
                 </button>
               )}
 
@@ -795,7 +797,7 @@ const JobDetailsMongo: React.FC = () => {
                     const jobUrl = `${window.location.origin}/job-details/${job._id}`;
                     try {
                       await navigator.clipboard.writeText(jobUrl);
-                      alert("Job link copied to clipboard!");
+                      alert(t.jobDetails?.linkCopied || "Job link copied to clipboard!");
                     } catch {
                       window.prompt("Copy this job link:", jobUrl);
                     }
@@ -847,7 +849,7 @@ const JobDetailsMongo: React.FC = () => {
                           {job.visibility === "public" ? (
                             <>
                               <Eye className="w-4 h-4" />
-                              <span>Public Job</span>
+                              <span>{t.jobDetails?.publicJob || "Public Job"}</span>
                             </>
                           ) : (
                             <>
@@ -958,7 +960,7 @@ const JobDetailsMongo: React.FC = () => {
                       className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-500"
                         }`}
                     >
-                      Type
+                      {t.jobDetails?.type || "Type"}
                     </p>
                     <p
                       className={`font-semibold ${darkMode ? "text-white" : "text-gray-800"
@@ -981,7 +983,7 @@ const JobDetailsMongo: React.FC = () => {
                       className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-500"
                         }`}
                     >
-                      Positions
+                      {t.jobDetails?.positions || "Positions"}
                     </p>
                     <p
                       className={`font-semibold ${darkMode ? "text-white" : "text-gray-800"
@@ -999,7 +1001,7 @@ const JobDetailsMongo: React.FC = () => {
                       className={`text-xl font-bold mb-4 font-inter ${darkMode ? "text-cyan-400" : "text-cyan-600"
                         }`}
                     >
-                      Additional Information
+                      {t.jobDetails?.additionalInformation || "Additional Information"}
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {job.jobSite && (
@@ -1018,7 +1020,7 @@ const JobDetailsMongo: React.FC = () => {
                               className={`text-xs ${darkMode ? "text-gray-400" : "text-gray-500"
                                 }`}
                             >
-                              Job Site
+                              {t.jobDetails?.jobSite || "Job Site"}
                             </p>
                             <p
                               className={`font-semibold break-words ${darkMode ? "text-white" : "text-gray-800"
@@ -1046,7 +1048,7 @@ const JobDetailsMongo: React.FC = () => {
                               className={`text-xs ${darkMode ? "text-gray-400" : "text-gray-500"
                                 }`}
                             >
-                              Job Sector
+                              {t.jobDetails?.jobSector || "Job Sector"}
                             </p>
                             <p
                               className={`font-semibold break-words ${darkMode ? "text-white" : "text-gray-800"
@@ -1074,7 +1076,7 @@ const JobDetailsMongo: React.FC = () => {
                               className={`text-xs ${darkMode ? "text-gray-400" : "text-gray-500"
                                 }`}
                             >
-                              Application Deadline
+                              {t.jobDetails?.applicationDeadline || "Application Deadline"}
                             </p>
                             <p
                               className={`font-semibold break-words ${darkMode ? "text-white" : "text-gray-800"

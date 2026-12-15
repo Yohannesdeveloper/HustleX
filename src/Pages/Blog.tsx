@@ -5,6 +5,7 @@ import { useAuth } from "../store/hooks";
 import apiService from "../services/api";
 import Footer from "../components/Footer";
 import { BlogSEO } from "../components/SEO";
+import { useTranslation } from "../hooks/useTranslation";
 
 type Blog = {
   _id: string;
@@ -47,6 +48,7 @@ const categories = [
 const Blog: React.FC = () => {
   const navigate = useNavigate();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const { user } = useAuth();
   const [blogs, setBlogs] = useState<Blog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,7 +79,7 @@ const Blog: React.FC = () => {
   };
 
   const handleDelete = async (blogId: string) => {
-    if (!window.confirm('Are you sure you want to delete this blog post?')) {
+    if (!window.confirm(t.blog?.confirmDelete || 'Are you sure you want to delete this blog post?')) {
       return;
     }
 
@@ -86,7 +88,7 @@ const Blog: React.FC = () => {
       await apiService.deleteBlog(blogId);
       setBlogs(blogs.filter(b => b._id !== blogId));
     } catch (error: any) {
-      alert('Failed to delete blog post: ' + (error?.message || 'Unknown error'));
+      alert((t.blog?.deleteFailed || 'Failed to delete blog post: ') + (error?.message || 'Unknown error'));
     } finally {
       setDeletingId(null);
     }
@@ -175,7 +177,7 @@ const Blog: React.FC = () => {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search posts..."
+              placeholder={t.blog?.searchPostsPlaceholder || "Search posts..."}
               className={
                 (darkMode
                   ? "bg-black/70 text-white border-white/10"
@@ -195,7 +197,7 @@ const Blog: React.FC = () => {
             >
               {categories.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {c === "All" ? (t.blog?.all || "All") : c}
                 </option>
               ))}
             </select>
@@ -206,9 +208,9 @@ const Blog: React.FC = () => {
 
         <main className="max-w-7xl mx-auto px-6 py-8">
           {loading ? (
-            <div className={darkMode ? "text-white" : "text-black"}>Loading…</div>
+            <div className={darkMode ? "text-white" : "text-black"}>{t.blog?.loading || "Loading…"}</div>
           ) : filtered.length === 0 ? (
-            <div className={darkMode ? "text-white" : "text-black"}>No posts found.</div>
+            <div className={darkMode ? "text-white" : "text-black"}>{t.blog?.noPostsFound || "No posts found."}</div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
               {filtered.map((b) => (
@@ -279,7 +281,7 @@ const Blog: React.FC = () => {
                           }}
                           className="px-3 py-1 text-xs rounded-lg bg-cyan-500 text-white hover:bg-cyan-600 transition-colors"
                         >
-                          Edit
+                          {t.blog?.edit || "Edit"}
                         </button>
                         <button
                           onClick={(e) => {
@@ -289,7 +291,7 @@ const Blog: React.FC = () => {
                           disabled={deletingId === b._id}
                           className="px-3 py-1 text-xs rounded-lg bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         >
-                          {deletingId === b._id ? 'Deleting...' : 'Delete'}
+                          {deletingId === b._id ? (t.blog?.deleting || 'Deleting...') : (t.blog?.delete || 'Delete')}
                         </button>
                       </div>
                     )}

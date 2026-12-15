@@ -6,6 +6,7 @@ import { db } from "../firebase";
 import { motion } from "framer-motion";
 import { getAuth } from "firebase/auth";
 import { categories } from "../constants/skills";
+import { useTranslation } from "../hooks/useTranslation";
 
 // Expanded, specific job categories
 // (imported from ../constants/skills)
@@ -40,6 +41,7 @@ const EditJob = () => {
   const [location, setLocation] = useState("");
   const [skills, setSkills] = useState("");
   const [visibility, setVisibility] = useState("public");
+  const t = useTranslation();
 
   // New fields
   const [vacancies, setVacancies] = useState("");
@@ -284,11 +286,11 @@ const EditJob = () => {
             <option value="" disabled>
               Select Duration
             </option>
-            <option value="Less than 1 month">Less than 1 month</option>
+            <option value="Less than 1 month">{t.secondaryPages?.lessThan1Month || "Less than 1 month"}</option>
             <option value="1 month">1 month</option>
             <option value="2 months">2 months</option>
             <option value="3 months">3 months</option>
-            <option value="More than 3 months">More than 3 months</option>
+            <option value="More than 3 months">{t.secondaryPages?.moreThan3Months || "More than 3 months"}</option>
           </select>
 
           <input
@@ -299,14 +301,14 @@ const EditJob = () => {
           />
 
           <div className="flex items-center space-x-4">
-            <label className="text-white/80 font-medium">Visibility:</label>
+            <label className="text-white/80 font-medium">{t.secondaryPages?.visibilityLabel || "Visibility:"}</label>
             <select
               value={visibility}
               onChange={(e) => setVisibility(e.target.value)}
               className="bg-white/10 text-white p-2 rounded-xl border border-white/20 focus:outline-none focus:ring-2 focus:ring-accent"
             >
-              <option value="public">Public</option>
-              <option value="private">Private</option>
+              <option value="public">{t.secondaryPages?.publicLabel || "Public"}</option>
+              <option value="private">{t.secondaryPages?.privateLabel || "Private"}</option>
             </select>
           </div>
 

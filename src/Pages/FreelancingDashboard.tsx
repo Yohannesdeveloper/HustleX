@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import FreelancerApplicationsManagement from "./FreelancerApplicationsManagement";
 import FloatingDarkModeToggle from "../components/FloatingDarkModeToggle";
+import { useTranslation } from "../hooks/useTranslation";
 
 // Animation for individual letters in headings
 const letterVariants = {
@@ -56,6 +57,7 @@ const headingVariants = {
 const FreelancingDashboard: React.FC = () => {
   const navigate = useNavigate();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const location = useLocation();
   const { user } = useAuth();
 
@@ -129,11 +131,11 @@ const FreelancingDashboard: React.FC = () => {
   const [freelancerAvatar, setFreelancerAvatar] = useState<string | null>(null);
 
   const tabs = [
-    { id: "overview" as const, label: "Overview", icon: BarChart3, path: "overview" },
-    { id: "browseJobs" as const, label: "Browse Jobs", icon: Briefcase, navigate: "/job-listings" },
-    { id: "myApplications" as const, label: "My Applications", icon: FileText, navigate: "/my-applications" },
-    { id: "messages" as const, label: "Messages", icon: MessageSquare, navigate: "/chat" },
-    { id: "profile" as const, label: "Profile", icon: User, navigate: "/freelancer-profile-setup" },
+    { id: "overview" as const, label: t.dashboards?.overview || "Overview", icon: BarChart3, path: "overview" },
+    { id: "browseJobs" as const, label: t.dashboards?.browseJobs || "Browse Jobs", icon: Briefcase, navigate: "/job-listings" },
+    { id: "myApplications" as const, label: t.dashboards?.myApplications || "My Applications", icon: FileText, navigate: "/my-applications" },
+    { id: "messages" as const, label: t.dashboards?.messages || "Messages", icon: MessageSquare, navigate: "/chat" },
+    { id: "profile" as const, label: t.dashboards?.profile || "Profile", icon: User, navigate: "/freelancer-profile-setup" },
   ];
 
   // Fetch analytics and profile data once when the user is available
@@ -636,21 +638,21 @@ const FreelancingDashboard: React.FC = () => {
                 initial="hidden"
                 animate="visible"
               >
-                <span className="cyan-gradient-text animate-shimmer">Freelancer's Dashboard</span>
+                <span className="cyan-gradient-text animate-shimmer">{t.dashboards?.freelancerTitle || "Freelancer's Dashboard"}</span>
               </motion.h1>
               <p className={`text-base sm:text-lg font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-                Track your applications, discover opportunities, and grow your freelance career
+                {t.dashboards?.freelancerSubtitle || "Track your applications, discover opportunities, and grow your freelance career"}
               </p>
             </div>
 
             {/* Key Metrics Bars (5 side by side) */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-8">
               {[
-                { label: "Applications", value: analyticsData.totalApplications, icon: Users, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)" },
-                { label: "Jobs Available", value: analyticsData.totalJobs, icon: Briefcase, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)" },
-                { label: "Jobs Won", value: analyticsData.hiredCount, icon: CheckCircle, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)" },
-                { label: "Rating", value: analyticsData.averageRating, icon: Star, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)" },
-                { label: "Availability", value: profile?.availability || 'Not Set', icon: User, color: profile?.availability === 'Available' ? "from-green-400 to-emerald-600" : profile?.availability === 'Busy' ? "from-yellow-500 to-orange-600" : "from-gray-400 to-gray-600", glow: "rgba(74,222,128,0.3)" },
+                { label: t.dashboards?.applications || "Applications", value: analyticsData.totalApplications, icon: Users, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)" },
+                { label: t.dashboards?.jobsAvailable || "Jobs Available", value: analyticsData.totalJobs, icon: Briefcase, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)" },
+                { label: t.dashboards?.jobsWon || "Jobs Won", value: analyticsData.hiredCount, icon: CheckCircle, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)" },
+                { label: t.dashboards?.rating || "Rating", value: analyticsData.averageRating, icon: Star, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)" },
+                { label: t.dashboards?.availability || "Availability", value: profile?.availability || (t.dashboards?.notSet || 'Not Set'), icon: User, color: profile?.availability === 'Available' ? "from-green-400 to-emerald-600" : profile?.availability === 'Busy' ? "from-yellow-500 to-orange-600" : "from-gray-400 to-gray-600", glow: "rgba(74,222,128,0.3)" },
               ].map((card, i) => (
                 <motion.div
                   key={card.label}
@@ -685,7 +687,7 @@ const FreelancingDashboard: React.FC = () => {
               transition={{ duration: 0.6, delay: 0.2 }}
             >
               <h3 className={`text-lg font-semibold font-display mb-4 ${darkMode ? "text-white" : "text-gray-900"}`}>
-                Recent Activity
+                {t.dashboards?.recentActivity || "Recent Activity"}
               </h3>
               <div className="space-y-3 custom-scrollbar max-h-80 overflow-y-auto">
                 {applications.slice(0, 5).map((app, index) => (
@@ -722,7 +724,7 @@ const FreelancingDashboard: React.FC = () => {
                 ))}
                 {applications.length === 0 && (
                   <div className={`text-center py-8 font-body ${darkMode ? "text-gray-500" : "text-gray-400"}`}>
-                    No recent activity. Start applying to jobs!
+                    {t.dashboards?.noRecentActivity || "No recent activity. Start applying to jobs!"}
                   </div>
                 )}
               </div>
@@ -739,14 +741,14 @@ const FreelancingDashboard: React.FC = () => {
               >
                 <h3 className={`text-lg font-semibold font-display mb-4 ${darkMode ? "text-white" : "text-gray-900"}`}>
                   <TrendingUp className="inline w-5 h-5 mr-2 text-cyan-400" />
-                  Skill Demand
+                  {t.dashboards?.skillDemand || "Skill Demand"}
                 </h3>
                 <div className="space-y-3">
                   {analyticsData.skillDemand.map((skill, i) => (
                     <div key={skill.skill}>
                       <div className="flex justify-between text-sm font-body mb-1">
                         <span className={darkMode ? "text-gray-300" : "text-gray-700"}>{skill.skill}</span>
-                        <span className="text-cyan-400 font-semibold">{skill.demand} openings</span>
+                        <span className="text-cyan-400 font-semibold">{skill.demand} {t.dashboards?.openings || "openings"}</span>
                       </div>
                       <div className={`h-2 rounded-full ${darkMode ? "bg-white/5" : "bg-gray-100"}`}>
                         <motion.div
@@ -770,14 +772,14 @@ const FreelancingDashboard: React.FC = () => {
               >
                 <h3 className={`text-lg font-semibold font-display mb-4 ${darkMode ? "text-white" : "text-gray-900"}`}>
                   <MapPin className="inline w-5 h-5 mr-2 text-cyan-400" />
-                  Top Locations
+                  {t.dashboards?.topLocations || "Top Locations"}
                 </h3>
                 <div className="space-y-3">
                   {analyticsData.locationStats.map((loc, i) => (
                     <div key={loc.location} className="flex items-center justify-between p-3 rounded-xl glass-card">
                       <div>
                         <p className={`text-sm font-medium font-body ${darkMode ? "text-white" : "text-gray-900"}`}>{loc.location}</p>
-                        <p className={`text-xs font-body ${darkMode ? "text-gray-500" : "text-gray-400"}`}>{loc.opportunities} opportunities</p>
+                        <p className={`text-xs font-body ${darkMode ? "text-gray-500" : "text-gray-400"}`}>{loc.opportunities} {t.dashboards?.opportunities || "opportunities"}</p>
                       </div>
                       <span className="text-cyan-400 font-semibold text-sm">ETB {loc.avgSalary.toLocaleString()}</span>
                     </div>
@@ -795,14 +797,14 @@ const FreelancingDashboard: React.FC = () => {
             >
               <h3 className={`text-lg font-semibold font-display mb-4 ${darkMode ? "text-white" : "text-gray-900"}`}>
                 <Activity className="inline w-5 h-5 mr-2 text-cyan-400" />
-                Performance Overview
+                {t.dashboards?.performanceOverview || "Performance Overview"}
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {[
-                  { label: "Profile Views", value: analyticsData.profileViews, icon: Eye, color: "from-cyan-400 to-cyan-600" },
-                  { label: "Completed", value: analyticsData.completedProjects, icon: CheckCircle, color: "from-cyan-400 to-cyan-600" },
-                  { label: "Success Rate", value: `${analyticsData.successRate}%`, icon: TrendingUp, color: "from-cyan-400 to-cyan-600" },
-                  { label: "Earnings", value: analyticsData.earnings >= 1000 ? `ETB ${(analyticsData.earnings / 1000).toFixed(1)}k` : `ETB ${analyticsData.earnings.toLocaleString()}`, icon: Award, color: "from-cyan-400 to-cyan-600" },
+                  { label: t.dashboards?.profileViews || "Profile Views", value: analyticsData.profileViews, icon: Eye, color: "from-cyan-400 to-cyan-600" },
+                  { label: t.dashboards?.completed || "Completed", value: analyticsData.completedProjects, icon: CheckCircle, color: "from-cyan-400 to-cyan-600" },
+                  { label: t.dashboards?.successRate || "Success Rate", value: `${analyticsData.successRate}%`, icon: TrendingUp, color: "from-cyan-400 to-cyan-600" },
+                  { label: t.dashboards?.earnings || "Earnings", value: analyticsData.earnings >= 1000 ? `ETB ${(analyticsData.earnings / 1000).toFixed(1)}k` : `ETB ${analyticsData.earnings.toLocaleString()}`, icon: Award, color: "from-cyan-400 to-cyan-600" },
                 ].map((perf, i) => (
                   <div key={perf.label} className={`p-4 rounded-xl glass-card ${darkMode ? "" : "bg-white/50"}`}>
                     <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${perf.color} flex items-center justify-center mb-2`}>
@@ -827,16 +829,16 @@ const FreelancingDashboard: React.FC = () => {
           >
             <h2 className={`text-2xl font-bold font-display mb-4 ${darkMode ? "text-white" : "text-gray-900"}`}>
               <Briefcase className="inline w-6 h-6 mr-2 text-cyan-400" />
-              Browse Jobs
+              {t.dashboards?.browseJobs || "Browse Jobs"}
             </h2>
             {jobsLoading ? (
               <div className="flex items-center justify-center py-12">
                 <div className="w-8 h-8 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-                <span className={`ml-3 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>Loading jobs...</span>
+                <span className={`ml-3 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>{t.dashboards?.loadingJobs || "Loading jobs..."}</span>
               </div>
             ) : jobs.length === 0 ? (
               <div className={`text-center py-8 ${darkMode ? "text-gray-500" : "text-gray-400"}`}>
-                No jobs found. Check back later for new opportunities!
+                {t.dashboards?.noJobsFound || "No jobs found. Check back later for new opportunities!"}
               </div>
             ) : (
               <div className="space-y-4">

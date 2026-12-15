@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FileText, KeyRound, ArrowRight } from "lucide-react";
 import { useAppSelector } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import apiService from "../services/api";
 import AdminLayout from "../components/AdminLayout";
 
@@ -10,6 +11,7 @@ const SECRET_ID = (import.meta as any).env?.VITE_BLOG_ADMIN_CODE || "BlogPost123
 const BlogAdmin: React.FC = () => {
   const navigate = useNavigate();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const [idInput, setIdInput] = useState("");
   const [hasAccess, setHasAccess] = useState(
     localStorage.getItem("blogAdminAccess") === "true"
@@ -153,7 +155,7 @@ const BlogAdmin: React.FC = () => {
                 type="submit"
                 className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-black font-bold text-sm transition-all shadow-lg shadow-cyan-500/20"
               >
-                <span>Enter Admin Blog</span>
+                <span>{t.secondaryPages?.enterAdminBlog || "Enter Admin Blog"}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
@@ -204,7 +206,7 @@ const BlogAdmin: React.FC = () => {
 
         <form onSubmit={submit} className="space-y-6">
           <div>
-            <label className={`block text-xs font-bold uppercase tracking-wider mb-2 ${darkMode ? "text-cyan-300" : "text-slate-700"}`}>Title</label>
+            <label className={`block text-xs font-bold uppercase tracking-wider mb-2 ${darkMode ? "text-cyan-300" : "text-slate-700"}`}>{t.secondaryPages?.title || "Title"}</label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -219,7 +221,7 @@ const BlogAdmin: React.FC = () => {
           </div>
 
           <div>
-            <label className={`block text-xs font-bold uppercase tracking-wider mb-2 ${darkMode ? "text-cyan-300" : "text-slate-700"}`}>Category</label>
+            <label className={`block text-xs font-bold uppercase tracking-wider mb-2 ${darkMode ? "text-cyan-300" : "text-slate-700"}`}>{t.secondaryPages?.category || "Category"}</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}

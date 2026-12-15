@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
 import { useWebSocket } from "../context/WebSocketContext";
+import { useTranslation } from "../hooks/useTranslation";
 // import Messaging from "../components/Messaging";
 import {
   Users,
@@ -784,6 +785,7 @@ const ApplicationsManagementMongo: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const { onNewApplication, offNewApplication } = useWebSocket();
   const [applications, setApplications] = useState<Application[]>(
     () => (apiService.peekMyJobsApplications() as Application[] | null) || []
@@ -1343,7 +1345,7 @@ const ApplicationsManagementMongo: React.FC = () => {
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
               <div className="min-w-0">
                 <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-display cyan-gradient-text mb-2">
-                  <span className="animate-shimmer">Applications Management</span>
+                  <span className="animate-shimmer">{t.profilesAndApps?.applicationsManagement || "Applications Management"}</span>
                   <Users className="inline-block w-6 h-6 sm:w-7 sm:h-7 ml-2 md:ml-3 text-cyan-400 animate-float" />
                 </h1>
                 <p className={`font-body ${darkMode ? "text-gray-400" : "text-gray-600"
@@ -1425,7 +1427,7 @@ const ApplicationsManagementMongo: React.FC = () => {
                         : "bg-white/80 border-cyan-200 text-black focus:border-cyan-400 focus:bg-white"
                         } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
                     >
-                      <option value="all">All Jobs</option>
+                      <option value="all">{t.profilesAndApps?.allJobs || "All Jobs"}</option>
                       {uniqueJobTitles.map((jobTitle) => (
                         <option key={jobTitle} value={jobTitle}>
                           {jobTitle}

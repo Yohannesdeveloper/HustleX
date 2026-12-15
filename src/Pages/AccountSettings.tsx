@@ -7,9 +7,11 @@ import { RootState } from '../store';
 import apiService from '../services/api';
 import { useAuth } from '../store/hooks';
 import PhoneInput from '../components/PhoneInput';
+import { useTranslation } from '../hooks/useTranslation';
 
 const AccountSettings: React.FC = () => {
   const darkMode = useSelector((state: RootState) => state.theme.darkMode);
+  const t = useTranslation();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cvInputRef = useRef<HTMLInputElement>(null);
@@ -68,20 +70,20 @@ const AccountSettings: React.FC = () => {
     const requiredFields = ['firstName', 'lastName', 'email', 'phone', 'location'];
     for (const field of requiredFields) {
       if (!settings[field as keyof typeof settings]?.trim()) {
-        setError(`${field.charAt(0).toUpperCase() + field.slice(1)} is required`);
+        setError(`${field.charAt(0).toUpperCase() + field.slice(1)} ${t.accountSettings?.isRequired || 'is required'}`);
         return false;
       }
     }
     if (!profilePictureFile) {
-      setError('Profile picture is required');
+      setError(t.accountSettings?.profilePictureRequired || 'Profile picture is required');
       return false;
     }
     if (!cvFile) {
-      setError('CV is required');
+      setError(t.accountSettings?.cvRequired || 'CV is required');
       return false;
     }
     if (!portfolioUrl.trim()) {
-      setError('Portfolio URL is required');
+      setError(t.accountSettings?.portfolioUrlRequired || 'Portfolio URL is required');
       return false;
     }
     return true;
@@ -128,21 +130,21 @@ const AccountSettings: React.FC = () => {
         avatar: avatarUrl,
       });
 
-      setSuccess('Settings saved successfully! You are now registered as a freelancer.');
+      setSuccess(t.accountSettings?.savedSuccess || 'Settings saved successfully! You are now registered as a freelancer.');
       // Navigate to job listings after successful registration
       setTimeout(() => {
         navigate('/job-listings');
       }, 2000);
     } catch (e: any) {
-      setError(e?.message || 'Failed to save settings');
+      setError(e?.message || t.accountSettings?.saveFailed || 'Failed to save settings');
     } finally {
       setSaving(false);
     }
   };
 
   const statusOptions = [
-    { value: 'freelancer', label: 'Freelancer', icon: <FaBriefcase className="w-4 h-4" />, description: 'Offer your skills and services' },
-    { value: 'client', label: 'Client', icon: <FaUserTie className="w-4 h-4" />, description: 'Hire talented freelancers' },
+    { value: 'freelancer', label: t.accountSettings?.freelancerLabel || 'Freelancer', icon: <FaBriefcase className="w-4 h-4" />, description: t.accountSettings?.freelancerDesc || 'Offer your skills and services' },
+    { value: 'client', label: t.accountSettings?.clientLabel || 'Client', icon: <FaUserTie className="w-4 h-4" />, description: t.accountSettings?.clientDesc || 'Hire talented freelancers' },
   ];
 
   return (
@@ -159,7 +161,7 @@ const AccountSettings: React.FC = () => {
             >
               <FaArrowLeft className="w-5 h-5" />
             </motion.button>
-            <h1 className="text-2xl font-bold">Account Settings</h1>
+            <h1 className="text-2xl font-bold">{t.accountSettings?.title || 'Account Settings'}</h1>
           </div>
         </div>
       </div>
@@ -171,7 +173,7 @@ const AccountSettings: React.FC = () => {
           <div className={`rounded-lg border p-6 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
             <div className="flex items-center space-x-3 mb-6">
               <FaCamera className={`w-5 h-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-              <h2 className="text-xl font-semibold">Profile Picture *</h2>
+              <h2 className="text-xl font-semibold">{t.accountSettings?.profilePicture || 'Profile Picture *'}</h2>
             </div>
 
             <div className="flex items-center space-x-6">
@@ -208,10 +210,10 @@ const AccountSettings: React.FC = () => {
 
               <div className="flex-1">
                 <h3 className={`font-medium mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                  Upload Profile Picture
+                  {t.accountSettings?.uploadProfilePicture || 'Upload Profile Picture'}
                 </h3>
                 <p className={`text-sm mb-4 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                  Choose a photo that represents you. Recommended size: 400x400px
+                  {t.accountSettings?.recommendedSize || 'Choose a photo that represents you. Recommended size: 400x400px'}
                 </p>
                 <input
                   ref={fileInputRef}
@@ -231,12 +233,12 @@ const AccountSettings: React.FC = () => {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                 >
-                  Choose Image
+                  {t.accountSettings?.chooseImage || 'Choose Image'}
                 </motion.button>
                 <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className={`block text-sm font-medium mb-2 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                      Upload CV (PDF/DOC) *
+                      {t.accountSettings?.uploadCv || 'Upload CV (PDF/DOC) *'}
                     </label>
                     <input
                       ref={cvInputRef}
@@ -248,7 +250,7 @@ const AccountSettings: React.FC = () => {
                   </div>
                   <div>
                     <label className={`block text-sm font-medium mb-2 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                      Portfolio URL *
+                      {t.accountSettings?.portfolioUrl || 'Portfolio URL *'}
                     </label>
                     <input
                       type="url"
@@ -272,13 +274,13 @@ const AccountSettings: React.FC = () => {
           <div className={`rounded-lg border p-6 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
             <div className="flex items-center space-x-3 mb-6">
               <FaUser className={`w-5 h-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-              <h2 className="text-xl font-semibold">Profile Information</h2>
+              <h2 className="text-xl font-semibold">{t.accountSettings?.profileInformation || 'Profile Information'}</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className={`block text-sm font-medium mb-2 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                  First Name *
+                  {t.accountSettings?.firstName || 'First Name *'}
                 </label>
                 <input
                   type="text"
@@ -295,7 +297,7 @@ const AccountSettings: React.FC = () => {
 
               <div>
                 <label className={`block text-sm font-medium mb-2 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                  Last Name *
+                  {t.accountSettings?.lastName || 'Last Name *'}
                 </label>
                 <input
                   type="text"
@@ -312,7 +314,7 @@ const AccountSettings: React.FC = () => {
 
               <div>
                 <label className={`block text-sm font-medium mb-2 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                  Email *
+                  {t.accountSettings?.email || 'Email *'}
                 </label>
                 <input
                   type="email"
@@ -329,12 +331,12 @@ const AccountSettings: React.FC = () => {
 
               <div>
                 <label className={`block text-sm font-medium mb-2 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                  Phone *
+                  {t.accountSettings?.phone || 'Phone *'}
                 </label>
                 <PhoneInput
                   value={settings.phone}
                   onChange={(value) => handleInputChange('phone', value)}
-                  placeholder="Enter phone number"
+                  placeholder={t.accountSettings?.enterPhone || 'Enter phone number'}
                   required
                   darkMode={darkMode}
                 />
@@ -342,7 +344,7 @@ const AccountSettings: React.FC = () => {
 
               <div>
                 <label className={`block text-sm font-medium mb-2 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                  Location *
+                  {t.accountSettings?.location || 'Location *'}
                 </label>
                 <input
                   type="text"
@@ -353,7 +355,7 @@ const AccountSettings: React.FC = () => {
                       ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400'
                       : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500'
                   } focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors`}
-                  placeholder="City, Country"
+                  placeholder={t.accountSettings?.locationPlaceholder || 'City, Country'}
                   required
                 />
               </div>
@@ -398,13 +400,13 @@ const AccountSettings: React.FC = () => {
           <div className={`rounded-lg border p-6 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
             <div className="flex items-center space-x-3 mb-6">
               <FaCrown className={`w-5 h-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-              <h2 className="text-xl font-semibold">Account Status</h2>
+              <h2 className="text-xl font-semibold">{t.accountSettings?.accountStatus || 'Account Status'}</h2>
             </div>
 
             <div className="space-y-4">
               <div>
                 <label className={`block text-sm font-medium mb-3 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                  Select Your Status *
+                  {t.accountSettings?.selectYourStatus || 'Select Your Status *'}
                 </label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {statusOptions.map((status) => (
@@ -464,7 +466,7 @@ const AccountSettings: React.FC = () => {
               disabled={saving}
             >
               <FaSave className="w-4 h-4" />
-              <span>{saving ? 'Saving...' : 'Complete Registration'}</span>
+              <span>{saving ? (t.accountSettings?.saving || 'Saving...') : (t.accountSettings?.completeRegistration || 'Complete Registration')}</span>
             </motion.button>
           </div>
           {error && <div className="text-red-500 text-sm mt-2">{error}</div>}

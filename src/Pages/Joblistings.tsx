@@ -10,6 +10,7 @@ import Pagination from "../components/Pagination";
 import { JobListingsSEO } from "../components/SEO";
 import { categories } from "../constants/skills";
 import { isAdminAccount } from "../utils/admin";
+import { useTranslation } from "../hooks/useTranslation";
 import {
   Share2,
   Copy,
@@ -175,6 +176,7 @@ const filterPresets = [
 const JobListings: React.FC = () => {
   const location = useLocation();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const navigate = useNavigate();
   const redirectFromLogin = new URLSearchParams(location.search).get(
     "redirect"
@@ -805,13 +807,13 @@ const JobListings: React.FC = () => {
           </div>
           <div className="text-center mb-3">
             <h2 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-cyan-500 to-blue-500 bg-clip-text text-transparent mb-1 font-inter">
-              Smart Filters
+              {t.jobListings?.smartFilters || "Smart Filters"}
             </h2>
             <p
               className={`text-xs font-inter ${darkMode ? "text-white/80" : "text-black/70"
                 }`}
             >
-              Find your perfect job match
+              {t.jobListings?.findPerfectMatch || "Find your perfect job match"}
             </p>
           </div>
 
@@ -819,7 +821,7 @@ const JobListings: React.FC = () => {
           <div className="relative">
             <input
               type="text"
-              placeholder="Search jobs or categories..."
+              placeholder={t.jobListings?.searchPlaceholder || "Search jobs or categories..."}
               value={searchTitle}
               onChange={(e) => setSearchTitle(e.target.value)}
               className={`w-full p-2 sm:p-2.5 rounded-xl transition-all shadow-lg focus:outline-none focus:ring-2 font-inter text-sm ${darkMode
@@ -869,69 +871,69 @@ const JobListings: React.FC = () => {
             onClick={clearAllFilters}
             className="w-full bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white py-1.5 sm:py-2 px-3 rounded-lg transition-all transform hover:scale-105 shadow-lg font-semibold text-xs sm:text-sm font-inter"
           >
-            Clear All Filters
+            {t.jobListings?.clearAllFilters || "Clear All Filters"}
           </button>
 
           {/* Filters */}
           <div className="space-y-3">
             <FilterSection
-              title="Categories"
+              title={t.jobListings?.categories || "Categories"}
               options={categories}
               selected={selectedCategories}
               setSelected={setSelectedCategories}
               filterKey="categories"
             />
             <FilterSection
-              title="Job Types"
+              title={t.jobListings?.jobTypes || "Job Types"}
               options={jobTypes}
               selected={selectedJobTypes}
               setSelected={setSelectedJobTypes}
               filterKey="jobTypes"
             />
             <FilterSection
-              title="Work Location"
+              title={t.jobListings?.workLocation || "Work Location"}
               options={jobSites}
               selected={selectedJobSites}
               setSelected={setSelectedJobSites}
               filterKey="workLocation"
             />
             <FilterSection
-              title="Experience Level"
+              title={t.jobListings?.experienceLevel || "Experience Level"}
               options={experienceLevels}
               selected={selectedExperienceLevels}
               setSelected={setSelectedExperienceLevels}
               filterKey="experienceLevel"
             />
             <FilterSection
-              title="Education Level"
+              title={t.jobListings?.educationLevel || "Education Level"}
               options={educationLevels}
               selected={selectedEducationLevels}
               setSelected={setSelectedEducationLevels}
               filterKey="educationLevel"
             />
             <FilterSection
-              title="Gender Preference"
+              title={t.jobListings?.genderPreference || "Gender Preference"}
               options={genderOptions}
               selected={selectedGenders}
               setSelected={setSelectedGenders}
               filterKey="genderPreference"
             />
             <FilterSection
-              title="Budget Range"
+              title={t.jobListings?.budgetRange || "Budget Range"}
               options={budgetRanges.map((r) => r.label)}
               selected={selectedBudgetRanges}
               setSelected={setSelectedBudgetRanges}
               filterKey="budgetRange"
             />
             <FilterSection
-              title="Duration"
+              title={t.jobListings?.duration || "Duration"}
               options={durations}
               selected={selectedDurations}
               setSelected={setSelectedDurations}
               filterKey="duration"
             />
             <FilterSection
-              title="Visibility"
+              title={t.jobListings?.visibility || "Visibility"}
               options={["Public", "Private"]}
               selected={selectedVisibility}
               setSelected={setSelectedVisibility}
@@ -952,21 +954,20 @@ const JobListings: React.FC = () => {
               className={`w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-cyan-500 to-blue-500 font-bold rounded-xl hover:from-cyan-400 hover:to-blue-400 text-sm sm:text-base transition-all font-inter ${darkMode ? "text-white" : "text-black"
                 }`}
             >
-              Open Filters
+              {t.jobListings?.openFilters || "Open Filters"}
             </button>
           </div>
           <div className="text-center mb-6 sm:mb-8">
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold bg-gradient-to-r from-cyan-500 to-blue-500 bg-clip-text text-transparent mb-4 font-inter">
-              Premium Job Listings
+              {t.jobListings?.premiumJobListings || "Premium Job Listings"}
             </h1>
             <p
               className={`text-sm sm:text-lg font-inter ${darkMode ? "text-white" : "text-black"
                 }`}
             >
-              Discover{" "}
               {userRole === "freelancer"
-                ? "opportunities tailored for you"
-                : "top talent for your projects"}
+                ? (t.jobListings?.discoverFreelancer || "Discover opportunities tailored for you")
+                : (t.jobListings?.discoverClient || "Discover top talent for your projects")}
             </p>
             <div
               className={`mt-4 rounded-2xl p-3 sm:p-4 inline-block transition-colors ${darkMode ? "bg-black/60" : "bg-black/5"
@@ -982,7 +983,7 @@ const JobListings: React.FC = () => {
                 className={`ml-2 text-sm sm:text-base font-inter ${darkMode ? "text-white" : "text-black"
                   }`}
               >
-                Jobs Found
+                {t.jobListings?.jobsFound || "Jobs Found"}
               </span>
             </div>
           </div>
@@ -1000,7 +1001,7 @@ const JobListings: React.FC = () => {
                       : "text-gray-600 hover:text-black hover:bg-black/5"
                 }`}
               >
-                All Jobs ({jobs.length})
+                {t.jobListings?.allJobs || "All Jobs"} ({jobs.length})
               </button>
               <button
                 onClick={() => {

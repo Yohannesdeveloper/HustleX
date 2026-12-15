@@ -29,6 +29,7 @@ import {
 import ApplicationsManagementMongo from "./ApplicationsManagementMongo";
 import FloatingDarkModeToggle from "../components/FloatingDarkModeToggle";
 import FindFreelancersTab from "../components/FindFreelancersTab";
+import { useTranslation } from "../hooks/useTranslation";
 
 
 const containerVariants = {
@@ -52,6 +53,7 @@ const statCardVariants = {
 const HiringDashboard: React.FC = () => {
   const navigate = useNavigate();
   const darkMode = useAppSelector((s) => s.theme.darkMode); // Access dark mode state
+  const t = useTranslation();
   const location = useLocation();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<
@@ -112,12 +114,12 @@ const HiringDashboard: React.FC = () => {
 
 
   const tabs = [
-    { id: "overview" as const, label: "Overview", icon: BarChart3 },
-    { id: "applications" as const, label: "Applications", icon: Users },
-    { id: "jobs" as const, label: "My Jobs", icon: Briefcase },
-    { id: "freelancers" as const, label: "Find Freelancers", icon: Search },
-    { id: "messages" as const, label: "Messages", icon: MessageSquare, navigate: "/chat" },
-    { id: "profile" as const, label: "Profile", icon: User },
+    { id: "overview" as const, label: t.dashboards?.overview || "Overview", icon: BarChart3 },
+    { id: "applications" as const, label: t.dashboards?.applications || "Applications", icon: Users },
+    { id: "jobs" as const, label: t.dashboards?.myJobs || "My Jobs", icon: Briefcase },
+    { id: "freelancers" as const, label: t.dashboards?.findFreelancers || "Find Freelancers", icon: Search },
+    { id: "messages" as const, label: t.dashboards?.messages || "Messages", icon: MessageSquare, navigate: "/chat" },
+    { id: "profile" as const, label: t.dashboards?.profile || "Profile", icon: User },
   ];
 
   // If redirected with tab state, default to that tab
@@ -752,20 +754,20 @@ const HiringDashboard: React.FC = () => {
               <div>
                 <div className="mb-6 sm:mb-8">
                   <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold font-display tracking-tight mb-2">
-                    <span className="cyan-gradient-text animate-shimmer">Hiring Dashboard</span>
+                    <span className="cyan-gradient-text animate-shimmer">{t.dashboards?.hiringTitle || "Hiring Dashboard"}</span>
                   </h1>
                   <p className={`text-base sm:text-lg font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-                    Manage your hiring process and find the best talent
+                    {t.dashboards?.hiringSubtitle || "Manage your hiring process and find the best talent"}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-8">
                   {[
-                    { label: "Applications", value: analyticsData.totalApplications, icon: Users, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: () => setActiveTab("applications") },
-                    { label: "Active Jobs", value: analyticsData.totalJobs, icon: Briefcase, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: () => setActiveTab("jobs") },
-                    { label: "Hired", value: analyticsData.hiredCount, icon: CheckCircle, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: () => setActiveTab("applications") },
-                    { label: "Success Rate", value: `${analyticsData.successRate}%`, icon: TrendingUp, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: undefined },
-                    { label: "Response Time", value: `${analyticsData.responseTime}h`, icon: Clock, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: undefined },
+                    { label: t.dashboards?.applications || "Applications", value: analyticsData.totalApplications, icon: Users, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: () => setActiveTab("applications") },
+                    { label: t.dashboards?.activeJobs || "Active Jobs", value: analyticsData.totalJobs, icon: Briefcase, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: () => setActiveTab("jobs") },
+                    { label: t.dashboards?.hired || "Hired", value: analyticsData.hiredCount, icon: CheckCircle, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: () => setActiveTab("applications") },
+                    { label: t.dashboards?.successRate || "Success Rate", value: `${analyticsData.successRate}%`, icon: TrendingUp, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: undefined },
+                    { label: t.dashboards?.responseTime || "Response Time", value: `${analyticsData.responseTime}h`, icon: Clock, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: undefined },
                   ].map((card, i) => (
                     <motion.div
                       key={card.label}
@@ -808,7 +810,7 @@ const HiringDashboard: React.FC = () => {
                 <div className={`rounded-2xl p-5 glass-card mb-5 ${darkMode ? "" : "bg-white/70 border-black/10 shadow-sm shadow-black/5"}`}>
                   <h3 className={`text-lg font-semibold font-display mb-4 ${darkMode ? "text-white" : "text-gray-900"}`}>
                     <BarChart3 className="inline w-5 h-5 mr-2 text-cyan-400" />
-                    Monthly Trends
+                    {t.dashboards?.monthlyTrends || "Monthly Trends"}
                   </h3>
                   {analyticsLoading ? (
                     <div className="flex items-center justify-center py-8">
@@ -850,7 +852,7 @@ const HiringDashboard: React.FC = () => {
                   <div className={`rounded-2xl p-5 glass-card ${darkMode ? "" : "bg-white/70 border-black/10 shadow-sm shadow-black/5"}`}>
                     <h3 className={`text-lg font-semibold font-display mb-4 ${darkMode ? "text-white" : "text-gray-900"}`}>
                       <Award className="inline w-5 h-5 mr-2 text-cyan-400" />
-                      Category Performance
+                      {t.dashboards?.categoryPerformance || "Category Performance"}
                     </h3>
                     {analyticsLoading ? (
                       <div className="flex items-center justify-center py-8">
@@ -884,12 +886,12 @@ const HiringDashboard: React.FC = () => {
                   <div className={`rounded-2xl p-5 glass-card ${darkMode ? "" : "bg-white/70 border-black/10 shadow-sm shadow-black/5"}`}>
                     <h3 className={`text-lg font-semibold font-display mb-4 ${darkMode ? "text-white" : "text-gray-900"}`}>
                       <Zap className="inline w-5 h-5 mr-2 text-cyan-400" />
-                      Quick Actions
+                      {t.dashboards?.quickActions || "Quick Actions"}
                     </h3>
                     <div className="space-y-3">
                       {[
-                        { icon: Users, label: "View Applications", desc: "Review pending applications", action: () => setActiveTab("applications"), color: "from-cyan-400 to-cyan-600" },
-                        { icon: Plus, label: "Post New Job", desc: "Create a job posting", action: () => navigate("/post-job"), color: "from-cyan-400 to-cyan-600" },
+                        { icon: Users, label: t.dashboards?.viewApplications || "View Applications", desc: t.dashboards?.reviewPendingApps || "Review pending applications", action: () => setActiveTab("applications"), color: "from-cyan-400 to-cyan-600" },
+                        { icon: Plus, label: t.dashboards?.postNewJob || "Post New Job", desc: t.dashboards?.createJobPosting || "Create a job posting", action: () => navigate("/post-job"), color: "from-cyan-400 to-cyan-600" },
                       ].map((item) => (
                         <motion.button
                           key={item.label}
@@ -915,18 +917,18 @@ const HiringDashboard: React.FC = () => {
             <div className={`rounded-2xl p-5 glass-card mb-5 ${darkMode ? "" : "bg-white/70 border-black/10 shadow-sm shadow-black/5"}`}>
               <h3 className={`text-lg font-semibold font-display mb-4 ${darkMode ? "text-white" : "text-gray-900"}`}>
                 <MapPin className="inline w-5 h-5 mr-2 text-cyan-400" />
-                Top Locations
+                {t.dashboards?.topLocations || "Top Locations"}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {analyticsData.locationStats.map((loc) => (
                   <div key={loc.location} className="flex items-center justify-between p-3.5 rounded-xl glass-card">
                     <div>
                       <p className={`text-sm font-semibold font-body ${darkMode ? "text-white" : "text-gray-900"}`}>{loc.location}</p>
-                      <p className={`text-xs font-body ${darkMode ? "text-gray-500" : "text-gray-400"}`}>{loc.opportunities} active opportunities</p>
+                      <p className={`text-xs font-body ${darkMode ? "text-gray-500" : "text-gray-400"}`}>{loc.opportunities} {t.dashboards?.activeOpportunities || "active opportunities"}</p>
                     </div>
                     <div className="text-right">
                       <span className="text-cyan-400 font-semibold text-sm">ETB {loc.avgSalary.toLocaleString()}</span>
-                      <p className={`text-[10px] font-body ${darkMode ? "text-gray-500" : "text-gray-400"}`}>avg. market rate</p>
+                      <p className={`text-[10px] font-body ${darkMode ? "text-gray-500" : "text-gray-400"}`}>{t.dashboards?.avgMarketRate || "avg. market rate"}</p>
                     </div>
                   </div>
                 ))}

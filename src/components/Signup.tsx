@@ -660,11 +660,11 @@ const Signup: React.FC = () => {
                       <div className="flex items-center gap-3">
                         <span className="text-2xl">🔐</span>
                         <div>
-                          <span className="font-semibold block">Administrator Account</span>
-                          <span className={`text-xs ${darkMode ? 'text-purple-400' : 'text-purple-500'}`}>HustleX Admin Panel</span>
+                          <span className="font-semibold block">{t.signup.adminAccount || "Administrator Account"}</span>
+                          <span className={`text-xs ${darkMode ? 'text-purple-400' : 'text-purple-500'}`}>{t.signup.adminPanel || "HustleX Admin Panel"}</span>
                         </div>
                       </div>
-                      <span className={`text-sm font-medium ${darkMode ? 'text-purple-300' : 'text-purple-600'}`}>Sign In →</span>
+                      <span className={`text-sm font-medium ${darkMode ? 'text-purple-300' : 'text-purple-600'}`}>{t.signup.signIn} →</span>
                     </div>
                   </button>
                 </>

@@ -2,6 +2,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import {
   Briefcase,
   MapPin,
@@ -66,6 +67,7 @@ const PreviewJob: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
 
   // Get job data from location state
   const jobData = location.state?.jobData as JobData;
@@ -456,7 +458,7 @@ const PreviewJob: React.FC = () => {
                         }`}
                     >
                       <User className="w-4 h-4" />
-                      <span>Experience</span>
+                      <span>{t.secondaryPages?.experience || "Experience"}</span>
                     </div>
                     <span
                       className={`font-medium font-inter ${darkMode ? "text-white" : "text-gray-800"
@@ -471,7 +473,7 @@ const PreviewJob: React.FC = () => {
                         }`}
                     >
                       <GraduationCap className="w-4 h-4" />
-                      <span>Education</span>
+                      <span>{t.secondaryPages?.education || "Education"}</span>
                     </div>
                     <span
                       className={`font-medium font-inter ${darkMode ? "text-white" : "text-gray-800"
@@ -486,7 +488,7 @@ const PreviewJob: React.FC = () => {
                         }`}
                     >
                       <Users className="w-4 h-4" />
-                      <span>Gender</span>
+                      <span>{t.secondaryPages?.gender || "Gender"}</span>
                     </div>
                     <span
                       className={`font-medium font-inter ${darkMode ? "text-white" : "text-gray-800"
@@ -501,7 +503,7 @@ const PreviewJob: React.FC = () => {
                         }`}
                     >
                       <Briefcase className="w-4 h-4" />
-                      <span>Category</span>
+                      <span>{t.secondaryPages?.category || "Category"}</span>
                     </div>
                     <span
                       className={`font-medium font-inter ${darkMode ? "text-white" : "text-gray-800"
@@ -517,7 +519,7 @@ const PreviewJob: React.FC = () => {
                           }`}
                       >
                         <Globe className="w-4 h-4" />
-                        <span>Job Site</span>
+                        <span>{t.secondaryPages?.jobSite || "Job Site"}</span>
                       </div>
                       <span
                         className={`font-medium font-inter ${darkMode ? "text-white" : "text-gray-800"
@@ -534,7 +536,7 @@ const PreviewJob: React.FC = () => {
                           }`}
                       >
                         <Layers className="w-4 h-4" />
-                        <span>Job Sector</span>
+                        <span>{t.secondaryPages?.jobSector || "Job Sector"}</span>
                       </div>
                       <span
                         className={`font-medium font-inter ${darkMode ? "text-white" : "text-gray-800"
@@ -551,7 +553,7 @@ const PreviewJob: React.FC = () => {
                           }`}
                       >
                         <DollarSign className="w-4 h-4" />
-                        <span>Compensation</span>
+                        <span>{t.secondaryPages?.compensation || "Compensation"}</span>
                       </div>
                       <span
                         className={`font-medium font-inter ${darkMode ? "text-white" : "text-gray-800"
@@ -572,7 +574,7 @@ const PreviewJob: React.FC = () => {
                         ) : (
                           <Lock className="w-4 h-4" />
                         )}
-                        <span>Visibility</span>
+                        <span>{t.secondaryPages?.visibility || "Visibility"}</span>
                       </div>
                       <span
                         className={`font-medium font-inter ${darkMode ? "text-white" : "text-gray-800"

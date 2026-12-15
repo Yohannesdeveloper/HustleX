@@ -5,6 +5,7 @@ import { useAppSelector, useAppDispatch } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import { checkAuth } from "../store/authSlice";
 import { setLanguage, Language } from "../store/languageSlice";
+import { useTranslation } from "../hooks/useTranslation";
 import {
   FaCheck,
   FaArrowLeft,
@@ -46,6 +47,7 @@ const PaymentWizard: React.FC = () => {
   const [searchParams] = useSearchParams();
   const { isAuthenticated, user } = useAuth();
   const t = paymentWizardTranslations[language] || paymentWizardTranslations.en;
+  const globalT = useTranslation();
 
   // Wizard state
   const [currentStep, setCurrentStep] = useState<number>(1);
@@ -1629,12 +1631,12 @@ const PaymentWizard: React.FC = () => {
                     {copiedMerchantPhone ? (
                       <>
                         <FaCheck className="text-sm" />
-                        <span>Copied to Clipboard!</span>
+                        <span>{globalT.profilesAndApps?.copiedToClipboard || "Copied to Clipboard!"}</span>
                       </>
                     ) : (
                       <>
                         <FaCopy className="text-sm" />
-                        <span>Copy Phone Number</span>
+                        <span>{globalT.profilesAndApps?.copyPhoneNumber || "Copy Phone Number"}</span>
                       </>
                     )}
                   </button>

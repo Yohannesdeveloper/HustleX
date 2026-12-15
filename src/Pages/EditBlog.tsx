@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import apiService from "../services/api";
 
 const EditBlog: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [category, setCategory] = useState("Technology");
@@ -97,7 +99,7 @@ const EditBlog: React.FC = () => {
     return (
       <div className={darkMode ? "bg-black min-h-screen" : "bg-white min-h-screen"}>
         <div className="max-w-5xl mx-auto pt-24 px-6">
-          <div className={darkMode ? "text-white" : "text-black"}>Loading blog post...</div>
+          <div className={darkMode ? "text-white" : "text-black"}>{t.secondaryPages?.loadingBlogPost || "Loading blog post..."}</div>
         </div>
       </div>
     );
@@ -107,15 +109,15 @@ const EditBlog: React.FC = () => {
     <div className={darkMode ? "bg-black min-h-screen" : "bg-white min-h-screen"}>
       <header className={(darkMode ? "bg-black/60 border-white/10" : "bg-white/60 border-black/10") + " sticky top-0 z-10 backdrop-blur-md border-b"}>
         <div className="max-w-5xl mx-auto px-6 py-5 flex items-center justify-between">
-          <h1 className={darkMode ? "text-white text-2xl font-bold" : "text-black text-2xl font-bold"}>Edit Blog Post</h1>
-          <button onClick={() => navigate("/blog")} className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 text-black font-semibold">Back to Blog</button>
+          <h1 className={darkMode ? "text-white text-2xl font-bold" : "text-black text-2xl font-bold"}>{t.secondaryPages?.editBlogPost || "Edit Blog Post"}</h1>
+          <button onClick={() => navigate("/blog")} className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 text-black font-semibold">{t.secondaryPages?.backToBlog || "Back to Blog"}</button>
         </div>
       </header>
 
       <main className="max-w-5xl mx-auto px-6 py-8">
         <form onSubmit={submit} className="space-y-6">
           <div>
-            <label className={darkMode ? "text-white/80 text-sm" : "text-black/70 text-sm"}>Title</label>
+            <label className={darkMode ? "text-white/80 text-sm" : "text-black/70 text-sm"}>{t.secondaryPages?.title || "Title"}</label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -126,7 +128,7 @@ const EditBlog: React.FC = () => {
           </div>
 
           <div>
-            <label className={darkMode ? "text-white/80 text-sm" : "text-black/70 text-sm"}>Category</label>
+            <label className={darkMode ? "text-white/80 text-sm" : "text-black/70 text-sm"}>{t.secondaryPages?.category || "Category"}</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
@@ -148,7 +150,7 @@ const EditBlog: React.FC = () => {
           </div>
 
           <div>
-            <label className={darkMode ? "text-white/80 text-sm" : "text-black/70 text-sm"}>Featured Image</label>
+            <label className={darkMode ? "text-white/80 text-sm" : "text-black/70 text-sm"}>{t.secondaryPages?.featuredImage || "Featured Image"}</label>
             <input type="file" accept="image/*" onChange={onImageChange} className="block" />
             {imagePreview && (
               <img src={imagePreview} alt="preview" className={`w-full max-h-72 object-contain rounded-xl mt-3 ${darkMode ? "bg-zinc-900" : "bg-gray-100"}`} />
@@ -161,7 +163,7 @@ const EditBlog: React.FC = () => {
           </div>
 
           <div>
-            <label className={darkMode ? "text-white/80 text-sm" : "text-black/70 text-sm"}>Content</label>
+            <label className={darkMode ? "text-white/80 text-sm" : "text-black/70 text-sm"}>{t.secondaryPages?.content || "Content"}</label>
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}

@@ -16,6 +16,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useAppSelector } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import AdminLayout from "../components/AdminLayout";
 import apiService from "../services/api";
 import { getBackendApiUrlSync } from "../utils/portDetector";
@@ -47,6 +48,7 @@ interface PaginationMeta {
 
 const FreelancerAdmin: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const [freelancers, setFreelancers] = useState<FreelancerItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -332,12 +334,12 @@ const FreelancerAdmin: React.FC = () => {
                       : "bg-slate-50 border-slate-200 text-slate-600"
                   }`}
                 >
-                  <th className="py-3.5 px-5">Freelancer</th>
-                  <th className="py-3.5 px-5">Primary Skill</th>
-                  <th className="py-3.5 px-5">Location</th>
-                  <th className="py-3.5 px-5">Completed</th>
-                  <th className="py-3.5 px-5">Joined</th>
-                  <th className="py-3.5 px-5 text-right">Actions</th>
+                  <th className="py-3.5 px-5">{t.adminPages?.freelancer || "Freelancer"}</th>
+                  <th className="py-3.5 px-5">{t.adminPages?.primarySkill || "Primary Skill"}</th>
+                  <th className="py-3.5 px-5">{t.adminPages?.location || "Location"}</th>
+                  <th className="py-3.5 px-5">{t.adminPages?.completed || "Completed"}</th>
+                  <th className="py-3.5 px-5">{t.adminPages?.joined || "Joined"}</th>
+                  <th className="py-3.5 px-5 text-right">{t.adminPages?.actions || "Actions"}</th>
                 </tr>
               </thead>
               <tbody className={`divide-y ${darkMode ? "divide-white/10" : "divide-slate-100"}`}>

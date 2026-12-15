@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useAppSelector } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import { motion, AnimatePresence } from "framer-motion";
 import { SearchCheck, CheckCircle2, XCircle, ChevronDown, ChevronUp } from "lucide-react";
 import api from "../services/api";
@@ -8,6 +9,7 @@ import AdminLayout from "../components/AdminLayout";
 
 const JobModeration: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -152,7 +154,7 @@ const JobModeration: React.FC = () => {
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/90 hover:bg-emerald-500 text-white transition-colors"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Approve</span>
+                    <span>{t.adminPages?.approve || "Approve"}</span>
                   </button>
                   <button
                     type="button"
@@ -160,7 +162,7 @@ const JobModeration: React.FC = () => {
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-500/90 hover:bg-red-500 text-white transition-colors"
                   >
                     <XCircle className="w-3.5 h-3.5" />
-                    <span>Decline</span>
+                    <span>{t.adminPages?.decline || "Decline"}</span>
                   </button>
                 </div>
               </div>
@@ -276,10 +278,10 @@ const JobModeration: React.FC = () => {
                         {label("Posted By")}
                         {typeof job.postedBy === 'object' && job.postedBy ? (
                           <div className="mt-1">
-                            <p><strong>Email:</strong> {(job.postedBy as any).email || "-"}</p>
-                            <p><strong>Name:</strong> {[(job.postedBy as any).profile?.firstName, (job.postedBy as any).profile?.lastName].filter(Boolean).join(" ") || "-"}</p>
-                            <p><strong>Phone:</strong> {(job.postedBy as any).profile?.phone || "-"}</p>
-                            <p><strong>Role:</strong> {(job.postedBy as any).currentRole || (job.postedBy as any).roles?.[0] || "-"}</p>
+                            <p><strong>{t.adminPages?.emailLabel || "Email:"}</strong> {(job.postedBy as any).email || "-"}</p>
+                            <p><strong>{t.adminPages?.nameLabel || "Name:"}</strong> {[(job.postedBy as any).profile?.firstName, (job.postedBy as any).profile?.lastName].filter(Boolean).join(" ") || "-"}</p>
+                            <p><strong>{t.adminPages?.phoneLabel || "Phone:"}</strong> {(job.postedBy as any).profile?.phone || "-"}</p>
+                            <p><strong>{t.adminPages?.roleLabel || "Role:"}</strong> {(job.postedBy as any).currentRole || (job.postedBy as any).roles?.[0] || "-"}</p>
                           </div>
                         ) : (
                           <p>{typeof job.postedBy === 'string' ? job.postedBy : "-"}</p>

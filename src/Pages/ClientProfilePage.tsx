@@ -18,11 +18,13 @@ import {
 import apiService from "../services/api";
 import SEO from "../components/SEO";
 import { renderTextWithPickerEmojis } from "../utils/appleEmoji";
+import { useTranslation } from "../hooks/useTranslation";
 
 const ClientProfilePage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +58,7 @@ const ClientProfilePage: React.FC = () => {
       <div className={`min-h-screen flex items-center justify-center ${darkMode ? "bg-gray-950 text-white" : "bg-gray-50 text-gray-900"}`}>
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-lg font-medium animate-pulse text-cyan-400">Loading company profile...</p>
+          <p className="text-lg font-medium animate-pulse text-cyan-400">{t.profilesAndApps?.loadingCompanyProfile || "Loading company profile..."}</p>
         </div>
       </div>
     );
@@ -67,7 +69,7 @@ const ClientProfilePage: React.FC = () => {
       <div className={`min-h-screen flex flex-col items-center justify-center p-6 ${darkMode ? "bg-gray-950 text-white" : "bg-gray-50 text-gray-900"}`}>
         <div className={`text-center max-w-md p-8 rounded-2xl border ${darkMode ? "bg-gray-900/60 border-white/10" : "bg-white border-gray-200"} shadow-xl`}>
           <div className="text-5xl mb-4">🏢</div>
-          <h1 className="text-2xl font-bold mb-2">Company Not Found</h1>
+          <h1 className="text-2xl font-bold mb-2">{t.profilesAndApps?.companyNotFound || "Company Not Found"}</h1>
           <p className={`text-sm mb-6 ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
             {error || "We couldn't find the company profile you were looking for. It may have been deactivated or removed."}
           </p>
@@ -218,22 +220,22 @@ const ClientProfilePage: React.FC = () => {
               {/* Meta details */}
               <div className={`py-6 space-y-4 text-sm border-b ${darkMode ? "border-gray-800" : "border-gray-200"}`}>
                 <div className="flex justify-between">
-                  <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Industry</span>
+                  <span className={darkMode ? "text-gray-400" : "text-gray-500"}>{t.profilesAndApps?.industry || "Industry"}</span>
                   <span className={`font-semibold ${darkMode ? "text-white" : "text-gray-900"}`}>{industry}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Open Jobs</span>
-                  <span className="font-bold text-indigo-400 text-base">{jobs.length} Gigs</span>
+                  <span className={darkMode ? "text-gray-400" : "text-gray-500"}>{t.profilesAndApps?.openJobs || "Open Jobs"}</span>
+                  <span className="font-bold text-indigo-400 text-base">{jobs.length}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Member Since</span>
+                  <span className={darkMode ? "text-gray-400" : "text-gray-500"}>{t.profilesAndApps?.memberSince || "Member Since"}</span>
                   <span className={`font-semibold ${darkMode ? "text-white" : "text-gray-900"}`}>{new Date(client.createdAt).toLocaleDateString()}</span>
                 </div>
               </div>
 
               {/* Contacts and Links */}
               <div className="pt-6 space-y-3">
-                <h3 className={`font-bold text-sm uppercase tracking-wider mb-2 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>Connect</h3>
+                <h3 className={`font-bold text-sm uppercase tracking-wider mb-2 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>{t.profilesAndApps?.connect || "Connect"}</h3>
                 <div className="flex flex-col gap-2">
                   <div className={`flex items-center gap-2.5 text-sm ${darkMode ? "text-gray-300" : "text-gray-600"}`}>
                     <Mail className="w-4 h-4 text-gray-400" />
@@ -253,7 +255,7 @@ const ClientProfilePage: React.FC = () => {
                       className="flex items-center gap-2.5 text-indigo-500 hover:text-indigo-400 font-medium transition-colors text-sm"
                     >
                       <Globe className="w-4 h-4" />
-                      <span className="truncate">Visit Website</span>
+                      <span className="truncate">{t.profilesAndApps?.visitWebsite || "Visit Website"}</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   )}
@@ -297,7 +299,7 @@ const ClientProfilePage: React.FC = () => {
               {jobs.length === 0 ? (
                 <div className="text-center py-10">
                   <div className="text-4xl mb-2">💼</div>
-                  <p className={darkMode ? "text-gray-400" : "text-gray-500"}>No active job listings posted by this client at the moment.</p>
+                  <p className={darkMode ? "text-gray-400" : "text-gray-500"}>{t.profilesAndApps?.noActiveJobsByClient || "No active job listings posted by this client at the moment."}</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -325,7 +327,7 @@ const ClientProfilePage: React.FC = () => {
 
                       <div className={`flex items-center justify-between w-full md:w-auto md:justify-end gap-4 border-t md:border-t-0 pt-3 md:pt-0 ${darkMode ? "border-gray-800" : "border-gray-200"}`}>
                         <div className="text-left md:text-right">
-                          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Budget / Pay</p>
+                          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">{t.profilesAndApps?.budgetPay || "Budget / Pay"}</p>
                           <p className={`font-bold mt-0.5 ${darkMode ? "text-white" : "text-gray-900"}`}>{job.budget}</p>
                         </div>
                         <Link

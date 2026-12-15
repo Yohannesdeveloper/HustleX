@@ -823,7 +823,7 @@ const Home = () => {
                       className={`text-sm sm:text-base ${darkMode ? "text-slate-400" : "text-slate-600"
                         }`}
                     >
-                      Click any category to explore active opportunities and vetted specialists.
+                      {t.categories.exploreSubtitle}
                     </p>
                   </div>
 
@@ -881,7 +881,7 @@ const Home = () => {
                             : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100 hover:border-slate-400"
                             }`}
                         >
-                          <span>{showAllCategories ? "Show Less" : "View More"}</span>
+                          <span>{showAllCategories ? t.categories.showLess : t.categories.viewMore}</span>
                           {showAllCategories ? (
                             <ChevronUp className="w-4 h-4" />
                           ) : (
@@ -909,12 +909,12 @@ const Home = () => {
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                           <div>
                             <h3 className={`text-xl sm:text-2xl font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
-                              {activeCategory} Freelancers
+                              {activeCategory} {t.categories.freelancersSuffix}
                             </h3>
                             <p className={`text-sm mt-0.5 ${darkMode ? "text-slate-400" : "text-slate-600"}`}>
                               {isAuthenticated
-                                ? "Click View Profile to see full details."
-                                : "Sign in to view full freelancer profiles and start hiring."}
+                                ? t.categories.clickViewProfile
+                                : t.categories.signInToViewFull}
                             </p>
                           </div>
                           <div className="flex items-center gap-2.5 w-full sm:w-auto">
@@ -922,7 +922,7 @@ const Home = () => {
                               <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
                               <input
                                 type="text"
-                                placeholder="Search name, skill, location..."
+                                placeholder={t.categories.searchFreelancersPlaceholder}
                                 value={categorySearch}
                                 onChange={(e) => setCategorySearch(e.target.value)}
                                 className={`w-full pl-9 pr-3 py-2 rounded-xl border text-sm backdrop-blur-xl transition-all ${darkMode
@@ -956,11 +956,13 @@ const Home = () => {
                           <p className="text-center py-10 text-sm text-red-400">{categoryError}</p>
                         ) : activeFreelancers.length === 0 ? (
                           <p className={`text-center py-10 text-sm ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
-                            No freelancers listed in {activeCategory} yet.
+                            {t.categories.noFreelancersIn.replace("{category}", activeCategory)}
                           </p>
                         ) : filteredCategoryFreelancers.length === 0 ? (
                           <p className={`text-center py-10 text-sm ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
-                            No freelancers matching "{categorySearch}" in {activeCategory}.
+                            {t.categories.noFreelancersMatching
+                              .replace("{query}", categorySearch)
+                              .replace("{category}", activeCategory)}
                           </p>
                         ) : (
                           <div className="grid gap-4 sm:gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
@@ -1057,7 +1059,7 @@ const Home = () => {
                                     className="mt-auto w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-md shadow-cyan-500/20 transition-all"
                                   >
                                     {!isAuthenticated && <Lock className="w-3.5 h-3.5" />}
-                                    <span>{isAuthenticated ? "View Profile" : "Sign in to View Profile"}</span>
+                                    <span>{isAuthenticated ? t.categories.viewProfile : t.categories.signInToViewProfile}</span>
                                   </button>
                                 </div>
                               );
@@ -1162,7 +1164,7 @@ const Home = () => {
 
                         <div className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-3 py-0.5 text-xs font-semibold text-amber-500 mb-3">
                           <Star className="w-3.5 h-3.5 fill-amber-500" />
-                          <span>{freelancer.rating} Top Rated</span>
+                          <span>{freelancer.rating} {t.categories.topRated}</span>
                         </div>
 
                         <h3
@@ -1198,7 +1200,7 @@ const Home = () => {
                         >
                           {!isAuthenticated && <Lock className="w-3.5 h-3.5" />}
                           <span>
-                            {isAuthenticated ? "View & Hire Talent" : "Sign in to Hire"}
+                            {isAuthenticated ? t.categories.viewAndHireTalent : t.categories.signInToHire}
                           </span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </span>
@@ -1608,7 +1610,7 @@ const Home = () => {
                         to="/faq"
                         className="cursor-pointer inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold border border-cyan-500 text-cyan-500 hover:bg-cyan-500 hover:text-white transition-all duration-200"
                       >
-                        <span>View All FAQs</span>
+                        <span>{t.faq.viewAllFaqs}</span>
                         <ArrowRight className="w-4 h-4" />
                       </Link>
                     </MagneticButton>
@@ -1766,7 +1768,7 @@ const Home = () => {
                         links: [
                           { text: t.footer.helpCenter, href: "/help-center" },
                           { text: t.footer.blog, href: "/blog" },
-                          { text: "Site map", href: "/sitemap.html" },
+                          { text: t.footer.siteMap || "Site map", href: "/sitemap.html" },
                           {
                             text: t.footer.community,
                             href: "https://t.me/HustleXeth",
@@ -1815,7 +1817,7 @@ const Home = () => {
                   <div className="border-t border-slate-800 pt-8 flex flex-col lg:flex-row justify-between items-center gap-6">
                     <div className="text-slate-400 order-2 lg:order-1 text-center lg:text-left">
                       <p className="mb-1 text-sm sm:text-base">
-                        © {new Date().getFullYear()} HustleX. All rights reserved.
+                        © {new Date().getFullYear()} HustleX. {t.footer.allRightsReserved}
                       </p>
                       <p className="text-xs sm:text-sm flex items-center justify-center lg:justify-start gap-1">
                         <span>{t.footer.madeWith}</span>

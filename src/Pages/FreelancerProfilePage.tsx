@@ -35,11 +35,13 @@ import InviteToJobModal from "../components/InviteToJobModal";
 import FreelancerFeedbackList from "../components/FreelancerFeedbackList";
 import StarRating from "../components/StarRating";
 import { renderTextWithPickerEmojis } from "../utils/appleEmoji";
+import { useTranslation } from "../hooks/useTranslation";
 
 const FreelancerProfilePage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const { user: currentUser, isAuthenticated } = useAuth();
 
   const [loading, setLoading] = useState(true);
@@ -82,7 +84,7 @@ const FreelancerProfilePage: React.FC = () => {
       <div className={`min-h-screen flex items-center justify-center ${darkMode ? "bg-gray-950 text-white" : "bg-gray-50 text-gray-900"}`}>
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-lg font-medium animate-pulse text-cyan-400">Loading professional profile...</p>
+          <p className="text-lg font-medium animate-pulse text-cyan-400">{t.profilesAndApps?.loadingProProfile || "Loading professional profile..."}</p>
         </div>
       </div>
     );
@@ -93,7 +95,7 @@ const FreelancerProfilePage: React.FC = () => {
       <div className={`min-h-screen flex flex-col items-center justify-center p-6 ${darkMode ? "bg-gray-950 text-white" : "bg-gray-50 text-gray-900"}`}>
         <div className={`text-center max-w-md p-8 rounded-2xl border ${darkMode ? "bg-gray-900/60 border-white/10" : "bg-white border-gray-200"} shadow-xl`}>
           <div className="text-5xl mb-4">🔍</div>
-          <h1 className="text-2xl font-bold mb-2">Profile Not Found</h1>
+          <h1 className="text-2xl font-bold mb-2">{t.profilesAndApps?.profileNotFound || "Profile Not Found"}</h1>
           <p className={`text-sm mb-6 ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
             {error || "We couldn't find the freelancer profile you were looking for. It may have been deactivated or removed."}
           </p>
@@ -417,22 +419,22 @@ const FreelancerProfilePage: React.FC = () => {
                     {isContactUnlocked ? (
                       <>
                         <MessageCircle className="w-5 h-5" />
-                        <span>Message Freelancer</span>
+                        <span>{t.profilesAndApps?.messageFreelancer || "Message Freelancer"}</span>
                       </>
                     ) : canInvite ? (
                       <>
                         <Send className="w-5 h-5" />
-                        <span>Invite to Job</span>
+                        <span>{t.profilesAndApps?.inviteToJob || "Invite to Job"}</span>
                       </>
                     ) : isPendingJob ? (
                       <>
                         <Clock className="w-5 h-5" />
-                        <span>Job Pending Approval</span>
+                        <span>{t.profilesAndApps?.jobPendingApproval || "Job Pending Approval"}</span>
                       </>
                     ) : (
                       <>
                         <Lock className="w-5 h-5" />
-                        <span>Post a Job to Invite</span>
+                        <span>{t.profilesAndApps?.postJobToInvite || "Post a Job to Invite"}</span>
                       </>
                     )}
                   </div>
@@ -446,7 +448,7 @@ const FreelancerProfilePage: React.FC = () => {
                   }`}>
                   <div className={`flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest ${darkMode ? "text-slate-400" : "text-slate-600"}`}>
                     <DollarSign className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Rate</span>
+                    <span>{t.profilesAndApps?.rate || "Rate"}</span>
                   </div>
                   <p className={`text-sm font-black mt-2 ${darkMode ? "text-slate-200" : "text-slate-900"}`}>
                     {monthlyRate !== "0" ? `${currency} ${monthlyRate}/mo` : "Neg."}
@@ -458,7 +460,7 @@ const FreelancerProfilePage: React.FC = () => {
                   }`}>
                   <div className={`flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest ${darkMode ? "text-slate-400" : "text-slate-600"}`}>
                     <Award className="w-3.5 h-3.5 text-blue-400" />
-                    <span>Tenure</span>
+                    <span>{t.profilesAndApps?.tenure || "Tenure"}</span>
                   </div>
                   <p className={`text-sm font-black mt-2 ${darkMode ? "text-slate-200" : "text-slate-900"}`}>
                     {yearsOfExperience ? `${yearsOfExperience} Yrs` : experience}
@@ -470,7 +472,7 @@ const FreelancerProfilePage: React.FC = () => {
                   }`}>
                   <div className={`flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest ${darkMode ? "text-slate-400" : "text-slate-600"}`}>
                     <Clock className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Status</span>
+                    <span>{t.profilesAndApps?.status || "Status"}</span>
                   </div>
                   <p className="text-sm font-black mt-2 text-emerald-400">
                     {availability}
@@ -482,7 +484,7 @@ const FreelancerProfilePage: React.FC = () => {
                   }`}>
                   <div className={`flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest ${darkMode ? "text-slate-400" : "text-slate-600"}`}>
                     <GraduationCap className="w-3.5 h-3.5 text-purple-400" />
-                    <span>Education</span>
+                    <span>{t.profilesAndApps?.education || "Education"}</span>
                   </div>
                   <p className={`text-sm font-black mt-2 truncate ${darkMode ? "text-slate-200" : "text-slate-900"}`} title={primaryEducationLabel}>
                     {primaryEducationLabel}
@@ -552,7 +554,7 @@ const FreelancerProfilePage: React.FC = () => {
                       >
                         <div className="flex items-center gap-3">
                           <Globe className="w-4.5 h-4.5 text-cyan-400 group-hover:rotate-12 transition-transform duration-300" />
-                          <span className="text-sm font-bold">Portfolio Site</span>
+                          <span className="text-sm font-bold">{t.profilesAndApps?.portfolioSite || "Portfolio Site"}</span>
                         </div>
                         <ExternalLink className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
                       </a>
@@ -569,7 +571,7 @@ const FreelancerProfilePage: React.FC = () => {
                       >
                         <div className="flex items-center gap-3">
                           <Linkedin className="w-4.5 h-4.5 text-[#0077b5] group-hover:scale-110 transition-transform duration-300" />
-                          <span className="text-sm font-bold">LinkedIn Profile</span>
+                          <span className="text-sm font-bold">{t.profilesAndApps?.linkedinProfile || "LinkedIn Profile"}</span>
                         </div>
                         <ExternalLink className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
                       </a>
@@ -586,7 +588,7 @@ const FreelancerProfilePage: React.FC = () => {
                       >
                         <div className="flex items-center gap-3">
                           <Github className="w-4.5 h-4.5 text-[#24292e] dark:text-white group-hover:rotate-6 transition-transform duration-300" />
-                          <span className="text-sm font-bold">GitHub Profile</span>
+                          <span className="text-sm font-bold">{t.profilesAndApps?.githubProfile || "GitHub Profile"}</span>
                         </div>
                         <ExternalLink className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
                       </a>
@@ -603,7 +605,7 @@ const FreelancerProfilePage: React.FC = () => {
                       >
                         <div className="flex items-center gap-3">
                           <Globe className="w-4.5 h-4.5 text-cyan-400 group-hover:rotate-12 transition-transform duration-300" />
-                          <span className="text-sm font-bold">Personal Website</span>
+                          <span className="text-sm font-bold">{t.profilesAndApps?.personalWebsite || "Personal Website"}</span>
                         </div>
                         <ExternalLink className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
                       </a>
@@ -624,7 +626,7 @@ const FreelancerProfilePage: React.FC = () => {
                       }`}
                   >
                     <Download className="w-4.5 h-4.5 animate-bounce" />
-                    <span>Download CV / Resume</span>
+                    <span>{t.profilesAndApps?.downloadCvResume || "Download CV / Resume"}</span>
                   </a>
                 </div>
               )}
@@ -683,7 +685,7 @@ const FreelancerProfilePage: React.FC = () => {
                     }`}>
                     <h2 className={`text-2xl font-extrabold mb-6 flex items-center gap-3 tracking-tight ${darkMode ? "text-white" : "text-slate-900"}`}>
                       <Briefcase className="w-6 h-6 text-cyan-400" />
-                      <span>Professional Biography</span>
+                      <span>{t.profilesAndApps?.professionalBiography || "Professional Biography"}</span>
                     </h2>
                     <div className="relative">
                       <div className="absolute -left-4 top-0 bottom-0 w-1 bg-gradient-to-b from-cyan-500 to-blue-600 rounded-full" />
@@ -700,7 +702,7 @@ const FreelancerProfilePage: React.FC = () => {
                       }`}>
                       <h2 className={`text-2xl font-extrabold mb-6 flex items-center gap-3 tracking-tight ${darkMode ? "text-white" : "text-slate-900"}`}>
                         <Cpu className="w-6 h-6 text-cyan-400" />
-                        <span>Core Tech Stack & Expertise</span>
+                        <span>{t.profilesAndApps?.coreTechStack || "Core Tech Stack & Expertise"}</span>
                       </h2>
                       <div className="flex flex-wrap gap-3">
                         {skills.map((skill: string) => (
@@ -725,7 +727,7 @@ const FreelancerProfilePage: React.FC = () => {
                     <div className={`rounded-3xl border p-6 shadow-xl text-left flex flex-wrap gap-6 ${darkMode ? "bg-slate-900/40 border-slate-800/80" : "bg-white border-slate-200"}`}>
                       {category && (
                         <div>
-                          <p className="text-xs text-slate-500 font-black uppercase tracking-wider mb-2">Category</p>
+                          <p className="text-xs text-slate-500 font-black uppercase tracking-wider mb-2">{t.profilesAndApps?.category || "Category"}</p>
                           <span className="px-4 py-2 rounded-xl text-xs font-extrabold bg-cyan-500/15 text-cyan-400 border border-cyan-500/25 inline-block">
                             {category}
                           </span>
@@ -793,7 +795,7 @@ const FreelancerProfilePage: React.FC = () => {
                     <div className={`rounded-3xl border p-8 shadow-xl text-left ${darkMode ? "bg-slate-900/40 border-slate-800/80" : "bg-white border-slate-200"}`}>
                       <h2 className={`text-2xl font-extrabold mb-6 flex items-center gap-3 tracking-tight ${darkMode ? "text-white" : "text-slate-900"}`}>
                         <GraduationCap className="w-6 h-6 text-purple-400" />
-                        <span>Education</span>
+                        <span>{t.profilesAndApps?.education || "Education"}</span>
                       </h2>
                       {educationList.length > 0 ? (
                         <div className="space-y-4">
@@ -1138,7 +1140,7 @@ const FreelancerProfilePage: React.FC = () => {
                     <div className={`rounded-3xl border p-8 shadow-xl text-left ${darkMode ? "bg-slate-900/40 border-slate-800/80" : "bg-white border-slate-200"}`}>
                       <h2 className={`text-2xl font-extrabold mb-6 flex items-center gap-3 tracking-tight ${darkMode ? "text-white" : "text-slate-900"}`}>
                         <GraduationCap className="w-6 h-6 text-purple-400" />
-                        <span>Education</span>
+                        <span>{t.profilesAndApps?.education || "Education"}</span>
                       </h2>
                       {educationList.length > 0 ? (
                         <div className="space-y-4">

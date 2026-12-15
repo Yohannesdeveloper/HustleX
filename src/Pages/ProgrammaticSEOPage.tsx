@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useLocation, useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAppSelector } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import {
   Sparkles,
   Search,
@@ -53,6 +54,7 @@ const ProgrammaticSEOPage: React.FC = () => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -121,7 +123,7 @@ const ProgrammaticSEOPage: React.FC = () => {
       <div className={`min-h-screen flex items-center justify-center ${darkMode ? "bg-gray-950 text-white" : "bg-gray-50 text-gray-900"}`}>
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-lg font-medium animate-pulse text-cyan-400">Loading custom directory...</p>
+          <p className="text-lg font-medium animate-pulse text-cyan-400">{t.secondaryPages?.loadingDirectory || "Loading custom directory..."}</p>
         </div>
       </div>
     );
@@ -132,7 +134,7 @@ const ProgrammaticSEOPage: React.FC = () => {
       <div className={`min-h-screen flex flex-col items-center justify-center p-6 ${darkMode ? "bg-gray-950 text-white" : "bg-gray-50 text-gray-900"}`}>
         <div className={`text-center max-w-md p-8 rounded-2xl border ${darkMode ? "bg-gray-900/60 border-white/10" : "bg-white border-gray-200"} shadow-xl`}>
           <div className="text-5xl mb-4">🗺️</div>
-          <h1 className="text-2xl font-bold mb-2">Directory Landing Page</h1>
+          <h1 className="text-2xl font-bold mb-2">{t.secondaryPages?.directoryLandingPage || "Directory Landing Page"}</h1>
           <p className={`text-sm mb-6 ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
             {error || "This specific category directory is empty. Browse our standard job listings or search for freelancers."}
           </p>

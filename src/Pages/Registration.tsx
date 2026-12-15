@@ -7,6 +7,7 @@ import { useAuth } from "../store/hooks";
 import apiService from "../services/api";
 import { isFreelancerProfileComplete, setPendingJobRedirect } from "../utils/activeRole";
 import { initTelegramMiniApp, MINI_APP_BG, storeTelegramUserFromInitData } from "../utils/telegramMiniApp";
+import { useTranslation } from "../hooks/useTranslation";
 
 const COUNTRIES = [
   "Afghanistan", "Albania", "Algeria", "Argentina", "Armenia", "Australia",
@@ -57,6 +58,7 @@ const RegistrationPage: React.FC = () => {
   const [searchParams] = useSearchParams();
 
   const dispatch = useAppDispatch();
+  const t = useTranslation();
   const { isAuthenticated, user, authInitialized } = useAuth();
 
   const [firstName, setFirstName] = useState("");
@@ -132,7 +134,7 @@ const RegistrationPage: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: MINI_APP_BG }}>
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto mb-4"></div>
-          <p className="text-gray-400">Loading your account...</p>
+          <p className="text-gray-400">{t.secondaryPages?.loadingAccount || "Loading your account..."}</p>
         </div>
       </div>
     );
@@ -208,7 +210,7 @@ const RegistrationPage: React.FC = () => {
               <FaPhone className="w-10 h-10 text-white" />
             </div>
 
-            <h2 className="text-2xl font-bold text-white mb-2">Share Your Phone Number?</h2>
+            <h2 className="text-2xl font-bold text-white mb-2">{t.secondaryPages?.sharePhoneTitle || "Share Your Phone Number?"}</h2>
             <p className="text-gray-400 mb-6">
               Allow us to access your phone number for better communication with clients.
             </p>
@@ -317,7 +319,7 @@ const RegistrationPage: React.FC = () => {
             </svg>
           </div>
 
-          <h2 className="text-2xl font-bold text-white mb-2">Registration Successful!</h2>
+          <h2 className="text-2xl font-bold text-white mb-2">{t.secondaryPages?.registrationSuccessful || "Registration Successful!"}</h2>
           <p className="text-gray-400 mb-6">
             Welcome, <span className="text-cyan-400 font-semibold">{firstName}</span>! Your account has been created.
           </p>
@@ -344,9 +346,9 @@ const RegistrationPage: React.FC = () => {
           {/* Header */}
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
-              Create Account
+              {t.signup.createAccount}
             </h1>
-            <p className="text-gray-400 mt-2">Fill in your details to get started</p>
+            <p className="text-gray-400 mt-2">{t.secondaryPages?.fillDetails || "Fill in your details to get started"}</p>
           </div>
 
           {/* Error */}
@@ -360,7 +362,7 @@ const RegistrationPage: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Email */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">Email</label>
+              <label className="block text-sm font-medium text-gray-300 mb-1.5">{t.secondaryPages?.email || "Email"}</label>
               <div className="relative">
                 <FaUser className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm" />
                 <input
@@ -377,7 +379,7 @@ const RegistrationPage: React.FC = () => {
             {/* Name Row */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1.5">First Name</label>
+                <label className="block text-sm font-medium text-gray-300 mb-1.5">{t.secondaryPages?.firstName || "First Name"}</label>
                 <div className="relative">
                   <FaUser className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm" />
                   <input
@@ -390,7 +392,7 @@ const RegistrationPage: React.FC = () => {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1.5">Last Name</label>
+                <label className="block text-sm font-medium text-gray-300 mb-1.5">{t.secondaryPages?.lastName || "Last Name"}</label>
                 <div className="relative">
                   <FaUser className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm" />
                   <input
@@ -406,7 +408,7 @@ const RegistrationPage: React.FC = () => {
 
             {/* Date of Birth */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">Date of Birth</label>
+              <label className="block text-sm font-medium text-gray-300 mb-1.5">{t.secondaryPages?.dateOfBirth || "Date of Birth"}</label>
               <div className="relative">
                 <FaCalendarAlt className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm" />
                 <input
@@ -421,7 +423,7 @@ const RegistrationPage: React.FC = () => {
 
             {/* Gender */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">Gender</label>
+              <label className="block text-sm font-medium text-gray-300 mb-1.5">{t.secondaryPages?.gender || "Gender"}</label>
               <div className="relative">
                 <FaVenusMars className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm" />
                 <select
@@ -448,7 +450,7 @@ const RegistrationPage: React.FC = () => {
 
             {/* Country */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">Country</label>
+              <label className="block text-sm font-medium text-gray-300 mb-1.5">{t.secondaryPages?.country || "Country"}</label>
               <div className="relative">
                 <FaGlobe className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm" />
                 <select
@@ -478,7 +480,7 @@ const RegistrationPage: React.FC = () => {
 
             {/* City */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">City</label>
+              <label className="block text-sm font-medium text-gray-300 mb-1.5">{t.secondaryPages?.city || "City"}</label>
               <div className="relative">
                 <FaCity className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm" />
                 {availableCities.length > 0 ? (

@@ -7,6 +7,7 @@ import { toggleTheme } from "../store/themeSlice";
 import apiService from "../services/api";
 import { AchievementBadge, AchievementBadgesCard } from "../components/AchievementBadge";
 import FreelancerFeedbackList from "../components/FreelancerFeedbackList";
+import { useTranslation } from "../hooks/useTranslation";
 import {
   Briefcase,
   DollarSign,
@@ -60,6 +61,7 @@ const FreelancerDashboard: React.FC = () => {
   const location = useLocation();
   const dispatch = useAppDispatch();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const { user, logout } = useAuth();
 
   const [activeTab, setActiveTab] = useState<
@@ -263,7 +265,7 @@ const FreelancerDashboard: React.FC = () => {
       <div className={`min-h-screen flex items-center justify-center ${darkMode ? "bg-black" : "bg-white"}`}>
         <div className="text-center">
           <div className={`w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4`} />
-          <p className={`${darkMode ? "text-gray-300" : "text-gray-600"}`}>Loading your dashboard...</p>
+          <p className={`${darkMode ? "text-gray-300" : "text-gray-600"}`}>{t.profilesAndApps?.loadingDashboard || "Loading your dashboard..."}</p>
         </div>
       </div>
     );
@@ -666,12 +668,12 @@ const FreelancerDashboard: React.FC = () => {
                       </div>
                       <div>
                         <p className={`text-2xl font-bold ${darkMode ? "text-white" : "text-black"}`}>{dashboardData.totalApplications}</p>
-                        <p className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>Total Applications</p>
+                        <p className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>{t.profilesAndApps?.totalApplications || "Total Applications"}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                      <span className={`text-xs ${darkMode ? "text-gray-300" : "text-gray-700"}`}>Live data</span>
+                      <span className={`text-xs ${darkMode ? "text-gray-300" : "text-gray-700"}`}>{t.profilesAndApps?.liveData || "Live data"}</span>
                     </div>
                   </motion.div>
 
@@ -694,12 +696,12 @@ const FreelancerDashboard: React.FC = () => {
                       </div>
                       <div>
                         <p className={`text-2xl font-bold ${darkMode ? "text-white" : "text-black"}`}>{dashboardData.completedProjects}</p>
-                        <p className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>Completed Projects</p>
+                        <p className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>{t.profilesAndApps?.completedProjects || "Completed Projects"}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                      <span className={`text-xs ${darkMode ? "text-gray-300" : "text-gray-700"}`}>Live data</span>
+                      <span className={`text-xs ${darkMode ? "text-gray-300" : "text-gray-700"}`}>{t.profilesAndApps?.liveData || "Live data"}</span>
                     </div>
                   </motion.div>
 
@@ -722,12 +724,12 @@ const FreelancerDashboard: React.FC = () => {
                       </div>
                       <div>
                         <p className={`text-2xl font-bold ${darkMode ? "text-white" : "text-black"}`}>${dashboardData.totalEarnings.toLocaleString()}</p>
-                        <p className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>Total Earnings</p>
+                        <p className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>{t.profilesAndApps?.totalEarnings || "Total Earnings"}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                      <span className={`text-xs ${darkMode ? "text-gray-300" : "text-gray-700"}`}>Live data</span>
+                      <span className={`text-xs ${darkMode ? "text-gray-300" : "text-gray-700"}`}>{t.profilesAndApps?.liveData || "Live data"}</span>
                     </div>
                   </motion.div>
 
@@ -750,12 +752,12 @@ const FreelancerDashboard: React.FC = () => {
                       </div>
                       <div>
                         <p className={`text-2xl font-bold ${darkMode ? "text-white" : "text-black"}`}>{dashboardData.profileViews}</p>
-                        <p className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>Profile Views</p>
+                        <p className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>{t.profilesAndApps?.profileViews || "Profile Views"}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
-                      <span className={`text-xs ${darkMode ? "text-gray-300" : "text-gray-700"}`}>Live data</span>
+                      <span className={`text-xs ${darkMode ? "text-gray-300" : "text-gray-700"}`}>{t.profilesAndApps?.liveData || "Live data"}</span>
                     </div>
                   </motion.div>
                 </div>
@@ -925,7 +927,7 @@ const FreelancerDashboard: React.FC = () => {
                   {/* Bio */}
                   {p.bio && (
                     <div className="mb-6">
-                      <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>About</h3>
+                      <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{t.profilesAndApps?.about || "About"}</h3>
                       <p className={`whitespace-pre-wrap ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{p.bio}</p>
                     </div>
                   )}
@@ -934,13 +936,13 @@ const FreelancerDashboard: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     {p.education && (
                       <div>
-                        <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Education</h3>
+                        <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{t.profilesAndApps?.education || "Education"}</h3>
                         <p className={`whitespace-pre-wrap ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{p.education}</p>
                       </div>
                     )}
                     {(p.experience || p.workExperience) && (
                       <div>
-                        <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Work Experience</h3>
+                        <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{t.profilesAndApps?.workExperience || "Work Experience"}</h3>
                         <p className={`whitespace-pre-wrap ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{p.experience || p.workExperience}</p>
                       </div>
                     )}
@@ -949,7 +951,7 @@ const FreelancerDashboard: React.FC = () => {
                   {/* Skills */}
                   {Array.isArray(p.skills) && p.skills.length > 0 && (
                     <div className="mb-6">
-                      <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Skills</h3>
+                      <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{t.profilesAndApps?.skills || "Skills"}</h3>
                       <div className="flex flex-wrap gap-2">
                         {p.skills.map((skill: string, i: number) => (
                           <span key={i} className={`px-3 py-1 rounded-full text-sm font-medium ${darkMode ? 'bg-blue-900/50 text-blue-300' : 'bg-blue-100 text-blue-700'}`}>
@@ -963,7 +965,7 @@ const FreelancerDashboard: React.FC = () => {
                   {/* Certifications */}
                   {Array.isArray(p.certifications) && p.certifications.length > 0 && (
                     <div className="mb-6">
-                      <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Certifications</h3>
+                      <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{t.profilesAndApps?.certifications || "Certifications"}</h3>
                       <div className="flex flex-wrap gap-2">
                         {p.certifications.map((cert: string, i: number) => (
                           <span key={i} className={`px-3 py-1 rounded-full text-sm font-medium ${darkMode ? 'bg-green-900/50 text-green-300' : 'bg-green-100 text-green-700'}`}>
@@ -988,7 +990,7 @@ const FreelancerDashboard: React.FC = () => {
                   {/* Preferred Job Types */}
                   {Array.isArray(p.preferredJobTypes) && p.preferredJobTypes.length > 0 && (
                     <div className="mb-6">
-                      <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Preferred Job Types</h3>
+                      <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{t.profilesAndApps?.preferredJobTypes || "Preferred Job Types"}</h3>
                       <div className="flex flex-wrap gap-2">
                         {p.preferredJobTypes.map((jt: string, i: number) => (
                           <span key={i} className={`px-3 py-1 rounded-full text-sm ${darkMode ? 'bg-gray-800 text-gray-300' : 'bg-gray-100 text-gray-700'}`}>{jt}</span>
@@ -1000,7 +1002,7 @@ const FreelancerDashboard: React.FC = () => {
                   {/* Social Links */}
                   {(p.linkedinUrl || p.githubUrl || p.websiteUrl || p.cvUrl) && (
                     <div className="mb-2">
-                      <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Links</h3>
+                      <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{t.profilesAndApps?.links || "Links"}</h3>
                       <div className="flex flex-wrap gap-3">
                         {p.linkedinUrl && <a href={p.linkedinUrl} target="_blank" rel="noreferrer" className="text-blue-500 hover:underline text-sm">LinkedIn</a>}
                         {p.githubUrl && <a href={p.githubUrl} target="_blank" rel="noreferrer" className="text-blue-500 hover:underline text-sm">GitHub</a>}

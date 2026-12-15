@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { FaSun, FaMoon, FaBars, FaTimes } from "react-icons/fa";
+import { useTranslation } from "../hooks/useTranslation";
 
 type UserRole = "freelancer" | "client" | "guest";
 
 const Navbar: React.FC = () => {
+  const t = useTranslation();
   const [darkMode, setDarkMode] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -62,7 +64,7 @@ const Navbar: React.FC = () => {
             >
               <li>
                 <Link to="/" className="hover:underline whitespace-nowrap">
-                  Home
+                  {t.nav.home}
                 </Link>
               </li>
 
@@ -70,12 +72,12 @@ const Navbar: React.FC = () => {
                 <>
                   <li>
                     <Link to="/job-listings" className="hover:underline whitespace-nowrap">
-                      View Jobs
+                      {t.nav.exploreJobs}
                     </Link>
                   </li>
                   <li>
                     <Link to="/apply" className="hover:underline whitespace-nowrap">
-                      Apply Now
+                      {t.hero.getStarted}
                     </Link>
                   </li>
                 </>
@@ -85,12 +87,12 @@ const Navbar: React.FC = () => {
                 <>
                   <li>
                     <Link to="/post-job" className="hover:underline whitespace-nowrap">
-                      Post a Job
+                      {t.postJob.postAJob}
                     </Link>
                   </li>
                   <li>
                     <Link to="/job-listings" className="hover:underline whitespace-nowrap">
-                      Explore Jobs
+                      {t.nav.exploreJobs}
                     </Link>
                   </li>
                 </>
@@ -100,17 +102,17 @@ const Navbar: React.FC = () => {
                 <>
                   <li>
                     <Link to="/job-listings" className="hover:underline whitespace-nowrap">
-                      Explore Jobs
+                      {t.nav.exploreJobs}
                     </Link>
                   </li>
                   <li>
                     <Link to="/signup" className="hover:underline whitespace-nowrap">
-                      Login
+                      {t.nav.logIn}
                     </Link>
                   </li>
                   <li>
                     <Link to="/signup" className="hover:underline whitespace-nowrap">
-                      Sign Up
+                      {t.nav.signUp}
                     </Link>
                   </li>
                 </>
@@ -140,7 +142,7 @@ const Navbar: React.FC = () => {
                     className="hover:underline whitespace-nowrap block"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
-                    Home
+                    {t.nav.home}
                   </Link>
                 </li>
 
@@ -152,7 +154,7 @@ const Navbar: React.FC = () => {
                         className="hover:underline whitespace-nowrap block"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
-                        View Jobs
+                        {t.nav.exploreJobs}
                       </Link>
                     </li>
                     <li>
@@ -161,7 +163,7 @@ const Navbar: React.FC = () => {
                         className="hover:underline whitespace-nowrap block"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
-                        Apply Now
+                        {t.hero.getStarted}
                       </Link>
                     </li>
                   </>
@@ -175,7 +177,7 @@ const Navbar: React.FC = () => {
                         className="hover:underline whitespace-nowrap block"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
-                        Post a Job
+                        {t.postJob.postAJob}
                       </Link>
                     </li>
                     <li>
@@ -184,7 +186,7 @@ const Navbar: React.FC = () => {
                         className="hover:underline whitespace-nowrap block"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
-                        Explore Jobs
+                        {t.nav.exploreJobs}
                       </Link>
                     </li>
                   </>
@@ -198,7 +200,7 @@ const Navbar: React.FC = () => {
                         className="hover:underline whitespace-nowrap block"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
-                        Explore Jobs
+                        {t.nav.exploreJobs}
                       </Link>
                     </li>
                     <li>
@@ -207,7 +209,7 @@ const Navbar: React.FC = () => {
                         className="hover:underline whitespace-nowrap block"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
-                        Login
+                        {t.nav.logIn}
                       </Link>
                     </li>
                     <li>
@@ -216,7 +218,7 @@ const Navbar: React.FC = () => {
                         className="hover:underline whitespace-nowrap block"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
-                        Sign Up
+                        {t.nav.signUp}
                       </Link>
                     </li>
                   </>

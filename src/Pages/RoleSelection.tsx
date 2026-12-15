@@ -7,6 +7,7 @@ import { isAdminAccount } from "../utils/admin";
 import apiService from "../services/api";
 import { persistActiveRole } from "../utils/activeRole";
 import { FiBriefcase, FiUsers, FiShield } from "react-icons/fi";
+import { useTranslation } from "../hooks/useTranslation";
 
 const RoleSelection: React.FC = () => {
   const navigate = useNavigate();
@@ -14,6 +15,7 @@ const RoleSelection: React.FC = () => {
   const dispatch = useAppDispatch();
   const { user } = useAuth();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,9 +66,9 @@ const RoleSelection: React.FC = () => {
         return;
       }
     } catch (err: any) {
-      let msg = "Failed to set role. Please try again.";
+      let msg = t.roleSelection?.failedToSetRole || "Failed to set role. Please try again.";
       if (err?.response?.status === 403) {
-        msg = "You are not authorized to access admin features.";
+        msg = t.roleSelection?.notAuthorizedAdmin || "You are not authorized to access admin features.";
       } else if (err?.response?.data?.message) {
         msg = err.response.data.message;
       } else if (err?.message) {
@@ -92,8 +94,8 @@ const RoleSelection: React.FC = () => {
     {
       id: "freelancer",
       icon: <FiBriefcase className="w-8 h-8" />,
-      title: "Freelancer",
-      description: "Find work, build your portfolio, and grow your career",
+      title: t.roleSelection?.freelancerTitle || "Freelancer",
+      description: t.roleSelection?.freelancerDesc || "Find work, build your portfolio, and grow your career",
       gradient: "from-cyan-500 to-blue-500",
       iconBg: darkMode ? "bg-cyan-500/10" : "bg-cyan-50",
       iconColor: darkMode ? "text-cyan-400" : "text-cyan-600",
@@ -103,8 +105,8 @@ const RoleSelection: React.FC = () => {
     {
       id: "client",
       icon: <FiUsers className="w-8 h-8" />,
-      title: "Client",
-      description: "Post jobs, hire top talent, and manage your team",
+      title: t.roleSelection?.clientTitle || "Client",
+      description: t.roleSelection?.clientDesc || "Post jobs, hire top talent, and manage your team",
       gradient: "from-emerald-500 to-teal-500",
       iconBg: darkMode ? "bg-emerald-500/10" : "bg-emerald-50",
       iconColor: darkMode ? "text-emerald-400" : "text-emerald-600",
@@ -114,8 +116,8 @@ const RoleSelection: React.FC = () => {
     {
       id: "admin",
       icon: <FiShield className="w-8 h-8" />,
-      title: "Admin",
-      description: "Manage the platform, users, and content",
+      title: t.roleSelection?.adminTitle || "Admin",
+      description: t.roleSelection?.adminDesc || "Manage the platform, users, and content",
       gradient: "from-purple-500 to-pink-500",
       iconBg: darkMode ? "bg-purple-500/10" : "bg-purple-50",
       iconColor: darkMode ? "text-purple-400" : "text-purple-600",
@@ -163,14 +165,14 @@ const RoleSelection: React.FC = () => {
             darkMode ? "text-cyan-400" : "text-cyan-600"
           }`}
         >
-          Choose Your Role
+          {t.roleSelection?.chooseYourRole || "Choose Your Role"}
         </h2>
         <p
           className={`text-center text-sm mb-6 ${
             darkMode ? "text-gray-400" : "text-gray-500"
           }`}
         >
-          Select how you want to use HustleX
+          {t.roleSelection?.selectHowToUse || "Select how you want to use HustleX"}
         </p>
 
         {error && (

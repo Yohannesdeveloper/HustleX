@@ -772,7 +772,7 @@ However, make sure you can deliver quality work on time for all projects. Overco
                           </h3>
                           <p className={`${darkMode ? "text-white/70" : "text-black/70"}`}>{cat.desc}</p>
                           <div className="mt-4 flex items-center gap-2 text-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <span className="text-sm font-medium">Explore</span>
+                            <span className="text-sm font-medium">{t.helpCenter.explore || "Explore"}</span>
                             <FaArrowRight className="text-xs" />
                           </div>
                         </div>
@@ -1060,28 +1060,28 @@ However, make sure you can deliver quality work on time for all projects. Overco
                             : "bg-black/10 hover:bg-black/20 text-black border-2 border-black/20"
                             } transition`}
                         >
-                          <FaQuestionCircle /> View FAQ
+                          <FaQuestionCircle /> {t.helpCenter.viewFaq || "View FAQ"}
                         </motion.button>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-3xl mx-auto">
                         <div className={`p-4 rounded-xl ${darkMode ? "bg-white/5" : "bg-white/80"}`}>
                           <FaEnvelope className={`text-2xl mb-2 mx-auto ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                          <p className={`font-semibold mb-1 ${darkMode ? "text-white" : "text-black"}`}>Email</p>
+                          <p className={`font-semibold mb-1 ${darkMode ? "text-white" : "text-black"}`}>{t.helpCenter.email || "Email"}</p>
                           <p className={`text-sm ${darkMode ? "text-white/70" : "text-black/70"}`}>
                             support@hustlex.com
                           </p>
                         </div>
                         <div className={`p-4 rounded-xl ${darkMode ? "bg-white/5" : "bg-white/80"}`}>
                           <FaClock className={`text-2xl mb-2 mx-auto ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                          <p className={`font-semibold mb-1 ${darkMode ? "text-white" : "text-black"}`}>Response Time</p>
+                          <p className={`font-semibold mb-1 ${darkMode ? "text-white" : "text-black"}`}>{t.helpCenter.responseTime || "Response Time"}</p>
                           <p className={`text-sm ${darkMode ? "text-white/70" : "text-black/70"}`}>
-                            Within 24 hours
+                            {t.helpCenter.within24Hours || "Within 24 hours"}
                           </p>
                         </div>
                         <div className={`p-4 rounded-xl ${darkMode ? "bg-white/5" : "bg-white/80"}`}>
                           <FaCheckCircle className={`text-2xl mb-2 mx-auto ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                          <p className={`font-semibold mb-1 ${darkMode ? "text-white" : "text-black"}`}>Available</p>
-                          <p className={`text-sm ${darkMode ? "text-white/70" : "text-black/70"}`}>24/7 Support</p>
+                          <p className={`font-semibold mb-1 ${darkMode ? "text-white" : "text-black"}`}>{t.helpCenter.available || "Available"}</p>
+                          <p className={`text-sm ${darkMode ? "text-white/70" : "text-black/70"}`}>{t.helpCenter.support247 || "24/7 Support"}</p>
                         </div>
                       </div>
                     </div>

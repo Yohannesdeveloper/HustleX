@@ -7,9 +7,11 @@ import { RootState } from '../store';
 import apiService from '../services/api';
 import { useAuth } from '../store/hooks';
 import PhoneInput from '../components/PhoneInput';
+import { useTranslation } from '../hooks/useTranslation';
 
 const CompanyProfile: React.FC = () => {
   const darkMode = useSelector((state: RootState) => state.theme.darkMode);
+  const t = useTranslation();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const tradeLicenseRef = useRef<HTMLInputElement>(null);
@@ -451,7 +453,7 @@ const CompanyProfile: React.FC = () => {
       <div className={`min-h-screen flex items-center justify-center ${darkMode ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'}`}>
         <div className="text-center">
           <div className={`animate-spin rounded-full h-12 w-12 border-b-2 ${darkMode ? 'border-cyan-400' : 'border-cyan-600'} mx-auto mb-4`}></div>
-          <p className={`text-lg ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Loading company profile...</p>
+          <p className={`text-lg ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{t.profilesAndApps?.loadingCompanyProfile || 'Loading company profile...'}</p>
         </div>
       </div>
     );
@@ -516,11 +518,11 @@ const CompanyProfile: React.FC = () => {
             >
               <FaArrowLeft className="w-5 h-5" />
             </motion.button>
-            <h1 className="text-2xl font-bold font-display cyan-gradient-text">Company Profile</h1>
+            <h1 className="text-2xl font-bold font-display cyan-gradient-text">{t.profilesAndApps?.companyProfileTitle || 'Company Profile'}</h1>
             {isVerified && (
               <div className="flex items-center gap-2 text-emerald-600 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
                 <FaCheckCircle className="w-4 h-4" />
-                <span className="text-xs font-bold">Verified</span>
+                <span className="text-xs font-bold">{t.profilesAndApps?.verified || 'Verified'}</span>
               </div>
             )}
           </div>
@@ -534,7 +536,7 @@ const CompanyProfile: React.FC = () => {
           <div className={`rounded-2xl p-6 glass-card ${darkMode ? 'bg-black/50 border-cyan-500/20' : 'bg-white/70 border-cyan-400/20 shadow-sm shadow-cyan-400/5'}`}>
             <div className="flex items-center gap-3 mb-6">
               <FaCamera className="w-5 h-5 text-cyan-400" />
-              <h2 className="text-xl font-bold font-display cyan-gradient-text">Company Logo</h2>
+              <h2 className="text-xl font-bold font-display cyan-gradient-text">{t.profilesAndApps?.companyLogo || 'Company Logo'}</h2>
             </div>
 
             <div className="flex items-center gap-6">
@@ -597,7 +599,7 @@ const CompanyProfile: React.FC = () => {
           <div className={`rounded-2xl p-6 glass-card ${darkMode ? 'bg-black/50 border-cyan-500/20' : 'bg-white/70 border-cyan-400/20 shadow-sm shadow-cyan-400/5'}`}>
             <div className="flex items-center gap-3 mb-6">
               <FaBuilding className="w-5 h-5 text-cyan-400" />
-              <h2 className="text-xl font-bold font-display cyan-gradient-text">Company Information</h2>
+              <h2 className="text-xl font-bold font-display cyan-gradient-text">{t.profilesAndApps?.companyInformation || 'Company Information'}</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -643,7 +645,7 @@ const CompanyProfile: React.FC = () => {
                   } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
                   style={{ colorScheme: darkMode ? "dark" : "light", boxShadow: darkMode ? "inset 0 2px 4px rgba(0,0,0,0.2)" : "inset 0 1px 3px rgba(0,0,0,0.04)" }}
                 >
-                  <option value="" className={darkMode ? 'bg-black text-white' : 'bg-white text-black'}>Select Industry</option>
+                  <option value="" className={darkMode ? 'bg-black text-white' : 'bg-white text-black'}>{t.profilesAndApps?.selectIndustry || 'Select Industry'}</option>
                   {industries.map((industry) => (
                     <option key={industry} value={industry} className={darkMode ? 'bg-black text-white' : 'bg-white text-black'}>{industry}</option>
                   ))}
@@ -667,7 +669,7 @@ const CompanyProfile: React.FC = () => {
                   } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
                   style={{ colorScheme: darkMode ? "dark" : "light", boxShadow: darkMode ? "inset 0 2px 4px rgba(0,0,0,0.2)" : "inset 0 1px 3px rgba(0,0,0,0.04)" }}
                 >
-                  <option value="" className={darkMode ? 'bg-black text-white' : 'bg-white text-black'}>Select Company Size</option>
+                  <option value="" className={darkMode ? 'bg-black text-white' : 'bg-white text-black'}>{t.profilesAndApps?.selectCompanySize || 'Select Company Size'}</option>
                   {companySizes.map((size) => (
                     <option key={size} value={size} className={darkMode ? 'bg-black text-white' : 'bg-white text-black'}>{size}</option>
                   ))}
@@ -793,7 +795,7 @@ const CompanyProfile: React.FC = () => {
           <div className={`rounded-2xl p-6 glass-card ${darkMode ? 'bg-black/50 border-cyan-500/20' : 'bg-white/70 border-cyan-400/20 shadow-sm shadow-cyan-400/5'}`}>
             <div className="flex items-center gap-3 mb-6">
               <FaFileAlt className="w-5 h-5 text-cyan-400" />
-              <h2 className="text-xl font-bold font-display cyan-gradient-text">Legal Documents</h2>
+              <h2 className="text-xl font-bold font-display cyan-gradient-text">{t.profilesAndApps?.legalDocuments || 'Legal Documents'}</h2>
               <span className={`text-[10px] px-2 py-1 rounded-full font-bold uppercase ${
                 isVerified
                   ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
@@ -857,7 +859,7 @@ const CompanyProfile: React.FC = () => {
                       {tradeLicense ? (
                         <div className="text-center">
                           <FaCheckCircle className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-                          <p className="text-sm font-medium font-body text-emerald-500">Trade License Uploaded</p>
+                          <p className="text-sm font-medium font-body text-emerald-500">{t.profilesAndApps?.tradeLicenseUploaded || 'Trade License Uploaded'}</p>
                         </div>
                       ) : (
                         <div className="text-center">
@@ -890,7 +892,7 @@ const CompanyProfile: React.FC = () => {
               <div className="flex items-center gap-3">
                 <FaCheckCircle className="w-6 h-6 text-emerald-500" />
                 <div>
-                  <h3 className="font-bold font-display text-emerald-500">Company Verified</h3>
+                  <h3 className="font-bold font-display text-emerald-500">{t.profilesAndApps?.companyVerified || 'Company Verified'}</h3>
                   <p className="text-sm font-body text-emerald-500/80">
                     Your company has been successfully verified. You can now post jobs and hire freelancers on the platform.
                   </p>
@@ -908,7 +910,7 @@ const CompanyProfile: React.FC = () => {
               whileTap={{ scale: 0.98 }}
             >
               <FaSave className="w-4 h-4" />
-              <span>Save Company Profile</span>
+              <span>{t.profilesAndApps?.saveCompanyProfile || 'Save Company Profile'}</span>
             </motion.button>
           </div>
         </div>

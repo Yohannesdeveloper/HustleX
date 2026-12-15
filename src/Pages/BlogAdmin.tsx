@@ -2,12 +2,14 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FileText, KeyRound, ArrowRight } from "lucide-react";
 import { useAppSelector } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import AdminLayout from "../components/AdminLayout";
 
 const SECRET_ID = (import.meta as any).env?.VITE_BLOG_ADMIN_CODE || "BlogPost123";
 
 const BlogAdmin: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const navigate = useNavigate();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -80,7 +82,7 @@ const BlogAdmin: React.FC = () => {
               type="submit"
               className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-black font-bold text-sm transition-all shadow-lg shadow-cyan-500/20"
             >
-              <span>Enter Blog Studio</span>
+              <span>{t.adminPages?.enterBlogStudio || "Enter Blog Studio"}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>

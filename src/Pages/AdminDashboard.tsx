@@ -19,6 +19,7 @@ import {
   Activity,
 } from "lucide-react";
 import { useAppDispatch, useAppSelector, useAuth } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import { toggleTheme } from "../store/themeSlice";
 import { getBackendApiUrlSync } from "../utils/portDetector";
 
@@ -39,6 +40,7 @@ interface AdminSection {
 
 const AdminDashboard: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -319,7 +321,7 @@ const AdminDashboard: React.FC = () => {
               }`}
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
+              <span>{t.adminPages?.signOut || "Sign Out"}</span>
             </button>
           </div>
         </motion.div>
@@ -433,7 +435,7 @@ const AdminDashboard: React.FC = () => {
                     darkMode ? "text-cyan-400" : "text-cyan-600"
                   }`}
                 >
-                  <span>Open module</span>
+                  <span>{t.adminPages?.openModule || "Open module"}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
               </div>

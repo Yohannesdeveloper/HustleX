@@ -90,6 +90,20 @@ export interface Translations {
     cybersecurityAndIT: string;
     educationAndTutoring: string;
     photographyAndVisuals: string;
+    exploreSubtitle: string;
+    viewMore: string;
+    showLess: string;
+    viewProfile: string;
+    signInToViewProfile: string;
+    searchFreelancersPlaceholder: string;
+    topRated: string;
+    viewAndHireTalent: string;
+    signInToHire: string;
+    freelancersSuffix: string;
+    clickViewProfile: string;
+    signInToViewFull: string;
+    noFreelancersIn: string;
+    noFreelancersMatching: string;
   };
 
   // Testimonials
@@ -132,6 +146,7 @@ export interface Translations {
     blog: string;
     community: string;
     api: string;
+    siteMap?: string;
     madeWith: string;
     inEthiopia: string;
   };
@@ -234,6 +249,13 @@ export interface Translations {
     frequentlyAskedQuestions?: string;
     views: string;
     helpful: string;
+    explore?: string;
+    email?: string;
+    responseTime?: string;
+    within24Hours?: string;
+    available?: string;
+    support247?: string;
+    viewFaq?: string;
     readMore: string;
     backToHelpCenter: string;
     noResultsFound: string;
@@ -301,6 +323,8 @@ export interface Translations {
     creatingAccount: string;
     alreadyHaveAccount: string;
     signIn: string;
+    adminAccount?: string;
+    adminPanel?: string;
     forgotPassword: string;
     signingIn: string;
     accountFound: string;
@@ -479,6 +503,7 @@ export interface Translations {
     isCustomerSupportAvailableAnswer: string;
     ratePlatform: string;
     ratePlatformAnswer: string;
+    viewAllFaqs: string;
   };
 
   // Contact Us
@@ -573,6 +598,293 @@ export interface Translations {
     whatPaymentMethodsDoYouAcceptAnswer: string;
     doYouOfferRefunds: string;
     doYouOfferRefundsAnswer: string;
+  };
+
+  // Role Selection
+  roleSelection?: {
+    chooseYourRole: string;
+    selectHowToUse: string;
+    freelancerTitle: string;
+    freelancerDesc: string;
+    clientTitle: string;
+    clientDesc: string;
+    adminTitle: string;
+    adminDesc: string;
+    failedToSetRole: string;
+    notAuthorizedAdmin: string;
+  };
+
+  // Blog
+  blog?: {
+    searchPostsPlaceholder: string;
+    loading: string;
+    noPostsFound: string;
+    edit: string;
+    delete: string;
+    deleting: string;
+    confirmDelete: string;
+    deleteFailed: string;
+    all: string;
+  };
+
+  // Account Settings
+  accountSettings?: {
+    title: string;
+    profilePicture: string;
+    uploadProfilePicture: string;
+    recommendedSize: string;
+    chooseImage: string;
+    uploadCv: string;
+    portfolioUrl: string;
+    profileInformation: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    enterPhone: string;
+    location: string;
+    locationPlaceholder: string;
+    linkedin: string;
+    github: string;
+    accountStatus: string;
+    selectYourStatus: string;
+    freelancerLabel: string;
+    freelancerDesc: string;
+    clientLabel: string;
+    clientDesc: string;
+    saving: string;
+    completeRegistration: string;
+    isRequired: string;
+    profilePictureRequired: string;
+    cvRequired: string;
+    portfolioUrlRequired: string;
+    savedSuccess: string;
+    saveFailed: string;
+  };
+
+  // Dashboards (Freelancer & Hiring)
+  dashboards?: {
+    overview: string;
+    browseJobs: string;
+    myApplications: string;
+    messages: string;
+    profile: string;
+    applications: string;
+    myJobs: string;
+    findFreelancers: string;
+    freelancerTitle: string;
+    freelancerSubtitle: string;
+    jobsAvailable: string;
+    jobsWon: string;
+    rating: string;
+    availability: string;
+    notSet: string;
+    recentActivity: string;
+    noRecentActivity: string;
+    skillDemand: string;
+    openings: string;
+    topLocations: string;
+    opportunities: string;
+    performanceOverview: string;
+    profileViews: string;
+    completed: string;
+    successRate: string;
+    earnings: string;
+    loadingJobs: string;
+    noJobsFound: string;
+    hiringTitle: string;
+    hiringSubtitle: string;
+    activeJobs: string;
+    hired: string;
+    responseTime: string;
+    monthlyTrends: string;
+    categoryPerformance: string;
+    quickActions: string;
+    viewApplications: string;
+    reviewPendingApps: string;
+    postNewJob: string;
+    createJobPosting: string;
+    activeOpportunities: string;
+    avgMarketRate: string;
+  };
+
+  // Job Listings
+  jobListings?: {
+    smartFilters: string;
+    findPerfectMatch: string;
+    searchPlaceholder: string;
+    clearAllFilters: string;
+    categories: string;
+    jobTypes: string;
+    workLocation: string;
+    experienceLevel: string;
+    educationLevel: string;
+    genderPreference: string;
+    budgetRange: string;
+    duration: string;
+    visibility: string;
+    openFilters: string;
+    premiumJobListings: string;
+    discoverFreelancer: string;
+    discoverClient: string;
+    jobsFound: string;
+    allJobs: string;
+  };
+
+  // Job Details
+  jobDetails?: {
+    backToJobs: string;
+    publicJob: string;
+    privateJob: string;
+    type: string;
+    positions: string;
+    additionalInformation: string;
+    jobSite: string;
+    jobSector: string;
+    applicationDeadline: string;
+    jobNotFound: string;
+    linkCopied: string;
+  };
+
+  // Profiles, Applications & Payments
+  profilesAndApps?: {
+    loadingCompanyProfile: string;
+    companyNotFound: string;
+    industry: string;
+    openJobs: string;
+    memberSince: string;
+    connect: string;
+    visitWebsite: string;
+    noActiveJobsByClient: string;
+    budgetPay: string;
+    companyProfileTitle: string;
+    verified: string;
+    companyLogo: string;
+    companyInformation: string;
+    privateClient: string;
+    selectIndustry: string;
+    selectCompanySize: string;
+    legalDocuments: string;
+    tradeLicenseUploaded: string;
+    companyVerified: string;
+    saveCompanyProfile: string;
+    loadingProProfile: string;
+    profileNotFound: string;
+    goBack: string;
+    messageFreelancer: string;
+    inviteToJob: string;
+    jobPendingApproval: string;
+    postJobToInvite: string;
+    rate: string;
+    tenure: string;
+    status: string;
+    education: string;
+    connectAndContact: string;
+    portfolioSite: string;
+    linkedinProfile: string;
+    githubProfile: string;
+    personalWebsite: string;
+    downloadCvResume: string;
+    professionalBiography: string;
+    coreTechStack: string;
+    category: string;
+    companyLabel: string;
+    appliedLabel: string;
+    locationLabel: string;
+    noAdditionalDetails: string;
+    fetchingApplications: string;
+    myApplications: string;
+    noApplicationsFound: string;
+    downloadCv: string;
+    viewPortfolio: string;
+    portfolio: string;
+    message: string;
+    feedback: string;
+    edit: string;
+    delete: string;
+    applicationsManagement: string;
+    allJobs: string;
+    copiedToClipboard: string;
+    copyPhoneNumber: string;
+    loadingDashboard: string;
+    matched: string;
+    totalApplications: string;
+    liveData: string;
+    completedProjects: string;
+    totalEarnings: string;
+    profileViews: string;
+    about: string;
+    workExperience: string;
+    skills: string;
+    certifications: string;
+    preferredJobTypes: string;
+    links: string;
+  };
+
+  // Secondary Pages (Job/Blog/Registration/Directory)
+  secondaryPages?: {
+    lessThan1Month: string;
+    moreThan3Months: string;
+    visibilityLabel: string;
+    publicLabel: string;
+    privateLabel: string;
+    experience: string;
+    education: string;
+    gender: string;
+    category: string;
+    jobSite: string;
+    jobSector: string;
+    compensation: string;
+    visibility: string;
+    enterAdminBlog: string;
+    title: string;
+    featuredImage: string;
+    content: string;
+    loading: string;
+    blogPostNotFound: string;
+    loadingBlogPost: string;
+    editBlogPost: string;
+    backToBlog: string;
+    loadingAccount: string;
+    sharePhoneTitle: string;
+    registrationSuccessful: string;
+    fillDetails: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    country: string;
+    city: string;
+    loadingDirectory: string;
+    directoryLandingPage: string;
+    activePool: string;
+    averagePay: string;
+    avgOnboarding: string;
+  };
+
+  // Admin Pages
+  adminPages?: {
+    signOut: string;
+    openModule: string;
+    enterBlogStudio: string;
+    freelancer: string;
+    primarySkill: string;
+    location: string;
+    completed: string;
+    joined: string;
+    actions: string;
+    view: string;
+    delete: string;
+    enterJobModeration: string;
+    loadingPendingJobs: string;
+    approve: string;
+    decline: string;
+    emailLabel: string;
+    nameLabel: string;
+    phoneLabel: string;
+    roleLabel: string;
+    paymentReceipt: string;
+    failedToLoadImage: string;
   };
 }
 
@@ -672,6 +984,20 @@ const translations: Record<Language, Translations> = {
       cybersecurityAndIT: "Cybersecurity & IT",
       educationAndTutoring: "Education & Tutoring",
       photographyAndVisuals: "Photography & Visuals",
+      exploreSubtitle: "Click any category to explore active opportunities and vetted specialists.",
+      viewMore: "View More",
+      showLess: "Show Less",
+      viewProfile: "View Profile",
+      signInToViewProfile: "Sign in to View Profile",
+      searchFreelancersPlaceholder: "Search name, skill, location...",
+      topRated: "Top Rated",
+      viewAndHireTalent: "View & Hire Talent",
+      signInToHire: "Sign in to Hire",
+      freelancersSuffix: "Freelancers",
+      clickViewProfile: "Click View Profile to see full details.",
+      signInToViewFull: "Sign in to view full freelancer profiles and start hiring.",
+      noFreelancersIn: "No freelancers listed in {category} yet.",
+      noFreelancersMatching: 'No freelancers matching "{query}" in {category}.',
     },
     testimonials: {
       title: "What Our Users Say",
@@ -737,6 +1063,7 @@ const translations: Record<Language, Translations> = {
       blog: "Blog",
       community: "Community",
       api: "API Documentation",
+      siteMap: "Site map",
       madeWith: "Made with",
       inEthiopia: "in Ethiopia",
     },
@@ -744,7 +1071,7 @@ const translations: Record<Language, Translations> = {
       greeting: "Hello! 👋 I'm HustleX AI, your intelligent assistant. I can help you with posting jobs, finding freelancers, creating contracts, managing milestones, payments, profile optimization, bidding strategies, and much more. What would you like to know?",
       placeholder: "Ask me anything about HustleX...",
       thinking: "Thinking...",
-      online: "Online",
+      online: "Sarara Irratti",
       aiThinking: "AI is thinking..."
     },
     common: {
@@ -897,6 +1224,7 @@ const translations: Record<Language, Translations> = {
       isCustomerSupportAvailableAnswer: "Yes! We provide 24/7 customer support through our help center, live chat, and email. Our support team is knowledgeable about both freelancer and client needs and can help resolve any issues quickly.",
       ratePlatform: "How do you ensure platform quality and safety?",
       ratePlatformAnswer: "We verify user profiles, monitor work quality through reviews, and provide secure communication and dedicated support to keep every interaction on HustleX safe and high quality.",
+      viewAllFaqs: "View All FAQs",
     },
     helpCenter: {
       title: "Help Center",
@@ -918,6 +1246,13 @@ const translations: Record<Language, Translations> = {
       allCategories: "All Categories",
       views: "views",
       helpful: "helpful",
+      explore: "Explore",
+      email: "Email",
+      responseTime: "Response Time",
+      within24Hours: "Within 24 hours",
+      available: "Available",
+      support247: "24/7 Support",
+      viewFaq: "View FAQ",
       readMore: "Read More",
       backToHelpCenter: "Back to Help Center",
       noResultsFound: "No results found",
@@ -946,7 +1281,7 @@ const translations: Record<Language, Translations> = {
       founderVisionary: "The visionary behind HustleX, dedicated to empowering Ethiopia's digital workforce",
       founderBio: "Driven by a passion for connecting talent with opportunity, I created HustleX to empower freelancers and clients across Ethiopia and beyond. My goal is simple: make finding work and discovering talent seamless, fair, and inspiring. At HustleX, every connection is a step toward growth, creativity, and success.",
       founderName: "Yohannes Fikre",
-      founderRole: "Founder & CEO",
+      founderRole: "መስራቲን ዋና ፈጻሚ ስራሕን",
       ourStoryFull: "",
       joinCommunity: "Join Our Growing Community",
       joinCommunityDesc: "Whether you're a freelancer looking for opportunities or a business seeking talent, HustleX is your gateway to success in the digital economy.",
@@ -958,8 +1293,8 @@ const translations: Record<Language, Translations> = {
       contactSupport: "Contact Support",
       visitHelpCenter: "Visit Help Center",
       founderCEO: "Founder & CEO",
-      frontendDeveloper: "Front-end Developer",
-      fullstackDeveloper: "Full-stack Developer",
+      frontendDeveloper: "Ogeessa Fuulduraa (Front-end)",
+      fullstackDeveloper: "Ogeessa Guutuu (Full-stack)",
       visionaryLeaderBio: "Visionary leader with 5+ years in tech entrepreneurship, passionate about empowering Ethiopian talent.",
       frontendDeveloperBio: "Frontend developer skilled in React, JavaScript, HTML, and CSS, creating clean, responsive, and user-friendly web applications.",
       fullstackDeveloperBio: "Full-stack developer building robust, scalable solutions for our growing community.",
@@ -981,6 +1316,8 @@ const translations: Record<Language, Translations> = {
       creatingAccount: "Creating Account...",
       alreadyHaveAccount: "Already have an account? Enter your email above to sign in.",
       signIn: "Sign In",
+      adminAccount: "Administrator Account",
+      adminPanel: "HustleX Admin Panel",
       forgotPassword: "Forgot password?",
       signingIn: "Signing In...",
       accountFound: "Account Found",
@@ -1132,6 +1469,275 @@ const translations: Record<Language, Translations> = {
       postingBtn: "Posting...",
       freeTrial: "Free Trial",
     },
+    roleSelection: {
+      chooseYourRole: "Choose Your Role",
+      selectHowToUse: "Select how you want to use HustleX",
+      freelancerTitle: "Freelancer",
+      freelancerDesc: "Find work, build your portfolio, and grow your career",
+      clientTitle: "Client",
+      clientDesc: "Post jobs, hire top talent, and manage your team",
+      adminTitle: "Admin",
+      adminDesc: "Manage the platform, users, and content",
+      failedToSetRole: "Failed to set role. Please try again.",
+      notAuthorizedAdmin: "You are not authorized to access admin features.",
+    },
+    blog: {
+      searchPostsPlaceholder: "Search posts...",
+      loading: "Loading…",
+      noPostsFound: "No posts found.",
+      edit: "Edit",
+      delete: "Delete",
+      deleting: "Deleting...",
+      confirmDelete: "Are you sure you want to delete this blog post?",
+      deleteFailed: "Failed to delete blog post: ",
+      all: "All",
+    },
+    accountSettings: {
+      title: "Account Settings",
+      profilePicture: "Profile Picture *",
+      uploadProfilePicture: "Upload Profile Picture",
+      recommendedSize: "Choose a photo that represents you. Recommended size: 400x400px",
+      chooseImage: "Choose Image",
+      uploadCv: "Upload CV (PDF/DOC) *",
+      portfolioUrl: "Portfolio URL *",
+      profileInformation: "Profile Information",
+      firstName: "First Name *",
+      lastName: "Last Name *",
+      email: "Email *",
+      phone: "Phone *",
+      enterPhone: "Enter phone number",
+      location: "Location *",
+      locationPlaceholder: "City, Country",
+      linkedin: "LinkedIn",
+      github: "GitHub",
+      accountStatus: "Account Status",
+      selectYourStatus: "Select Your Status *",
+      freelancerLabel: "Freelancer",
+      freelancerDesc: "Offer your skills and services",
+      clientLabel: "Client",
+      clientDesc: "Hire talented freelancers",
+      saving: "Saving...",
+      completeRegistration: "Complete Registration",
+      isRequired: "is required",
+      profilePictureRequired: "Profile picture is required",
+      cvRequired: "CV is required",
+      portfolioUrlRequired: "Portfolio URL is required",
+      savedSuccess: "Settings saved successfully! You are now registered as a freelancer.",
+      saveFailed: "Failed to save settings",
+    },
+    dashboards: {
+      overview: "Overview",
+      browseJobs: "Browse Jobs",
+      myApplications: "My Applications",
+      messages: "Messages",
+      profile: "Profile",
+      applications: "Applications",
+      myJobs: "My Jobs",
+      findFreelancers: "Find Freelancers",
+      freelancerTitle: "Freelancer's Dashboard",
+      freelancerSubtitle: "Track your applications, discover opportunities, and grow your freelance career",
+      jobsAvailable: "Jobs Available",
+      jobsWon: "Jobs Won",
+      rating: "Rating",
+      availability: "Availability",
+      notSet: "Not Set",
+      recentActivity: "Recent Activity",
+      noRecentActivity: "No recent activity. Start applying to jobs!",
+      skillDemand: "Skill Demand",
+      openings: "openings",
+      topLocations: "Top Locations",
+      opportunities: "opportunities",
+      performanceOverview: "Performance Overview",
+      profileViews: "Profile Views",
+      completed: "Completed",
+      successRate: "Success Rate",
+      earnings: "Earnings",
+      loadingJobs: "Loading jobs...",
+      noJobsFound: "No jobs found. Check back later for new opportunities!",
+      hiringTitle: "Hiring Dashboard",
+      hiringSubtitle: "Manage your hiring process and find the best talent",
+      activeJobs: "Active Jobs",
+      hired: "Hired",
+      responseTime: "Response Time",
+      monthlyTrends: "Monthly Trends",
+      categoryPerformance: "Category Performance",
+      quickActions: "Quick Actions",
+      viewApplications: "View Applications",
+      reviewPendingApps: "Review pending applications",
+      postNewJob: "Post New Job",
+      createJobPosting: "Create a job posting",
+      activeOpportunities: "active opportunities",
+      avgMarketRate: "avg. market rate",
+    },
+    jobListings: {
+      smartFilters: "Smart Filters",
+      findPerfectMatch: "Find your perfect job match",
+      searchPlaceholder: "Search jobs or categories...",
+      clearAllFilters: "Clear All Filters",
+      categories: "Categories",
+      jobTypes: "Job Types",
+      workLocation: "Work Location",
+      experienceLevel: "Experience Level",
+      educationLevel: "Education Level",
+      genderPreference: "Gender Preference",
+      budgetRange: "Budget Range",
+      duration: "Duration",
+      visibility: "Visibility",
+      openFilters: "Open Filters",
+      premiumJobListings: "Premium Job Listings",
+      discoverFreelancer: "Discover opportunities tailored for you",
+      discoverClient: "Discover top talent for your projects",
+      jobsFound: "Jobs Found",
+      allJobs: "All Jobs",
+    },
+    jobDetails: {
+      backToJobs: "Back to Jobs",
+      publicJob: "Public Job",
+      privateJob: "Private Job",
+      type: "Type",
+      positions: "Positions",
+      additionalInformation: "Additional Information",
+      jobSite: "Job Site",
+      jobSector: "Job Sector",
+      applicationDeadline: "Application Deadline",
+      jobNotFound: "Job not found. It may have been removed or doesn't exist.",
+      linkCopied: "Job link copied to clipboard!",
+    },
+    profilesAndApps: {
+      loadingCompanyProfile: "Loading company profile...",
+      companyNotFound: "Company Not Found",
+      industry: "Industry",
+      openJobs: "Open Jobs",
+      memberSince: "Member Since",
+      connect: "Connect",
+      visitWebsite: "Visit Website",
+      noActiveJobsByClient: "No active job listings posted by this client at the moment.",
+      budgetPay: "Budget / Pay",
+      companyProfileTitle: "Company Profile",
+      verified: "Verified",
+      companyLogo: "Company Logo",
+      companyInformation: "Company Information",
+      privateClient: "Private Client",
+      selectIndustry: "Select Industry",
+      selectCompanySize: "Select Company Size",
+      legalDocuments: "Legal Documents",
+      tradeLicenseUploaded: "Trade License Uploaded",
+      companyVerified: "Company Verified",
+      saveCompanyProfile: "Save Company Profile",
+      loadingProProfile: "Loading professional profile...",
+      profileNotFound: "Profile Not Found",
+      goBack: "Go Back",
+      messageFreelancer: "Message Freelancer",
+      inviteToJob: "Invite to Job",
+      jobPendingApproval: "Job Pending Approval",
+      postJobToInvite: "Post a Job to Invite",
+      rate: "Rate",
+      tenure: "Tenure",
+      status: "Status",
+      education: "Education",
+      connectAndContact: "Connect & Contact",
+      portfolioSite: "Portfolio Site",
+      linkedinProfile: "LinkedIn Profile",
+      githubProfile: "GitHub Profile",
+      personalWebsite: "Personal Website",
+      downloadCvResume: "Download CV / Resume",
+      professionalBiography: "Professional Biography",
+      coreTechStack: "Core Tech Stack & Expertise",
+      category: "Category",
+      companyLabel: "Company:",
+      appliedLabel: "Applied:",
+      locationLabel: "Location:",
+      noAdditionalDetails: "No additional details available.",
+      fetchingApplications: "Fetching your applications...",
+      myApplications: "My Applications",
+      noApplicationsFound: "No applications found",
+      downloadCv: "Download CV",
+      viewPortfolio: "View Portfolio",
+      portfolio: "Portfolio",
+      message: "Message",
+      feedback: "Feedback",
+      edit: "Edit",
+      delete: "Delete",
+      applicationsManagement: "Applications Management",
+      allJobs: "All Jobs",
+      copiedToClipboard: "Copied to Clipboard!",
+      copyPhoneNumber: "Copy Phone Number",
+      loadingDashboard: "Loading your dashboard...",
+      matched: "Matched:",
+      totalApplications: "Total Applications",
+      liveData: "Live data",
+      completedProjects: "Completed Projects",
+      totalEarnings: "Total Earnings",
+      profileViews: "Profile Views",
+      about: "About",
+      workExperience: "Work Experience",
+      skills: "Skills",
+      certifications: "Certifications",
+      preferredJobTypes: "Preferred Job Types",
+      links: "Links",
+    },
+    secondaryPages: {
+      lessThan1Month: "Less than 1 month",
+      moreThan3Months: "More than 3 months",
+      visibilityLabel: "Visibility:",
+      publicLabel: "Public",
+      privateLabel: "Private",
+      experience: "Experience",
+      education: "Education",
+      gender: "Gender",
+      category: "Category",
+      jobSite: "Job Site",
+      jobSector: "Job Sector",
+      compensation: "Compensation",
+      visibility: "Visibility",
+      enterAdminBlog: "Enter Admin Blog",
+      title: "Title",
+      featuredImage: "Featured Image",
+      content: "Content",
+      loading: "Loading...",
+      blogPostNotFound: "Blog Post Not Found",
+      loadingBlogPost: "Loading blog post...",
+      editBlogPost: "Edit Blog Post",
+      backToBlog: "Back to Blog",
+      loadingAccount: "Loading your account...",
+      sharePhoneTitle: "Share Your Phone Number?",
+      registrationSuccessful: "Registration Successful!",
+      fillDetails: "Fill in your details to get started",
+      email: "Email",
+      firstName: "First Name",
+      lastName: "Last Name",
+      dateOfBirth: "Date of Birth",
+      country: "Country",
+      city: "City",
+      loadingDirectory: "Loading custom directory...",
+      directoryLandingPage: "Directory Landing Page",
+      activePool: "Active Pool",
+      averagePay: "Average Pay",
+      avgOnboarding: "Avg. Onboarding",
+    },
+    adminPages: {
+      signOut: "Sign Out",
+      openModule: "Open module",
+      enterBlogStudio: "Enter Blog Studio",
+      freelancer: "Freelancer",
+      primarySkill: "Primary Skill",
+      location: "Location",
+      completed: "Completed",
+      joined: "Joined",
+      actions: "Actions",
+      view: "View",
+      delete: "Delete",
+      enterJobModeration: "Enter Job Moderation",
+      loadingPendingJobs: "Loading pending jobs...",
+      approve: "Approve",
+      decline: "Decline",
+      emailLabel: "Email:",
+      nameLabel: "Name:",
+      phoneLabel: "Phone:",
+      roleLabel: "Role:",
+      paymentReceipt: "Payment Receipt",
+      failedToLoadImage: "Failed to load image",
+    },
   },
   am: {
     nav: {
@@ -1145,7 +1751,7 @@ const translations: Record<Language, Translations> = {
       contact: "ያግኙን",
       findFreelancers: "ነጻ ሰራተኞችን ያግኙ",
       logIn: "ግባ",
-      signUp: "ተመዝግብ",
+      signUp: "ተመዝገብ",
     },
     hero: {
       title: "በብልሃት ይሥሩ።",
@@ -1228,6 +1834,20 @@ const translations: Record<Language, Translations> = {
       cybersecurityAndIT: "ሳይበር ደህንነት እና አይቲ",
       educationAndTutoring: "ትምህርት እና ማስተማር",
       photographyAndVisuals: "ፎቶግራፍ እና ምስሎች",
+      exploreSubtitle: "ንቁ እድሎችን እና የተረጋገጡ ባለሙያዎችን ለማሰስ ማንኛውንም ምድብ ይጫኑ።",
+      viewMore: "ተጨማሪ ይመልከቱ",
+      showLess: "ያነሰ አሳይ",
+      viewProfile: "መገለጫ ይመልከቱ",
+      signInToViewProfile: "መገለጫ ለማየት ይግቡ",
+      searchFreelancersPlaceholder: "ስም፣ ክህሎት፣ ቦታ ይፈልጉ...",
+      topRated: "ከፍተኛ ደረጃ",
+      viewAndHireTalent: "ባለሙያ ይመልከቱ እና ይቅጠሩ",
+      signInToHire: "ለመቅጠር ይግቡ",
+      freelancersSuffix: "ነጻ ሰራተኞች",
+      clickViewProfile: "ሙሉ ዝርዝሮችን ለማየት መገለጫ ይመልከቱን ይጫኑ።",
+      signInToViewFull: "ሙሉ የነጻ ሰራተኛ መገለጫዎችን ለማየት እና መቅጠር ለመጀመር ይግቡ።",
+      noFreelancersIn: "በ{category} ውስጥ ገና ምንም ነጻ ሰራተኞች አልተዘረዘሩም።",
+      noFreelancersMatching: 'በ{category} ውስጥ ከ"{query}" ጋር የሚዛመድ ነጻ ሰራተኛ የለም።',
     },
     testimonials: {
       title: "የተጠቃሚዎቻችን አስተያየት",
@@ -1254,14 +1874,14 @@ const translations: Record<Language, Translations> = {
       subtitleHighlight: "ወደ ስኬት ጉዞዎን ይጀምሩ!",
       getStarted: "ዛሬ ይጀምሩ",
       learnMore: "ተጨማሪ ይወቁ",
-      findDreamWork: "የምትመኙትን ስራ ያግኙ",
+      findDreamWork: "የሚመኙትን ስራ ያግኙ",
     },
     howItWorks: {
       title: "አሠራሩ እንዴት ነው?",
       subtitle: "HustleX ነጻ ስራ ጉዞዎን በቀላል ደረጃዎች እንዴት እንደሚቀይር ይመልከቱ!",
       videoSubtitle: "HustleX",
       steps: {
-        step1: { title: "🔍 ሥራዎችን ይፈልጉ", desc: "በቀጣሪዎች የተለጠፉ የተለያዩ የነፃ ሙያ (Freelance) ሥራዎችን ያጡ። ከእርስዎ ክህሎት ጋር ትክክለኛ ተስማሚነት ያላቸውን ለመለየት ማጣሪያዎችን ይጠቀሙ።" },
+        step1: { title: "🔍 ሥራዎችን ይፈልጉ", desc: "በቀጣሪዎች የተለጠፉ የተለያዩ የነፃ ሙያ (Freelance) ሥራዎችን ያስሱ። ከእርስዎ ክህሎት ጋር ትክክለኛ ተስማሚነት ያላቸውን ለመለየት ማጣሪያዎችን ይጠቀሙ።" },
         step2: { title: "📝 ያመልክቱ ወይም ይልጠፉ", desc: "ነፃ ሙያተኞች ከክህሎታቸው ጋር ለሚሄዱ ሥራዎች ማመልከት ይችላሉ፤ ደንበኞች ደግሞ አስፈላጊውን ዝርዝር መረጃ በማካተት አዳዲስ ሥራዎችን መለጠፍ ይችላሉ።" },
         step3: { title: "💬 ይገናኙ እና ይሥሩ", desc: "በመድረካችን አማካኝነት ደህንነቱ በተጠበቀ ሁኔታ ይነጋገሩ፣ ተግባራቱን ያጠናቅቁ እንዲሁም ጥራት ያለው ሥራ ያስረክቡ።" },
         step4: { title: "💰 ክፍያዎን ይቀበሉ", desc: "ሥራው ተጠናቆ ተቀባይነት ካገኘ በኋላ፣ ክፍያውን በቀጥታ ከደንበኛዎ ጋር ማመቻቸት ይችላሉ።" },
@@ -1293,6 +1913,7 @@ const translations: Record<Language, Translations> = {
       blog: "ብሎግ",
       community: "ማህበረሰብ",
       api: "API ሰነድ",
+      siteMap: "የጣቢያ ካርታ",
       madeWith: "በ",
       inEthiopia: "ኢትዮጵያ ውስጥ ተሰራ",
     },
@@ -1367,8 +1988,8 @@ const translations: Record<Language, Translations> = {
       accessToJobListings: "የተለጠፉ ሥራዎችን የማየት ዕድል",
       postUpTo10JobsPerMonth: "በወር እስከ 10 ሥራዎችን መለጠፍ",
       unlimitedFreelancerBrowsing: "የነፃ ሙያተኞችን መገለጫ ያለገደብ ማሰስ",
-      priorityMessaging: "ቅድመ-ድህነት ያለው የጽሑፍ መልእክት ልውውጥ",
-      prioritySupport: "ቅድመ-ድህነት ያለው ድጋፍ",
+      priorityMessaging: "ቅድሚያ የሚሰጠው የጽሑፍ መልእክት ልውውጥ",
+      prioritySupport: "ቅድሚያ የሚሰጠው ድጋፍ",
       advancedSearchFilters: "የላቀ የፍለጋ ማጣሪያዎች",
       jobAnalyticsDashboard: "የሥራዎች ስታቲስቲክስ ዳሽቦርድ",
       featuredJobListings: "ጎልተው የሚታዩ የሥራ ማስታወቂያዎች",
@@ -1422,7 +2043,7 @@ const translations: Record<Language, Translations> = {
       sendMessage: "መልእክት ላክ",
       visitOurOffice: "ቢሮችን ይጎብኙ",
       hustleXHQ: "HustleX ዋና ቢሮ",
-      officeLocationDescription: "በአዲስ አበባ የንግድ ወረዳ ማዕከል ውስጥ የሚገኘው ቢራችን በኢትዮጵያ በሚያድገው የነጻ ስራ ስርዓት ውስጥ ለፈጠራ እና ለትብብር ማዕከላዊ ማዕከል እንደሚያገለግል ነው።",
+      officeLocationDescription: "በአዲስ አበባ የንግድ ወረዳ ማዕከል ውስጥ የሚገኘው ቢሯችን በኢትዮጵያ በሚያድገው የነጻ ስራ ስርዓት ውስጥ ለፈጠራ እና ለትብብር ማዕከላዊ ማዕከል ሆኖ ያገለግላል።",
       openInGoogleMaps: "በGoogle Maps ውስጥ ክፈት",
       followUs: "ይከተሉን",
       needQuickAnswers: "ፈጣን መልሶች ይፈልጋሉ?",
@@ -1434,25 +2055,26 @@ const translations: Record<Language, Translations> = {
     },
     faq: {
       whatIsHustleX: "HustleX ምንድን ነው?",
-      whatIsHustleXAnswer: "HustleX የኢትዮጵያ ዋና የነጻ ስራ መድረክ ነው፣ ታላላቅ የኢትዮጵያ ነጻ ሰራተኞችን ከዓለም አቀፍ ንግዶች ጋር ያገናኛል። ደንበኞች የበቁ ሙያዊዎችን ሊያገኙ እና ነጻ ሰራተኞች ክህሎታቸውን ሊያሳዩ የሚችሉበት ደህንነቱ የተጠበቀ እና አስተማማኝ ገበያ እናቀርባለን።",
+      whatIsHustleXAnswer: "HustleX የኢትዮጵያ ዋና የነጻ ስራ መድረክ ነው፣ ታላላቅ የኢትዮጵያ ነጻ ሰራተኞችን ከዓለም አቀፍ ንግዶች ጋር ያገናኛል። ደንበኞች ብቁ ባለሙያዎችን ሊያገኙ እና ነጻ ሰራተኞች ክህሎታቸውን ሊያሳዩ የሚችሉበት ደህንነቱ የተጠበቀ እና አስተማማኝ ገበያ እናቀርባለን።",
       howDoIGetStartedAsFreelancer: "እንደ ነፃ ሙያተኛ ሥራ እንዴት መጀመር ይቻላል?",
-      howDoIGetStartedAsFreelancerAnswer: "መጀመር ቀላል ነው! በቀላሉ ነጻ መለያ ይፍጠሩ፣ መገለጫዎን በክህሎቶችዎ እና በልምድዎ ይሙሉ፣ እና የሚገኙ ፕሮጀክቶችን ማስላት ይጀምሩ። ለምትኩ ደንበኞች ስራዎን ለማሳየት አስደሳች የስራ ማስታወሻ ሊፍጠሩ ይችላሉ።",
+      howDoIGetStartedAsFreelancerAnswer: "መጀመር ቀላል ነው! በቀላሉ ነጻ መለያ ይፍጠሩ፣ መገለጫዎን በክህሎቶችዎ እና በልምድዎ ይሙሉ፣ እና የሚገኙ ፕሮጀክቶችን ማሰስ ይጀምሩ። ለደንበኞች ስራዎን ለማሳየት ማራኪ ፖርትፎሊዮ መፍጠር ይችላሉ።",
       howDoIPostJobAsClient: "እንደ ደንበኛ ስራ እንዴት ማስቀመጥ እችላለሁ?",
-      howDoIPostJobAsClientAnswer: "እንደ ደንበኛ፣ መለያ በመፍጠር፣ 'ስራ ማስቀመጥ' ክፍል ላይ በመሄድ፣ እና ስለ ፕሮጀክትዎ ዝርዝር መረጃ ማቅረብ ስራዎችን ማስቀመጥ ይችላሉ። ይህ ዝርዝር መረጃ የሚያካትተው መስፈርቶች፣ በጀት፣ የጊዜ ሰሌዳ፣ እና የሚያስፈልጉ ክህሎቶችን ያካትታል። መድረካችን ከብቃዎች ነጻ ሰራተኞች ጋር ያዛምድዎታል።",
+      howDoIPostJobAsClientAnswer: "እንደ ደንበኛ፣ መለያ በመፍጠር፣ 'ስራ ማስቀመጥ' ክፍል ላይ በመሄድ፣ እና ስለ ፕሮጀክትዎ ዝርዝር መረጃ ማቅረብ ስራዎችን ማስቀመጥ ይችላሉ። ይህ ዝርዝር መረጃ የሚያካትተው መስፈርቶች፣ በጀት፣ የጊዜ ሰሌዳ፣ እና የሚያስፈልጉ ክህሎቶችን ያካትታል። መድረካችን ከብቁ ነጻ ሰራተኞች ጋር ያዛምድዎታል።",
       whatAreTheFees: "የሃስልኤክስ አገልግሎት ክፍያ ስንት ነው?",
-      whatAreTheFeesAnswer: "ለነጻ ሰራተኞች፣ አገልግሎት ክፍያ አንሰርስም። ደንበኞች ስራዎችን በነጻ ማስቀመጥ ይችላሉ። ተጨማሪ ጥቅሞች እና ዝቅተኛ ክፍያዎች ያላቸውን ፕሪሚየም አባልነት እናቀርባለን።",
+      whatAreTheFeesAnswer: "ለነጻ ሰራተኞች፣ የአገልግሎት ክፍያ አናስከፍልም። ደንበኞች ስራዎችን በነጻ ማስቀመጥ ይችላሉ። ተጨማሪ ጥቅሞች እና ዝቅተኛ ክፍያዎች ያላቸውን ፕሪሚየም አባልነት እናቀርባለን።",
       whatCategoriesAvailable: "ምን ዓይነት የስራ ምድቦች ይገኛሉ?",
-      whatCategoriesAvailableAnswer: "ከ200 በላይ የተለያዩ ክህሎቶችን በዋና ዋና ምድቦች እንደሚከተሉት እንደሚከተሉት እንደርዳለን፡ ልማት፣ ዲዛይን፣ ግብይት፣ ጽሁፍ፣ ሞባይል ልማት፣ የንግድ ምክክር፣ ትርጉም፣ እና ብዙ ሌሎች ልዩ አገልግሎቶች።",
+      whatCategoriesAvailableAnswer: "ከ200 በላይ የተለያዩ ክህሎቶችን በዋና ዋና ምድቦች እንደሚከተለው እንሸፍናለን፡ ልማት፣ ዲዛይን፣ ግብይት፣ ጽሁፍ፣ ሞባይል ልማት፣ የንግድ ምክክር፣ ትርጉም፣ እና ብዙ ሌሎች ልዩ አገልግሎቶች።",
       howDoICommunicate: "ከነጻ ሰራተኛዬ/ደንበኛዬ እንዴት እገናኛለሁ?",
       howDoICommunicateAnswer: "መድረካችን ለደህንነቱ የተጠበቀ ግንኙነት የተገነባ የመልእክት መሳሪያዎችን ያቀርባል። ነጻ ሰራተኛው እና ደንበኛው በዚህ የመልእክት መሳሪያዎች ወይም በቀጥታ በኢሜይል ሊገናኙ ይችላሉ።",
       whatIfNotSatisfied: "ከስራው ካልደሰትሁስ?",
-      whatIfNotSatisfiedAnswer: "ማንኛውንም ችግር ለመቅረጽ የክርክር መፍትሄ ሂደት አለን። ካልደሰትሁ፣ ማሻሻያዎችን ማመልከት ወይም ክርክር ማመልከት ይችላሉ። የድጋፍ ቡድናችን ይመራል እና ለሁለቱም ወገኖች ፍትሃዊ መፍትሄ ለማግኘት ይሠራል።",
+      whatIfNotSatisfiedAnswer: "ማንኛውንም ችግር ለመፍታት የክርክር መፍትሄ ሂደት አለን። ካልተደሰቱ፣ ማሻሻያዎችን መጠየቅ ወይም ክርክር ማመልከት ይችላሉ። የድጋፍ ቡድናችን ይመራል እና ለሁለቱም ወገኖች ፍትሃዊ መፍትሄ ለማግኘት ይሠራል።",
       canIWorkInternationally: "ከዓለም አቀፍ ደንበኞች/ነጻ ሰራተኞች መስራት እችላለሁ?",
       canIWorkInternationallyAnswer: "በጣም! HustleX የኢትዮጵያ ችሎታን ከዓለም አቀፍ ደንበኞች ጋር ያገናኛል።",
       isCustomerSupportAvailable: "የደንበኛ ድጋፍ ይገኛል?",
       isCustomerSupportAvailableAnswer: "አዎ! በ24/7 የደንበኛ ድጋፍ እናቀርባለን በእርዳታ ማዕከላችን፣ ቀጥታ ውይይት፣ እና ኢሜይል። የድጋፍ ቡድናችን ስለ ነጻ ሰራተኞች እና ደንበኞች ፍላጎቶች የተማረ ነው እና ማንኛውንም ችግር በፍጥነት ለመፍታት ይረዳል።",
       ratePlatform: "የመድረኩን ደህንነት እና ጥራት እንዴት ታረጋግጣላችሁ?",
-      ratePlatformAnswer: "የተረጋገጡ መገለጫዎችን እናረጋግጣለን፣ በግምገማዎች አማካኝነት የሥራ ጥራትን እከታተላለን፣ ደህንነቱ የተጠበቀ ግንኙነት እና ልዩ ድጋፍ በማቅረብም በሃስልኤክስ ላይ ያለው ሁሉም ግንኙነት ደህንነቱ የተጠበቀና ጥራት ያለው እንዲሆን እናደርጋለን።",
+      ratePlatformAnswer: "የተረጋገጡ መገለጫዎችን እናረጋግጣለን፣ በግምገማዎች አማካኝነት የሥራ ጥራትን እንከታተላለን፣ ደህንነቱ የተጠበቀ ግንኙነት እና ልዩ ድጋፍ በማቅረብም በሃስልኤክስ ላይ ያለው ሁሉም ግንኙነት ደህንነቱ የተጠበቀና ጥራት ያለው እንዲሆን እናደርጋለን።",
+      viewAllFaqs: "ሁሉንም ጥያቄዎች ይመልከቱ",
     },
     helpCenter: {
       title: "እርዳታ ማዕከል",
@@ -1464,18 +2086,25 @@ const translations: Record<Language, Translations> = {
       usingHustleXDesc: "ስራዎች፣ ሐሳቦች፣ መልእክት፣ እና ማሰማራት።",
       billingPayments: "ክፍያ እና ክፍያዎች",
       billingPaymentsDesc: "ክፍያ ሰነዶች፣ ክፍያዎች፣ እና ክርክሮች።",
-      securitySafety: "ደህንነት እና ደህንነት",
+      securitySafety: "ደህንነት እና ጥበቃ",
       securitySafetyDesc: "የመለያ ጥበቃ እና ምርጥ ልምዶች።",
       freelancerSuccess: "የነጻ ሰራተኛ ስኬት",
-      freelancerSuccessDesc: "ለማብራራት እና ስራ ለማሸነፍ ምክሮች።",
+      freelancerSuccessDesc: "ጎልተው ለመታየት እና ስራ ለማሸነፍ ምክሮች።",
       forClients: "ለደንበኞች",
       forClientsDesc: "ማሰማራት፣ ፕሮጀክቶችን ማስተዳደር፣ እና ክፍያዎች።",
       popularArticles: "ታዋቂ ጽሑፎች",
       allCategories: "ሁሉም ምድቦች",
-      browseByCategory: "በምድብ ይሻሩ",
+      browseByCategory: "በምድብ ያስሱ",
       frequentlyAskedQuestions: "ተደጋግሞ የሚጠየቁ ጥያቄዎች",
       views: "እይታዎች",
-      helpful: "አጋይ",
+      helpful: "ጠቃሚ",
+      explore: "ያስሱ",
+      email: "ኢሜይል",
+      responseTime: "የምላሽ ጊዜ",
+      within24Hours: "በ24 ሰዓት ውስጥ",
+      available: "ይገኛል",
+      support247: "24/7 ድጋፍ",
+      viewFaq: "ጥያቄዎችን ይመልከቱ",
       readMore: "ተጨማሪ ያንብቡ",
       backToHelpCenter: "ወደ እርዳታ ማዕከል ተመለስ",
       noResultsFound: "ምንም ውጤት አልተገኘም",
@@ -1492,8 +2121,8 @@ const translations: Record<Language, Translations> = {
       innovationDesc: "ለነፃ ሙያተኞች ማኅበረሰብ ዘመናዊና አዳዲስ መፍትሔዎችን ለማቅረብ ሁልጊዜም በፈጠራ እንሠራለን።",
       community: "ማኅበረሰብ (Community)",
       communityDesc: "በኢትዮጵያና ከዚያም ባሻገር ክህሎት እና ዕድል የሚገናኙበት ደጋፊ ማኅበረሰብ እንገነባለን።",
-      excellence: "ላቀ ደረጃ (Excellence)",
-      excellenceDesc: "ከፍተኛ ጥራት ያለው አገልግሎት ለመስጠት እና ሙያዊ እድገትን ለማበራታት እንተጋለን።",
+      excellence: "የላቀ ደረጃ (Excellence)",
+      excellenceDesc: "ከፍተኛ ጥራት ያለው አገልግሎት ለመስጠት እና ሙያዊ እድገትን ለማበረታታት እንተጋለን።",
       globalReach: "ዓለም አቀፍ ተዳራሽነት (Global Reach)",
       globalReachDesc: "በመድረካችን አማካኝነት የኢትዮጵያውያን ክህሎትን በዓለም ዙሪያ ካሉ የሥራ ዕድሎች ጋር እናገናኛለን።",
       meetOurTeam: "የቡድን አባላቶቻችንን ይተዋወቁ",
@@ -1507,9 +2136,9 @@ const translations: Record<Language, Translations> = {
       founderRole: "መሥራች እና ዋና ሥራ አስፈጻሚ",
       ourStoryFull: "",
       joinCommunity: "እያደገ የመጣው ማኅበረሰባችን አካል ይሁኑ",
-      joinCommunityDesc: "ዕድሎችን የሚፈልጉ የነፃ ሙያተኛ ይሁኑ ወይም ክህሎት ያላቸውን ሙያተኞች የሚፈልጉ ድርጅት፣ ሃስልኤክስ (HustleX) በዲጂታል ኤኮኖሚው ውስጥ ለምናስመዘግቡት ስኬት ዋና መግቢያዎ ነው።",
+      joinCommunityDesc: "ዕድሎችን የሚፈልጉ የነፃ ሙያተኛ ይሁኑ ወይም ክህሎት ያላቸውን ሙያተኞች የሚፈልጉ ድርጅት፣ ሃስልኤክስ (HustleX) በዲጂታል ኤኮኖሚው ውስጥ ለሚያስመዘግቡት ስኬት ዋና መግቢያዎ ነው።",
       getStartedToday: "ዛሬውኑ ይጀምሩ!",
-      gotQuestions: "ጥያቄዎች አሉዎት? መልሶች አለን!",
+      gotQuestions: "ጥያቄዎች አሉዎት? መልሶች አሉን!",
       gotQuestionsDesc: "HustleXን ስለመጠቀም ለተለመዱ ጥያቄዎች መልሶችን ያግኙ። የሚፈልጉትን ማግኘት አልቻሉም? የድጋፍ ቡድናችንን ያግኙ።",
       stillHaveQuestions: "አሁንም ጥያቄዎች አሉዎት?",
       stillHaveQuestionsDesc: "የድጋፍ ቡድናችን በHustleX ላይ እንዲሳካላችሁ ለመርዳት እዚህ አለ።",
@@ -1539,7 +2168,9 @@ const translations: Record<Language, Translations> = {
       creatingAccount: "መለያ እየተፈጠረ ነው...",
       alreadyHaveAccount: "አስቀድመው መለያ አሎት? ኢሜይልዎን ከላይ ያስገቡ እና ይግቡ።",
       signIn: "ግባ",
-      forgotPassword: "የይለፍ ቃል ረሳኽሁ?",
+      adminAccount: "የአስተዳዳሪ መለያ",
+      adminPanel: "የHustleX አስተዳደር ፓነል",
+      forgotPassword: "የይለፍ ቃል ረሱ?",
       signingIn: "እየገባን ነው...",
       accountFound: "መለያ ተገኝቷል",
       accountExistsMessage: "በዚህ ኢሜይል የተመዘገበ መለያ አለ። ማድረግ ይችላሉ:",
@@ -1572,15 +2203,15 @@ const translations: Record<Language, Translations> = {
       useYourEmail: "ኢሜይልዎን ይጠቀሙ",
       email: "ኢሜይል",
       password: "የይለፍ ቃል",
-      forgotPassword: "የይለፍ ቃል ረሳኽሁ?",
+      forgotPassword: "የይለፍ ቃል ረሱ?",
       signingIn: "እየገባን ነው...",
       signIn: "ግባ",
       dontHaveAccount: "መለያ የሎትም?",
-      signUp: "ይመዝግቡ",
+      signUp: "ይመዝገቡ",
       incorrectEmailOrPassword: "ልክ ያልሆነ ኢሜይል ወይም የይለፍ ቃል። እባክዎ እንደገና ይሞክሩ።",
       googleLoginFailed: "በGoogle መግባት አልተሳካም",
       googleLoginComingSoon: "በGoogle መግባት በቅርብ ጊዜ ይተገበራል። እባክዎ ኢሜይል/የይለፍ ቃል ይጠቀሙ።",
-      failedToAddRole: "ሚና ማክር አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
+      failedToAddRole: "ሚና ማከል አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
     },
     postJob: {
       postAJob: "ስራ ለጥፍ",
@@ -1690,6 +2321,275 @@ const translations: Record<Language, Translations> = {
       postingBtn: "እየተለጠፈ ነው...",
       freeTrial: "ነጻ ሙከራ",
     },
+    roleSelection: {
+      chooseYourRole: "ሚናዎን ይምረጡ",
+      selectHowToUse: "HustleXን እንዴት መጠቀም እንደሚፈልጉ ይምረጡ",
+      freelancerTitle: "ነጻ ሰራተኛ",
+      freelancerDesc: "ስራ ያግኙ፣ ፖርትፎሊዮዎን ይገንቡ እና ስራዎን ያሳድጉ",
+      clientTitle: "ደንበኛ",
+      clientDesc: "ስራዎችን ይለጥፉ፣ ምርጥ ባለሙያዎችን ይቅጠሩ እና ቡድንዎን ያስተዳድሩ",
+      adminTitle: "አስተዳዳሪ",
+      adminDesc: "መድረኩን፣ ተጠቃሚዎችን እና ይዘቶችን ያስተዳድሩ",
+      failedToSetRole: "ሚና ማዘጋጀት አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
+      notAuthorizedAdmin: "የአስተዳዳሪ ባህሪያትን ለመጠቀም ፈቃድ የለዎትም።",
+    },
+    blog: {
+      searchPostsPlaceholder: "ጽሑፎችን ይፈልጉ...",
+      loading: "በመጫን ላይ…",
+      noPostsFound: "ምንም ጽሑፍ አልተገኘም።",
+      edit: "አርትዕ",
+      delete: "ሰርዝ",
+      deleting: "በመሰረዝ ላይ...",
+      confirmDelete: "ይህን የብሎግ ጽሑፍ መሰረዝ እንደሚፈልጉ እርግጠኛ ነዎት?",
+      deleteFailed: "የብሎግ ጽሑፉን መሰረዝ አልተሳካም: ",
+      all: "ሁሉም",
+    },
+    accountSettings: {
+      title: "የመለያ ቅንብሮች",
+      profilePicture: "የመገለጫ ፎቶ *",
+      uploadProfilePicture: "የመገለጫ ፎቶ ይጫኑ",
+      recommendedSize: "እርስዎን የሚወክል ፎቶ ይምረጡ። የሚመከር መጠን: 400x400px",
+      chooseImage: "ምስል ይምረጡ",
+      uploadCv: "CV ይጫኑ (PDF/DOC) *",
+      portfolioUrl: "የፖርትፎሊዮ አድራሻ (URL) *",
+      profileInformation: "የመገለጫ መረጃ",
+      firstName: "የመጀመሪያ ስም *",
+      lastName: "የአያት ስም *",
+      email: "ኢሜይል *",
+      phone: "ስልክ *",
+      enterPhone: "የስልክ ቁጥር ያስገቡ",
+      location: "ቦታ *",
+      locationPlaceholder: "ከተማ፣ ሀገር",
+      linkedin: "LinkedIn",
+      github: "GitHub",
+      accountStatus: "የመለያ ሁኔታ",
+      selectYourStatus: "ሁኔታዎን ይምረጡ *",
+      freelancerLabel: "ነጻ ሰራተኛ",
+      freelancerDesc: "ክህሎትዎን እና አገልግሎትዎን ያቅርቡ",
+      clientLabel: "ደንበኛ",
+      clientDesc: "ብቁ ነጻ ሰራተኞችን ይቅጠሩ",
+      saving: "በማስቀመጥ ላይ...",
+      completeRegistration: "ምዝገባውን ያጠናቅቁ",
+      isRequired: "ያስፈልጋል",
+      profilePictureRequired: "የመገለጫ ፎቶ ያስፈልጋል",
+      cvRequired: "CV ያስፈልጋል",
+      portfolioUrlRequired: "የፖርትፎሊዮ አድራሻ ያስፈልጋል",
+      savedSuccess: "ቅንብሮች በተሳካ ሁኔታ ተቀምጠዋል! አሁን እንደ ነጻ ሰራተኛ ተመዝግበዋል።",
+      saveFailed: "ቅንብሮችን ማስቀመጥ አልተሳካም",
+    },
+    dashboards: {
+      overview: "አጠቃላይ እይታ",
+      browseJobs: "ስራዎችን ያስሱ",
+      myApplications: "የእኔ ማመልከቻዎች",
+      messages: "መልእክቶች",
+      profile: "መገለጫ",
+      applications: "ማመልከቻዎች",
+      myJobs: "የእኔ ስራዎች",
+      findFreelancers: "ነጻ ሰራተኞችን ያግኙ",
+      freelancerTitle: "የነጻ ሰራተኛ ዳሽቦርድ",
+      freelancerSubtitle: "ማመልከቻዎችዎን ይከታተሉ፣ እድሎችን ያግኙ እና የነጻ ስራ ጉዞዎን ያሳድጉ",
+      jobsAvailable: "የሚገኙ ስራዎች",
+      jobsWon: "ያሸነፏቸው ስራዎች",
+      rating: "ደረጃ",
+      availability: "ዝግጁነት",
+      notSet: "አልተዘጋጀም",
+      recentActivity: "የቅርብ ጊዜ እንቅስቃሴ",
+      noRecentActivity: "የቅርብ ጊዜ እንቅስቃሴ የለም። ለስራዎች ማመልከት ይጀምሩ!",
+      skillDemand: "የክህሎት ፍላጎት",
+      openings: "ክፍት ቦታዎች",
+      topLocations: "ከፍተኛ አካባቢዎች",
+      opportunities: "እድሎች",
+      performanceOverview: "የአፈጻጸም አጠቃላይ እይታ",
+      profileViews: "የመገለጫ እይታዎች",
+      completed: "የተጠናቀቁ",
+      successRate: "የስኬት መጠን",
+      earnings: "ገቢ",
+      loadingJobs: "ስራዎችን በመጫን ላይ...",
+      noJobsFound: "ምንም ስራ አልተገኘም። ለአዳዲስ እድሎች ቆይተው ይመልከቱ!",
+      hiringTitle: "የቅጥር ዳሽቦርድ",
+      hiringSubtitle: "የቅጥር ሂደትዎን ያስተዳድሩ እና ምርጥ ባለሙያዎችን ያግኙ",
+      activeJobs: "ንቁ ስራዎች",
+      hired: "የተቀጠሩ",
+      responseTime: "የምላሽ ጊዜ",
+      monthlyTrends: "ወርሃዊ አዝማሚያዎች",
+      categoryPerformance: "የምድብ አፈጻጸም",
+      quickActions: "ፈጣን እርምጃዎች",
+      viewApplications: "ማመልከቻዎችን ይመልከቱ",
+      reviewPendingApps: "በመጠባበቅ ላይ ያሉ ማመልከቻዎችን ይገምግሙ",
+      postNewJob: "አዲስ ስራ ይለጥፉ",
+      createJobPosting: "የስራ ማስታወቂያ ይፍጠሩ",
+      activeOpportunities: "ንቁ እድሎች",
+      avgMarketRate: "አማካይ የገበያ ዋጋ",
+    },
+    jobListings: {
+      smartFilters: "ብልህ ማጣሪያዎች",
+      findPerfectMatch: "ለእርስዎ ተስማሚ የሆነውን ስራ ያግኙ",
+      searchPlaceholder: "ስራዎችን ወይም ምድቦችን ይፈልጉ...",
+      clearAllFilters: "ሁሉንም ማጣሪያዎች አጽዳ",
+      categories: "ምድቦች",
+      jobTypes: "የስራ አይነቶች",
+      workLocation: "የስራ ቦታ",
+      experienceLevel: "የልምድ ደረጃ",
+      educationLevel: "የትምህርት ደረጃ",
+      genderPreference: "የጾታ ምርጫ",
+      budgetRange: "የበጀት ክልል",
+      duration: "የጊዜ ቆይታ",
+      visibility: "እይታ",
+      openFilters: "ማጣሪያዎችን ክፈት",
+      premiumJobListings: "የላቁ የስራ ዝርዝሮች",
+      discoverFreelancer: "ለእርስዎ የተዘጋጁ እድሎችን ያግኙ",
+      discoverClient: "ለፕሮጀክቶችዎ ምርጥ ባለሙያዎችን ያግኙ",
+      jobsFound: "የተገኙ ስራዎች",
+      allJobs: "ሁሉም ስራዎች",
+    },
+    jobDetails: {
+      backToJobs: "ወደ ስራዎች ተመለስ",
+      publicJob: "የህዝብ ስራ",
+      privateJob: "የግል ስራ",
+      type: "አይነት",
+      positions: "ክፍት ቦታዎች",
+      additionalInformation: "ተጨማሪ መረጃ",
+      jobSite: "የስራ ገጽ",
+      jobSector: "የስራ ዘርፍ",
+      applicationDeadline: "የማመልከቻ መጨረሻ ቀን",
+      jobNotFound: "ስራው አልተገኘም። ምናልባት ተሰርዟል ወይም የለም።",
+      linkCopied: "የስራው አገናኝ ወደ ቅንጥብ ሰሌዳ ተቀድቷል!",
+    },
+    profilesAndApps: {
+      loadingCompanyProfile: "የኩባንያ መገለጫ በመጫን ላይ...",
+      companyNotFound: "ኩባንያው አልተገኘም",
+      industry: "ዘርፍ",
+      openJobs: "ክፍት ስራዎች",
+      memberSince: "አባል የሆኑበት",
+      connect: "ይገናኙ",
+      visitWebsite: "ድር ጣቢያ ይጎብኙ",
+      noActiveJobsByClient: "በአሁኑ ጊዜ በዚህ ደንበኛ የተለጠፉ ንቁ የስራ ማስታወቂያዎች የሉም።",
+      budgetPay: "በጀት / ክፍያ",
+      companyProfileTitle: "የኩባንያ መገለጫ",
+      verified: "የተረጋገጠ",
+      companyLogo: "የኩባንያ አርማ",
+      companyInformation: "የኩባንያ መረጃ",
+      privateClient: "የግል ደንበኛ",
+      selectIndustry: "ዘርፍ ይምረጡ",
+      selectCompanySize: "የኩባንያ መጠን ይምረጡ",
+      legalDocuments: "ህጋዊ ሰነዶች",
+      tradeLicenseUploaded: "የንግድ ፈቃድ ተጭኗል",
+      companyVerified: "ኩባንያው ተረጋግጧል",
+      saveCompanyProfile: "የኩባንያ መገለጫ አስቀምጥ",
+      loadingProProfile: "የሙያ መገለጫ በመጫን ላይ...",
+      profileNotFound: "መገለጫው አልተገኘም",
+      goBack: "ተመለስ",
+      messageFreelancer: "ለነጻ ሰራተኛው መልእክት ላክ",
+      inviteToJob: "ወደ ስራ ይጋብዙ",
+      jobPendingApproval: "ስራው ማረጋገጫ በመጠባበቅ ላይ ነው",
+      postJobToInvite: "ለመጋበዝ ስራ ይለጥፉ",
+      rate: "ዋጋ",
+      tenure: "ልምድ",
+      status: "ሁኔታ",
+      education: "ትምህርት",
+      connectAndContact: "ይገናኙ እና ያግኙ",
+      portfolioSite: "የፖርትፎሊዮ ገጽ",
+      linkedinProfile: "የLinkedIn መገለጫ",
+      githubProfile: "የGitHub መገለጫ",
+      personalWebsite: "የግል ድር ጣቢያ",
+      downloadCvResume: "CV / Resume ያውርዱ",
+      professionalBiography: "የሙያ ታሪክ",
+      coreTechStack: "ዋና ክህሎቶች እና ቴክኖሎጂ",
+      category: "ምድብ",
+      companyLabel: "ኩባንያ:",
+      appliedLabel: "ያመለከቱበት:",
+      locationLabel: "ቦታ:",
+      noAdditionalDetails: "ተጨማሪ ዝርዝር መረጃ የለም።",
+      fetchingApplications: "ማመልከቻዎችዎን በመጫን ላይ...",
+      myApplications: "የእኔ ማመልከቻዎች",
+      noApplicationsFound: "ምንም ማመልከቻ አልተገኘም",
+      downloadCv: "CV አውርድ",
+      viewPortfolio: "ፖርትፎሊዮ ይመልከቱ",
+      portfolio: "ፖርትፎሊዮ",
+      message: "መልእክት",
+      feedback: "ግብረመልስ",
+      edit: "አርትዕ",
+      delete: "ሰርዝ",
+      applicationsManagement: "የማመልከቻዎች አስተዳደር",
+      allJobs: "ሁሉም ስራዎች",
+      copiedToClipboard: "ወደ ቅንጥብ ሰሌዳ ተቀድቷል!",
+      copyPhoneNumber: "የስልክ ቁጥር ቅዳ",
+      loadingDashboard: "ዳሽቦርድዎን በመጫን ላይ...",
+      matched: "ተዛማጅ:",
+      totalApplications: "ጠቅላላ ማመልከቻዎች",
+      liveData: "ቀጥታ መረጃ",
+      completedProjects: "የተጠናቀቁ ፕሮጀክቶች",
+      totalEarnings: "ጠቅላላ ገቢ",
+      profileViews: "የመገለጫ እይታዎች",
+      about: "ስለ እኔ",
+      workExperience: "የስራ ልምድ",
+      skills: "ክህሎቶች",
+      certifications: "የምስክር ወረቀቶች",
+      preferredJobTypes: "ተመራጭ የስራ አይነቶች",
+      links: "አገናኞች",
+    },
+    secondaryPages: {
+      lessThan1Month: "ከ1 ወር በታች",
+      moreThan3Months: "ከ3 ወር በላይ",
+      visibilityLabel: "እይታ:",
+      publicLabel: "የህዝብ",
+      privateLabel: "የግል",
+      experience: "ልምድ",
+      education: "ትምህርት",
+      gender: "ጾታ",
+      category: "ምድብ",
+      jobSite: "የስራ ገጽ",
+      jobSector: "የስራ ዘርፍ",
+      compensation: "ክፍያ",
+      visibility: "እይታ",
+      enterAdminBlog: "ወደ አስተዳዳሪ ብሎግ ይግቡ",
+      title: "ርዕስ",
+      featuredImage: "ዋና ምስል",
+      content: "ይዘት",
+      loading: "በመጫን ላይ...",
+      blogPostNotFound: "የብሎግ ጽሑፉ አልተገኘም",
+      loadingBlogPost: "የብሎግ ጽሑፍ በመጫን ላይ...",
+      editBlogPost: "የብሎግ ጽሑፍ አርትዕ",
+      backToBlog: "ወደ ብሎግ ተመለስ",
+      loadingAccount: "መለያዎን በመጫን ላይ...",
+      sharePhoneTitle: "ስልክ ቁጥርዎን ያጋሩ?",
+      registrationSuccessful: "ምዝገባው ተሳክቷል!",
+      fillDetails: "ለመጀመር ዝርዝሮችዎን ይሙሉ",
+      email: "ኢሜይል",
+      firstName: "የመጀመሪያ ስም",
+      lastName: "የአያት ስም",
+      dateOfBirth: "የትውልድ ቀን",
+      country: "ሀገር",
+      city: "ከተማ",
+      loadingDirectory: "ብጁ ማውጫ በመጫን ላይ...",
+      directoryLandingPage: "የማውጫ መግቢያ ገጽ",
+      activePool: "ንቁ ባለሙያዎች",
+      averagePay: "አማካይ ክፍያ",
+      avgOnboarding: "አማካይ መጀመሪያ ጊዜ",
+    },
+    adminPages: {
+      signOut: "ውጣ",
+      openModule: "ሞጁሉን ክፈት",
+      enterBlogStudio: "ወደ ብሎግ ስቱዲዮ ይግቡ",
+      freelancer: "ነጻ ሰራተኛ",
+      primarySkill: "ዋና ክህሎት",
+      location: "ቦታ",
+      completed: "የተጠናቀቁ",
+      joined: "የተቀላቀሉበት",
+      actions: "እርምጃዎች",
+      view: "ይመልከቱ",
+      delete: "ሰርዝ",
+      enterJobModeration: "ወደ ስራ ማጽደቂያ ይግቡ",
+      loadingPendingJobs: "በመጠባበቅ ላይ ያሉ ስራዎችን በመጫን ላይ...",
+      approve: "አጽድቅ",
+      decline: "ውድቅ አድርግ",
+      emailLabel: "ኢሜይል:",
+      nameLabel: "ስም:",
+      phoneLabel: "ስልክ:",
+      roleLabel: "ሚና:",
+      paymentReceipt: "የክፍያ ደረሰኝ",
+      failedToLoadImage: "ምስሉን መጫን አልተቻለም",
+    },
   },
   ti: {
     nav: {
@@ -1786,6 +2686,20 @@ const translations: Record<Language, Translations> = {
       cybersecurityAndIT: "ሳይበር ድሕነትን ኣይቲን",
       educationAndTutoring: "ትምህርትን ምምሃርን",
       photographyAndVisuals: "ፎቶግራፍን ምስልታትን",
+      exploreSubtitle: "ንጡፋት ዕድላትን ዝተረጋገጹ ክኢላታትን ንምርኣይ ዝኾነ ምድብ ይጠውቑ።",
+      viewMore: "ተወሳኺ ርኣይ",
+      showLess: "ዝወሓደ ኣርኢ",
+      viewProfile: "መግለጺ ርኣይ",
+      signInToViewProfile: "መግለጺ ንምርኣይ ይእተዉ",
+      searchFreelancersPlaceholder: "ስም፣ ክእለት፣ ቦታ ድለዩ...",
+      topRated: "ላዕለዋይ ደረጃ",
+      viewAndHireTalent: "ክኢላ ርኣዩን ቁጸሩን",
+      signInToHire: "ንምቑጻር ይእተዉ",
+      freelancersSuffix: "ነጻ ሰራሕተኛታት",
+      clickViewProfile: "ምሉእ ዝርዝር ንምርኣይ መግለጺ ርኣይ ይጠውቑ።",
+      signInToViewFull: "ምሉእ መግለጺ ነጻ ሰራሕተኛታት ንምርኣይን ንምቑጻርን ይእተዉ።",
+      noFreelancersIn: "ኣብ {category} ገና ዝተዘርዘሩ ነጻ ሰራሕተኛታት የለዉን።",
+      noFreelancersMatching: 'ኣብ {category} ምስ "{query}" ዝሰማማዕ ነጻ ሰራሕተኛ የለን።',
     },
     testimonials: {
       title: "ተጠቀምቲ እንታይ ይብሉ?",
@@ -1833,6 +2747,7 @@ const translations: Record<Language, Translations> = {
     },
     footer: {
       api: "ኤፒአይ",
+      siteMap: "ካርታ መርበብ",
       description: "HustleX - ክእለት ምስ ኣጋጣሚ ኣብ ኢትዮጵያን ካብኡ ንላዕሊ ምራኸብ።",
       quickLinks: "ቀልጢፍ ኣገናኝ",
       resources: "ምንጪ",
@@ -2011,6 +2926,7 @@ const translations: Record<Language, Translations> = {
       isCustomerSupportAvailableAnswer: "እወ! በ24/7 የደንበኛ ድጋፍ ንህብ በእርዳታ ማእከላትና፣ ቀጥታ ውይይት፣ እና ኢመይል። ናይ ድጋፍ ጋንታና ብዛዕባ ነጻ ሰራሕተኛታት እና ደንበኛታት ድለይቲ ዝፈልጥ እዩ እና ንኹሉ ጸገማት ብፍጥነት ንምፍታሕ ይሕግዝ።",
       ratePlatform: "ጽሬትን ደህንነትን መድረኽ ከመይ ተረጋግፁ?",
       ratePlatformAnswer: "ፕሮፋይል ተጠቀምቲ ነረጋግጽ፣ ብመንገዲ ገምጋም ጽሬት ስራሕ ንከታተል፣ ውሑስ ርክብን ፍሉይ ደገፍን ብምሃብ ድማ ኩሉ ርክብ ኣብ HustleX ውሑስን ጽቡቕ ጽሬት ዘለዎን ከም ዝኸውን ንገብር።",
+      viewAllFaqs: "ኩሎም ሕቶታት ርኣዩ",
     },
     helpCenter: {
       searchPlaceholder: "ንጽሑፋት ሓገዝ ድለይ...",
@@ -2031,7 +2947,14 @@ const translations: Record<Language, Translations> = {
       browseByCategory: "ብክፍሊ ምርምር",
       frequentlyAskedQuestions: "ብተደጋጊሞም ዚጠየቁ ሕቶታት",
       views: "እይታታት",
-      helpful: "ኣጋይ",
+      helpful: "ሓጋዚ",
+      explore: "ዳህስስ",
+      email: "ኢመይል",
+      responseTime: "ግዜ መልሲ",
+      within24Hours: "ኣብ ውሽጢ 24 ሰዓት",
+      available: "ይርከብ",
+      support247: "24/7 ደገፍ",
+      viewFaq: "ሕቶታት ርኣይ",
       readMore: "ተወሳኺ ኣንብብ",
       backToHelpCenter: "ናብ ማእከል ሓገዝ ተመለስ",
       noResultsFound: "ውጽኢት ኣይተረኽበን",
@@ -2056,9 +2979,9 @@ const translations: Record<Language, Translations> = {
       teamFounderName: "Yohannes Fikre",
       teamFrontendName: "Messeret Ayalew",
       teamFullstackName: "Dagim Debebe",
-      founderCEO: "Founder & CEO",
-      frontendDeveloper: "Frontend Developer",
-      fullstackDeveloper: "Full Stack Developer",
+      founderCEO: "መስራቲን ዋና ፈጻሚ ስራሕን",
+      frontendDeveloper: "ናይ ቅድሚት ገጽ ሶፍትዌር ኣማዕባሊ",
+      fullstackDeveloper: "ሙሉእ ስብስብ ሶፍትዌር ኣማዕባሊ",
       visionaryLeaderBio: "5+ ዓመታት ኣብ ቴክ ስራ ዝተሞላ ራዕይ ዘለዎ መራሒ፣ ኢትዮጵያውያን ክህሎት ንምበርታታት ዝፈቱ።",
       frontendDeveloperBio: "ኣብ React፣ JavaScript፣ HTML፣ እና CSS ዝበቁ የፊት አካል አዳዲስ፣ ንጹህ፣ ምላሽ ዚህብ እና ንተጠቃሚ ዚመች የድር መተግበሪያታት ዚፈጥር።",
       fullstackDeveloperBio: "ንዚዓይድ ማህበረሰባትና ሓያል፣ ማስፋፊዕ ዚኽእሉ መፍትሒታት ዚህንጥር ሙሉ አቅርቦት አዳዲስ።",
@@ -2066,7 +2989,7 @@ const translations: Record<Language, Translations> = {
       founderVisionary: "ን HustleX ዝመስረተ፣ ንዲጂታል ሰራሕተኛታት ኢትዮጵያ ንምብርታዕ ዝወፈየ",
       founderBio: "ብምትእስሳር ስራሕን ዕድልን ብምጥማት፣ ነጻ ሰራሕተኛታትን ዓሚልን ኣብ ኢትዮጵያን ካብኡ ሓሊፉን ንምብርታዕ HustleX ፈጢረ። ዕላመይ ቀሊል እዩ፡ ስራሕ ምርካብን ችሎታ ምርካብን ቀሊል፣ ፍትሓዊን መበገሲን ምግባር። ኣብ HustleX፣ ነፍሲ ወከፍ ምትእስሳር ናብ ዕብየት፣ ፈጠራን ዓወትን ዝወስድ ስጉምቲ እዩ።",
       founderName: "Yohannes Fikre",
-      founderRole: "Founder & CEO",
+      founderRole: "መስራቲን ዋና ፈጻሚ ስራሕን",
       ourStoryFull: "",
       joinCommunity: "ዝዓቢ ዘሎ ማህበረሰብና ተሳተፉ",
       joinCommunityDesc: "ዕድል እትደሊ ነጻ ሰራሕተኛ ይኹን ወይ ችሎታ እትደሊ ቢዝነስ፣ HustleX ኣብ ዲጂታል ቁጠባ ናብ ዓወት ዝወስድ መእተዊኹም እዩ።",
@@ -2095,6 +3018,8 @@ const translations: Record<Language, Translations> = {
       creatingAccount: "ኣካውንት ይፈጥር...",
       alreadyHaveAccount: "ኣካውንት ኣለካ? ኢመይልካ ኣብ ላዕሊ ኣእቱ እሞ እተዓቅብ",
       signIn: "እተዓቅብ",
+      adminAccount: "ኣካውንት ኣመሓዳሪ",
+      adminPanel: "ናይ HustleX ምምሕዳር ፓነል",
       forgotPassword: "መሕለፊ ቃል ረሲዕካ?",
       signingIn: "እናተዓቅብ ኣለና...",
       accountFound: "ኣካውንት ተረኺቡ",
@@ -2246,6 +3171,275 @@ const translations: Record<Language, Translations> = {
       postingBtn: "እናለግፍ ኣለና...",
       freeTrial: "ናጻ ፈተነ",
     },
+    roleSelection: {
+      chooseYourRole: "ግደኹም ምረጹ",
+      selectHowToUse: "HustleX ብኸመይ ክትጥቀሙ ከም እትደልዩ ምረጹ",
+      freelancerTitle: "ነጻ ሰራሕተኛ",
+      freelancerDesc: "ስራሕ ርኸቡ፣ ፖርትፎሊዮኹም ህነጹን ሞያኹም ኣዕብዩን",
+      clientTitle: "ደንበኛ",
+      clientDesc: "ስራሓት ለጥፉ፣ ብሉጻት ክኢላታት ቁጸሩን ጋንታኹም ኣመሓድሩን",
+      adminTitle: "ኣመሓዳሪ",
+      adminDesc: "መድረኽ፣ ተጠቀምትን ትሕዝቶን ኣመሓድሩ",
+      failedToSetRole: "ግደ ምምራጽ ኣይተሳኽዐን። በጃኹም እንደገና ፈትኑ።",
+      notAuthorizedAdmin: "ናይ ኣመሓዳሪ ባህርያት ንምጥቃም ፍቓድ የብልኩምን።",
+    },
+    blog: {
+      searchPostsPlaceholder: "ጽሑፋት ድለዩ...",
+      loading: "ይጽዕን ኣሎ…",
+      noPostsFound: "ዝኾነ ጽሑፍ ኣይተረኽበን።",
+      edit: "ኣስተኻኽል",
+      delete: "ሰርዝ",
+      deleting: "ይስርዝ ኣሎ...",
+      confirmDelete: "ነዚ ናይ ብሎግ ጽሑፍ ክትስርዝዎ ከም እትደልዩ ርግጸኛ ዲኹም?",
+      deleteFailed: "ናይ ብሎግ ጽሑፍ ምስራዝ ኣይተሳኽዐን: ",
+      all: "ኩሉ",
+    },
+    accountSettings: {
+      title: "ቅንብራት ኣካውንት",
+      profilePicture: "ስእሊ መግለጺ *",
+      uploadProfilePicture: "ስእሊ መግለጺ ስቐሉ",
+      recommendedSize: "ንዓኹም ዝውክል ስእሊ ምረጹ። ዝምከር ዓቐን: 400x400px",
+      chooseImage: "ስእሊ ምረጹ",
+      uploadCv: "CV ስቐሉ (PDF/DOC) *",
+      portfolioUrl: "ኣድራሻ ፖርትፎሊዮ (URL) *",
+      profileInformation: "ሓበሬታ መግለጺ",
+      firstName: "ቀዳማይ ስም *",
+      lastName: "ስም ኣቦ *",
+      email: "ኢመይል *",
+      phone: "ስልኪ *",
+      enterPhone: "ቁጽሪ ስልኪ ኣእትዉ",
+      location: "ቦታ *",
+      locationPlaceholder: "ከተማ፣ ሃገር",
+      linkedin: "LinkedIn",
+      github: "GitHub",
+      accountStatus: "ኩነታት ኣካውንት",
+      selectYourStatus: "ኩነታትኩም ምረጹ *",
+      freelancerLabel: "ነጻ ሰራሕተኛ",
+      freelancerDesc: "ክእለትኩምን ኣገልግሎትኩምን ኣቕርቡ",
+      clientLabel: "ደንበኛ",
+      clientDesc: "ብቑዓት ነጻ ሰራሕተኛታት ቁጸሩ",
+      saving: "ይዕቅብ ኣሎ...",
+      completeRegistration: "ምዝገባ ዛዝሙ",
+      isRequired: "የድሊ እዩ",
+      profilePictureRequired: "ስእሊ መግለጺ የድሊ እዩ",
+      cvRequired: "CV የድሊ እዩ",
+      portfolioUrlRequired: "ኣድራሻ ፖርትፎሊዮ የድሊ እዩ",
+      savedSuccess: "ቅንብራት ብዓወት ተዓቂቦም! ሕጂ ከም ነጻ ሰራሕተኛ ተመዝጊብኩም ኣለኹም።",
+      saveFailed: "ቅንብራት ምዕቃብ ኣይተሳኽዐን",
+    },
+    dashboards: {
+      overview: "ሓፈሻዊ ትርኢት",
+      browseJobs: "ስራሓት ድለይ",
+      myApplications: "ማመልከቻታተይ",
+      messages: "መልእኽትታት",
+      profile: "መግለጺ",
+      applications: "ማመልከቻታት",
+      myJobs: "ስራሓተይ",
+      findFreelancers: "ነጻ ሰራሕተኛታት ርኸብ",
+      freelancerTitle: "ዳሽቦርድ ነጻ ሰራሕተኛ",
+      freelancerSubtitle: "ማመልከቻታትኩም ተኸታተሉ፣ ዕድላት ርኸቡን ሞያኹም ኣዕብዩን",
+      jobsAvailable: "ዝርከቡ ስራሓት",
+      jobsWon: "ዝተዓወትኩምሎም ስራሓት",
+      rating: "ደረጃ",
+      availability: "ድልውነት",
+      notSet: "ኣይተቐመጠን",
+      recentActivity: "ናይ ቀረባ ንጥፈት",
+      noRecentActivity: "ናይ ቀረባ ንጥፈት የለን። ናብ ስራሓት ምምልካት ጀምሩ!",
+      skillDemand: "ጠለብ ክእለት",
+      openings: "ክፉት ቦታታት",
+      topLocations: "ቀዳሞት ቦታታት",
+      opportunities: "ዕድላት",
+      performanceOverview: "ሓፈሻዊ ኣፈጻጽማ",
+      profileViews: "ርእይቶታት መግለጺ",
+      completed: "ዝተዛዘሙ",
+      successRate: "መጠን ዓወት",
+      earnings: "ኣታዊ",
+      loadingJobs: "ስራሓት ይጽዕን ኣሎ...",
+      noJobsFound: "ዝኾነ ስራሕ ኣይተረኽበን። ንሓደስቲ ዕድላት ጸኒሕኩም ፈትሹ!",
+      hiringTitle: "ዳሽቦርድ ምቑጻር",
+      hiringSubtitle: "ከይዲ ምቑጻርኩም ኣመሓድሩን ብሉጻት ክኢላታት ርኸቡን",
+      activeJobs: "ንጡፋት ስራሓት",
+      hired: "ዝተቖጽሩ",
+      responseTime: "ግዜ መልሲ",
+      monthlyTrends: "ወርሓዊ ኣንፈታት",
+      categoryPerformance: "ኣፈጻጽማ ምድብ",
+      quickActions: "ቅልጡፍ ስጉምትታት",
+      viewApplications: "ማመልከቻታት ርኣይ",
+      reviewPendingApps: "ኣብ ትጽቢት ዘለዉ ማመልከቻታት ገምግም",
+      postNewJob: "ሓድሽ ስራሕ ለጥፍ",
+      createJobPosting: "መወዓውዒ ስራሕ ፍጠር",
+      activeOpportunities: "ንጡፋት ዕድላት",
+      avgMarketRate: "ማእከላይ ዋጋ ዕዳጋ",
+    },
+    jobListings: {
+      smartFilters: "ብልሒ መጻረዪታት",
+      findPerfectMatch: "ንዓኹም ዝሰማማዕ ስራሕ ርኸቡ",
+      searchPlaceholder: "ስራሓት ወይ ምድባት ድለዩ...",
+      clearAllFilters: "ኩሎም መጻረዪታት ኣጽሪ",
+      categories: "ምድባት",
+      jobTypes: "ዓይነታት ስራሕ",
+      workLocation: "ቦታ ስራሕ",
+      experienceLevel: "ደረጃ ልምዲ",
+      educationLevel: "ደረጃ ትምህርቲ",
+      genderPreference: "ምርጫ ጾታ",
+      budgetRange: "ክልል በጀት",
+      duration: "ንውሓት ግዜ",
+      visibility: "ርእይቶ",
+      openFilters: "መጻረዪታት ክፈት",
+      premiumJobListings: "ብሉጻት ዝርዝራት ስራሕ",
+      discoverFreelancer: "ንዓኹም ዝተዳለዉ ዕድላት ርኸቡ",
+      discoverClient: "ንፕሮጀክትታትኩም ብሉጻት ክኢላታት ርኸቡ",
+      jobsFound: "ዝተረኽቡ ስራሓት",
+      allJobs: "ኩሎም ስራሓት",
+    },
+    jobDetails: {
+      backToJobs: "ናብ ስራሓት ተመለስ",
+      publicJob: "ናይ ህዝቢ ስራሕ",
+      privateJob: "ናይ ብሕቲ ስራሕ",
+      type: "ዓይነት",
+      positions: "ቦታታት",
+      additionalInformation: "ተወሳኺ ሓበሬታ",
+      jobSite: "ገጽ ስራሕ",
+      jobSector: "ዓውዲ ስራሕ",
+      applicationDeadline: "መወዳእታ ዕለት ምምልካት",
+      jobNotFound: "ስራሕ ኣይተረኽበን። ተደምሲሱ ወይ የለን ክኸውን ይኽእል እዩ።",
+      linkCopied: "ሊንክ ስራሕ ተቐዲሑ!",
+    },
+    profilesAndApps: {
+      loadingCompanyProfile: "መግለጺ ትካል ይጽዕን ኣሎ...",
+      companyNotFound: "ትካል ኣይተረኽበን",
+      industry: "ዓውዲ",
+      openJobs: "ክፉታት ስራሓት",
+      memberSince: "ኣባል ካብ",
+      connect: "ተራኸቡ",
+      visitWebsite: "መርበብ ሓበሬታ ርኣይ",
+      noActiveJobsByClient: "ብዚ ደንበኛ ዝተለጠፉ ንጡፋት ስራሓት የለዉን።",
+      budgetPay: "በጀት / ክፍሊት",
+      companyProfileTitle: "መግለጺ ትካል",
+      verified: "ዝተረጋገጸ",
+      companyLogo: "ሎጎ ትካል",
+      companyInformation: "ሓበሬታ ትካል",
+      privateClient: "ናይ ብሕቲ ደንበኛ",
+      selectIndustry: "ዓውዲ ምረጹ",
+      selectCompanySize: "ዓቐን ትካል ምረጹ",
+      legalDocuments: "ሕጋዊ ሰነዳት",
+      tradeLicenseUploaded: "ፍቓድ ንግዲ ተሰቒሉ",
+      companyVerified: "ትካል ተረጋጊጹ",
+      saveCompanyProfile: "መግለጺ ትካል ዓቅብ",
+      loadingProProfile: "መግለጺ ክኢላ ይጽዕን ኣሎ...",
+      profileNotFound: "መግለጺ ኣይተረኽበን",
+      goBack: "ተመለስ",
+      messageFreelancer: "ንነጻ ሰራሕተኛ መልእኽቲ ስደድ",
+      inviteToJob: "ናብ ስራሕ ዓድም",
+      jobPendingApproval: "ስራሕ ምጽዳቕ ይጽበ ኣሎ",
+      postJobToInvite: "ንምዕዳም ስራሕ ለጥፍ",
+      rate: "ዋጋ",
+      tenure: "ልምዲ",
+      status: "ኩነታት",
+      education: "ትምህርቲ",
+      connectAndContact: "ተራኸቡን ኣግኙን",
+      portfolioSite: "ገጽ ፖርትፎሊዮ",
+      linkedinProfile: "መግለጺ LinkedIn",
+      githubProfile: "መግለጺ GitHub",
+      personalWebsite: "ውልቃዊ መርበብ ሓበሬታ",
+      downloadCvResume: "CV / Resume ኣውርድ",
+      professionalBiography: "ሞያዊ ታሪኽ",
+      coreTechStack: "ቀንዲ ክእለታትን ቴክኖሎጂን",
+      category: "ምድብ",
+      companyLabel: "ትካል:",
+      appliedLabel: "ዝተመልከተሉ:",
+      locationLabel: "ቦታ:",
+      noAdditionalDetails: "ተወሳኺ ዝርዝር የለን።",
+      fetchingApplications: "ማመልከቻታትኩም ይጽዕን ኣሎ...",
+      myApplications: "ማመልከቻታተይ",
+      noApplicationsFound: "ዝኾነ ማመልከቻ ኣይተረኽበን",
+      downloadCv: "CV ኣውርድ",
+      viewPortfolio: "ፖርትፎሊዮ ርኣይ",
+      portfolio: "ፖርትፎሊዮ",
+      message: "መልእኽቲ",
+      feedback: "ግብረመልሲ",
+      edit: "ኣስተኻኽል",
+      delete: "ሰርዝ",
+      applicationsManagement: "ምምሕዳር ማመልከቻታት",
+      allJobs: "ኩሎም ስራሓት",
+      copiedToClipboard: "ተቐዲሑ ኣሎ!",
+      copyPhoneNumber: "ቁጽሪ ስልኪ ቅዳሕ",
+      loadingDashboard: "ዳሽቦርድኩም ይጽዕን ኣሎ...",
+      matched: "ዝሰማማዕ:",
+      totalApplications: "ጠቕላላ ማመልከቻታት",
+      liveData: "ቀጥታ ሓበሬታ",
+      completedProjects: "ዝተዛዘሙ ፕሮጀክትታት",
+      totalEarnings: "ጠቕላላ ኣታዊ",
+      profileViews: "ርእይቶታት መግለጺ",
+      about: "ብዛዕባ",
+      workExperience: "ልምዲ ስራሕ",
+      skills: "ክእለታት",
+      certifications: "ምስክር ወረቐታት",
+      preferredJobTypes: "ዝምረጹ ዓይነታት ስራሕ",
+      links: "ሊንክታት",
+    },
+    secondaryPages: {
+      lessThan1Month: "ካብ 1 ወርሒ ንታሕቲ",
+      moreThan3Months: "ካብ 3 ወርሒ ንላዕሊ",
+      visibilityLabel: "ርእይቶ:",
+      publicLabel: "ናይ ህዝቢ",
+      privateLabel: "ናይ ብሕቲ",
+      experience: "ልምዲ",
+      education: "ትምህርቲ",
+      gender: "ጾታ",
+      category: "ምድብ",
+      jobSite: "ገጽ ስራሕ",
+      jobSector: "ዓውዲ ስራሕ",
+      compensation: "ክፍሊት",
+      visibility: "ርእይቶ",
+      enterAdminBlog: "ናብ ናይ ኣመሓዳሪ ብሎግ እተው",
+      title: "ኣርእስቲ",
+      featuredImage: "ቀንዲ ስእሊ",
+      content: "ትሕዝቶ",
+      loading: "ይጽዕን ኣሎ...",
+      blogPostNotFound: "ጽሑፍ ብሎግ ኣይተረኽበን",
+      loadingBlogPost: "ጽሑፍ ብሎግ ይጽዕን ኣሎ...",
+      editBlogPost: "ጽሑፍ ብሎግ ኣስተኻኽል",
+      backToBlog: "ናብ ብሎግ ተመለስ",
+      loadingAccount: "ኣካውንትኩም ይጽዕን ኣሎ...",
+      sharePhoneTitle: "ቁጽሪ ስልክኹም ክተካፍሉ ዲኹም?",
+      registrationSuccessful: "ምዝገባ ተዓዊቱ!",
+      fillDetails: "ንምጅማር ዝርዝራትኩም ምልኡ",
+      email: "ኢመይል",
+      firstName: "ቀዳማይ ስም",
+      lastName: "ስም ኣቦ",
+      dateOfBirth: "ዕለተ ልደት",
+      country: "ሃገር",
+      city: "ከተማ",
+      loadingDirectory: "ዝርዝር ይጽዕን ኣሎ...",
+      directoryLandingPage: "ገጽ መእተዊ ዝርዝር",
+      activePool: "ንጡፋት ክኢላታት",
+      averagePay: "ማእከላይ ክፍሊት",
+      avgOnboarding: "ማእከላይ ግዜ ምጅማር",
+    },
+    adminPages: {
+      signOut: "ውጻእ",
+      openModule: "ሞጁል ክፈት",
+      enterBlogStudio: "ናብ ብሎግ ስቱድዮ እተው",
+      freelancer: "ነጻ ሰራሕተኛ",
+      primarySkill: "ቀንዲ ክእለት",
+      location: "ቦታ",
+      completed: "ዝተዛዘሙ",
+      joined: "ዝተጸንበረሉ",
+      actions: "ስጉምትታት",
+      view: "ርኣይ",
+      delete: "ሰርዝ",
+      enterJobModeration: "ናብ ምጽዳቕ ስራሕ እተው",
+      loadingPendingJobs: "ኣብ ትጽቢት ዘለዉ ስራሓት ይጽዕን ኣሎ...",
+      approve: "ኣጽድቕ",
+      decline: "ንጸግ",
+      emailLabel: "ኢመይል:",
+      nameLabel: "ስም:",
+      phoneLabel: "ስልኪ:",
+      roleLabel: "ግደ:",
+      paymentReceipt: "ቅብሊት ክፍሊት",
+      failedToLoadImage: "ስእሊ ምጽዓን ኣይተኻእለን",
+    },
   },
   om: {
     nav: {
@@ -2323,8 +3517,8 @@ const translations: Record<Language, Translations> = {
       freelancers: "Hojjattoota Bilisaa",
       popularCategories: "Gareewwan Hojii Bilisaa Beekamoo",
       development: "Fooyya'iinsa",
-      design: "Saayinsii",
-      marketing: "Gabaasaa",
+      design: "Dizaayinii",
+      marketing: "Beeksisa fi Gurgurtaa",
       mobile: "Mobiilii",
       writing: "Barreessuu",
       translation: "Hiika",
@@ -2342,18 +3536,32 @@ const translations: Record<Language, Translations> = {
       cybersecurityAndIT: "Nageenya Saayibarii fi IT",
       educationAndTutoring: "Barnoota fi Qajeelcha",
       photographyAndVisuals: "Suuraa fi Mul'ata",
+      exploreSubtitle: "Carraa hojii fi ogeessota mirkanaa'an sakatta'uuf gosa kamiyyuu cuqaasaa.",
+      viewMore: "Dabalata Ilaali",
+      showLess: "Xiqqeessi Agarsiisi",
+      viewProfile: "Profaayilii Ilaali",
+      signInToViewProfile: "Profaayilii Ilaaluuf Seenaa",
+      searchFreelancersPlaceholder: "Maqaa, ogummaa, bakka barbaadi...",
+      topRated: "Sadarkaa Ol'aanaa",
+      viewAndHireTalent: "Ogeessa Ilaalaatii Qacaraa",
+      signInToHire: "Qacaruuf Seenaa",
+      freelancersSuffix: "Hojjattoota Bilisaa",
+      clickViewProfile: "Bal'ina guutuu ilaaluuf Profaayilii Ilaali cuqaasaa.",
+      signInToViewFull: "Profaayilii guutuu ilaaluu fi qacaruu jalqabuuf seenaa.",
+      noFreelancersIn: "Gosa {category} keessatti hojjataan bilisaa hin galmoofne.",
+      noFreelancersMatching: 'Gosa {category} keessatti "{query}" waliin kan walsimu hin jiru.',
     },
     testimonials: {
       title: "Yaada Fayyadamtoota Keenyaa",
       subtitle: "Hojjattoota bilisaa milkaa'aniifi daldaltoota kumootaan lakkaa'aman HustleX irratti makamu",
       user1: {
         name: "Masay A.",
-        role: "CEO, Tonetor",
+        role: "Hoogganaa Ol'aanaa, Tonetor",
         quote: "HustleX adeemsa hojjetaa qacarruu keenya guutumaan guutuutti jijjiiree jira. Developer mijaawaa ta'e guyyaa 3 keessatti arganne!"
       },
       user2: {
         name: "Masaarat A.",
-        role: "Web Developer",
+        role: "Ogeessa Marsariitii",
         quote: "Akka hojjetaa freelance tokkootti, projeektoota jaalladhu irratti hojjechaa galii koo dacha sadiin guddisuu danda'eera."
       },
       user3: {
@@ -2407,6 +3615,7 @@ const translations: Record<Language, Translations> = {
       blog: "Blog",
       community: "Haala",
       api: "API Barreeffama",
+      siteMap: "Kaartaa Marsariitii",
       madeWith: "Waliin",
       inEthiopia: "Itoophiyaa keessatti hojjame",
     },
@@ -2414,7 +3623,7 @@ const translations: Record<Language, Translations> = {
       greeting: "Akkam! 👋 Ani HustleX AI, gargaaraa keessani. Hojii baasuu, hojjataa bilisaa barbaaduu, koontrat uumuu, maayilistoonii bulchuu, kaffaltii, pirofaayilii fooyyessuu, tarsiimoo biid fi kanneen biroo isin gargaara. Maal beekuu barbaaddu?",
       placeholder: "Waa'ee HustleX hundaa gaafadhuu...",
       thinking: "Yaadaa jira...",
-      online: "Online",
+      online: "Sarara Irratti",
       aiThinking: "AI yaadaa jira..."
     },
     common: {
@@ -2525,7 +3734,14 @@ const translations: Record<Language, Translations> = {
       browseByCategory: "Garee Irratti Ilaali",
       frequentlyAskedQuestions: "Gaaffilee Yeroo Baay'ee Gaafataman",
       views: "ilaalannoo",
-      helpful: "gargaarsa",
+      helpful: "gargaaraa",
+      explore: "Sakatta'i",
+      email: "Imeelii",
+      responseTime: "Yeroo Deebii",
+      within24Hours: "Sa'aatii 24 keessatti",
+      available: "Ni Argama",
+      support247: "Deeggarsa 24/7",
+      viewFaq: "FAQ Ilaali",
       readMore: "Dabalataan Dubbisi",
       backToHelpCenter: "Gargaarsa Deebi'i",
       noResultsFound: "Himannoon hin argamne",
@@ -2551,8 +3767,8 @@ const translations: Record<Language, Translations> = {
       teamFrontendName: "Masaarat Ayyaalawu",
       teamFullstackName: "Daagim Dabebe",
       founderCEO: "Hundeessaa fi Hoogganaa Ol'aanaa (CEO)",
-      frontendDeveloper: "Front-end Developer",
-      fullstackDeveloper: "Full-stack Developer",
+      frontendDeveloper: "Ogeessa Fuulduraa (Front-end)",
+      fullstackDeveloper: "Ogeessa Guutuu (Full-stack)",
       visionaryLeaderBio: "Waggaa 5 oliif teeknoolojii hojii-uumuu (entrepreneurship) keessatti ga'ee kan qabu, dandeettii Itoophiyaa jabeessuuf kan hojjetu visionaarii.",
       frontendDeveloperBio: "React, JavaScript, HTML fi CSS kan danda'u, applicasheenota web ifa fi ammayyaa ta'an kan uumu front-end developer.",
       fullstackDeveloperBio: "Hawaasa keenya guddachaa jiruuf furmaata teeknoolojii cimaa fi bal'achuu danda'u kan uumu full-stack developer.",
@@ -2589,6 +3805,8 @@ const translations: Record<Language, Translations> = {
       creatingAccount: "Akkaawuntii Hojjechuu...",
       alreadyHaveAccount: "Akkaawuntii qabdaa? Imeelii keessan ol kaasaa seenaa.",
       signIn: "Seenii",
+      adminAccount: "Akkaawuntii Bulchaa",
+      adminPanel: "Paanaalii Bulchiinsa HustleX",
       forgotPassword: "Jecha Iccitii Dagachaa?",
       signingIn: "Seenuu...",
       accountFound: "Akkaawuntii Argame",
@@ -2760,7 +3978,7 @@ const translations: Record<Language, Translations> = {
       generalInquiry: "Gaaffii Waliigalaa",
       technicalSupport: "Gargaarsa Teknikaa",
       partnership: "Waliigaltee",
-      billingPayments: "Kaffaltiinsa & Kaffaltiinsa",
+      billingPayments: "Kaffaltii fi Baasii",
       feedback: "Deebii",
       other: "Kanaa",
       yourFullName: "Maqaa keessan guutuu",
@@ -2768,14 +3986,14 @@ const translations: Record<Language, Translations> = {
       tellUsHowWeCanHelp: "Akka nuti gargaarsa goonu nu himaa...",
       sending: "Ergamuu...",
       sendMessage: "Ergaa Ergi",
-      visitOurOffice: "Biroo Keenyaa Taa'aa",
-      hustleXHQ: "HustleX HQ",
+      visitOurOffice: "Biroo Keenya Daawwadhaa",
+      hustleXHQ: "Biroo Muummicha HustleX",
       officeLocationDescription: "Gidduu ganda dhaabbataa Finfinnee keessatti argamu biroo keenya gidduu hubannoo fi walgahii biyya Itoophiyaa keessatti guddisaa jiru hojiiwwan bilisaa keessatti gidduu gidduu ta'a.",
       openInGoogleMaps: "Google Maps keessatti Bani",
       followUs: "Nu Hordofaa",
       needQuickAnswers: "Deebii Ariifachaa Barbaadduu?",
       checkOutFAQ: "Gaaffilee waliigalaa deebii ariifachaa argachuuf FAQ keessaa keenyaa ilaalaa.",
-      visitFAQ: "FAQ Taa'aa",
+      visitFAQ: "FAQ Daawwadhaa",
       validationFailed: "Mirkaneessuu hin milkaane:",
       failedToSendMessage: "Ergaa erguu hin milkaane. Maaloo irra deebi'i.",
       failedToSendMessageCheckConnection: "Ergaa erguu hin milkaane. Maaloo qunnamtii keessan mirkaneessaa fi irra deebi'i.",
@@ -2801,6 +4019,276 @@ const translations: Record<Language, Translations> = {
       isCustomerSupportAvailableAnswer: "Eeyyee! Deeggarsa daldalaa 24/7 gidduu keenya deeggarsa, haasawa jireenyaa, fi imeelii kennina. Gareen deeggarsa keenya hojjattoota bilisaa fi daldaltoota barbaachisaa beekaa fi raawwannoo adda addaa ariifachisaa ni deeggara.",
       ratePlatform: "Qulqullina fi nageenya plaatformii akkamiin mirkaneessu?",
       ratePlatformAnswer: "Piroofayiliiwwan fayyadamtoota ni mirkaneessina, qulqullina hojii raagamaan ni hordoffna, quunnamtii nageenya qabu fi deeggarsa kennuun sochii hunda HustleX keessatti nageenya fi qulqullina qabu goona.",
+      viewAllFaqs: "Gaaffilee Hundaa Ilaali",
+    },
+    roleSelection: {
+      chooseYourRole: "Gahee Keessan Filadhaa",
+      selectHowToUse: "Akkaataa HustleX itti fayyadamuu barbaaddan filadhaa",
+      freelancerTitle: "Hojjataa Bilisaa",
+      freelancerDesc: "Hojii argadhaa, profaayilii keessan ijaaraa fi ogummaa keessan guddifadhaa",
+      clientTitle: "Maamila",
+      clientDesc: "Hojii maxxansaa, ogeessota ciccimoo qacaraa fi garee keessan bulchaa",
+      adminTitle: "Bulchaa",
+      adminDesc: "Plaatformii, fayyadamtootaa fi qabiyyee bulchaa",
+      failedToSetRole: "Gahee kaa'uun hin milkoofne. Maaloo irra deebi'aa yaalaa.",
+      notAuthorizedAdmin: "Tajaajila bulchaa fayyadamuuf hayyama hin qabdan.",
+    },
+    blog: {
+      searchPostsPlaceholder: "Barreeffamoota barbaadi...",
+      loading: "Fe'amaa jira…",
+      noPostsFound: "Barreeffamni hin argamne.",
+      edit: "Gulaali",
+      delete: "Haqi",
+      deleting: "Haqamaa jira...",
+      confirmDelete: "Barreeffama biloogii kana haquu barbaaddaa?",
+      deleteFailed: "Barreeffama biloogii haquun hin milkoofne: ",
+      all: "Hunda",
+    },
+    accountSettings: {
+      title: "Qindaa'ina Akkaawuntii",
+      profilePicture: "Suuraa Profaayilii *",
+      uploadProfilePicture: "Suuraa Profaayilii Ol-kaa'aa",
+      recommendedSize: "Suuraa isin bakka bu'u filadhaa. Guddinni gorfamu: 400x400px",
+      chooseImage: "Suuraa Filadhaa",
+      uploadCv: "CV Ol-kaa'aa (PDF/DOC) *",
+      portfolioUrl: "Teessoo Poortifooliyoo (URL) *",
+      profileInformation: "Odeeffannoo Profaayilii",
+      firstName: "Maqaa Jalqabaa *",
+      lastName: "Maqaa Abbaa *",
+      email: "Imeelii *",
+      phone: "Bilbila *",
+      enterPhone: "Lakkoofsa bilbilaa galchaa",
+      location: "Bakka *",
+      locationPlaceholder: "Magaalaa, Biyya",
+      linkedin: "LinkedIn",
+      github: "GitHub",
+      accountStatus: "Haala Akkaawuntii",
+      selectYourStatus: "Haala Keessan Filadhaa *",
+      freelancerLabel: "Hojjataa Bilisaa",
+      freelancerDesc: "Ogummaa fi tajaajila keessan dhiyeessaa",
+      clientLabel: "Maamila",
+      clientDesc: "Hojjattoota bilisaa dandeettii qaban qacaraa",
+      saving: "Ol-kaa'amaa jira...",
+      completeRegistration: "Galmee Xumuraa",
+      isRequired: "barbaachisaa dha",
+      profilePictureRequired: "Suuraan profaayilii barbaachisaa dha",
+      cvRequired: "CV barbaachisaa dha",
+      portfolioUrlRequired: "Teessoon poortifooliyoo barbaachisaa dha",
+      savedSuccess: "Qindaa'inni milkaa'inaan ol-kaa'ameera! Amma akka hojjataa bilisaatti galmooftaniittu.",
+      saveFailed: "Qindaa'ina ol-kaa'uun hin milkoofne",
+    },
+    dashboards: {
+      overview: "Cuunfaa",
+      browseJobs: "Hojii Sakatta'i",
+      myApplications: "Iyyannoo Koo",
+      messages: "Ergaawwan",
+      profile: "Profaayilii",
+      applications: "Iyyannoowwan",
+      myJobs: "Hojiiwwan Koo",
+      findFreelancers: "Hojjattoota Bilisaa Barbaadi",
+      freelancerTitle: "Daashboordii Hojjataa Bilisaa",
+      freelancerSubtitle: "Iyyannoo keessan hordofaa, carraa argadhaa fi ogummaa keessan guddifadhaa",
+      jobsAvailable: "Hojii Jiru",
+      jobsWon: "Hojii Mo'ame",
+      rating: "Sadarkaa",
+      availability: "Qophummaa",
+      notSet: "Hin Qindaa'in",
+      recentActivity: "Sochii Dhihoo",
+      noRecentActivity: "Sochiin dhihoo hin jiru. Hojii irratti iyyachuu jalqabaa!",
+      skillDemand: "Fedhii Ogummaa",
+      openings: "bakka duwwaa",
+      topLocations: "Bakka Filatamoo",
+      opportunities: "carraa",
+      performanceOverview: "Cuunfaa Raawwii",
+      profileViews: "Ilaalcha Profaayilii",
+      completed: "Xumurame",
+      successRate: "Sadarkaa Milkaa'inaa",
+      earnings: "Galii",
+      loadingJobs: "Hojiiwwan fe'amaa jiru...",
+      noJobsFound: "Hojiin hin argamne. Carraa haaraaf boodarra deebi'aa ilaalaa!",
+      hiringTitle: "Daashboordii Qacarii",
+      hiringSubtitle: "Adeemsa qacarii keessan bulchaa fi ogeessota ciccimoo argadhaa",
+      activeJobs: "Hojii Nuti Qabnu",
+      hired: "Qacarame",
+      responseTime: "Yeroo Deebii",
+      monthlyTrends: "Haala Ji'aa",
+      categoryPerformance: "Raawwii Gosaa",
+      quickActions: "Tarkaanfii Ariifataa",
+      viewApplications: "Iyyannoowwan Ilaali",
+      reviewPendingApps: "Iyyannoowwan eegaa jiran gamaaggami",
+      postNewJob: "Hojii Haaraa Maxxansi",
+      createJobPosting: "Beeksisa hojii uumi",
+      activeOpportunities: "carraa hojii",
+      avgMarketRate: "gatii gabaa giddugaleessaa",
+    },
+    jobListings: {
+      smartFilters: "Calallii Qaxalee",
+      findPerfectMatch: "Hojii isiniif mijaawaa ta'e argadhaa",
+      searchPlaceholder: "Hojii ykn gosa barbaadi...",
+      clearAllFilters: "Calallii Hunda Haqi",
+      categories: "Gosawwan",
+      jobTypes: "Gosa Hojii",
+      workLocation: "Bakka Hojii",
+      experienceLevel: "Sadarkaa Muuxannoo",
+      educationLevel: "Sadarkaa Barnootaa",
+      genderPreference: "Filannoo Saalaa",
+      budgetRange: "Daangaa Baajataa",
+      duration: "Turtii Yeroo",
+      visibility: "Mul'ata",
+      openFilters: "Calallii Bani",
+      premiumJobListings: "Tarree Hojiiwwan Filatamoo",
+      discoverFreelancer: "Carraa isiniif qophaa'e argadhaa",
+      discoverClient: "Proojektoota keessaniif ogeessota ciccimoo argadhaa",
+      jobsFound: "Hojiiwwan Argaman",
+      allJobs: "Hojiiwwan Hunda",
+    },
+    jobDetails: {
+      backToJobs: "Gara Hojiiwwaniitti Deebi'i",
+      publicJob: "Hojii Hundaaf",
+      privateJob: "Hojii Dhuunfaa",
+      type: "Gosa",
+      positions: "Bakka Duwwaa",
+      additionalInformation: "Odeeffannoo Dabalataa",
+      jobSite: "Marsariitii Hojii",
+      jobSector: "Damee Hojii",
+      applicationDeadline: "Guyyaa Xumuraa Iyyannoo",
+      jobNotFound: "Hojiin hin argamne. Haqamee ykn hin jiru ta'a.",
+      linkCopied: "Liinkiin hojii garagalfameera!",
+    },
+    profilesAndApps: {
+      loadingCompanyProfile: "Profaayilii dhaabbataa fe'amaa jira...",
+      companyNotFound: "Dhaabbanni Hin Argamne",
+      industry: "Damee",
+      openJobs: "Hojiiwwan Banaa",
+      memberSince: "Miseensa Erga",
+      connect: "Wal-qunnamaa",
+      visitWebsite: "Marsariitii Daawwadhaa",
+      noActiveJobsByClient: "Yeroo ammaa maamila kanaan hojiin maxxanfame hin jiru.",
+      budgetPay: "Baajata / Kaffaltii",
+      companyProfileTitle: "Profaayilii Dhaabbataa",
+      verified: "Mirkanaa'e",
+      companyLogo: "Loogoo Dhaabbataa",
+      companyInformation: "Odeeffannoo Dhaabbataa",
+      privateClient: "Maamila Dhuunfaa",
+      selectIndustry: "Damee Filadhaa",
+      selectCompanySize: "Guddina Dhaabbataa Filadhaa",
+      legalDocuments: "Sanadoota Seeraa",
+      tradeLicenseUploaded: "Hayyamni Daldalaa Ol-kaa'ameera",
+      companyVerified: "Dhaabbanni Mirkanaa'eera",
+      saveCompanyProfile: "Profaayilii Dhaabbataa Ol-kaa'i",
+      loadingProProfile: "Profaayilii ogummaa fe'amaa jira...",
+      profileNotFound: "Profaayiliin Hin Argamne",
+      goBack: "Duubatti Deebi'i",
+      messageFreelancer: "Hojjataa Bilisaaf Ergaa Ergi",
+      inviteToJob: "Hojiif Afeeri",
+      jobPendingApproval: "Hojiin Mirkanaa'ina Eegaa Jira",
+      postJobToInvite: "Afeeruuf Hojii Maxxansi",
+      rate: "Gatii",
+      tenure: "Muuxannoo",
+      status: "Haala",
+      education: "Barnoota",
+      connectAndContact: "Wal-qunnamaa fi Quunnamaa",
+      portfolioSite: "Marsariitii Poortifooliyoo",
+      linkedinProfile: "Profaayilii LinkedIn",
+      githubProfile: "Profaayilii GitHub",
+      personalWebsite: "Marsariitii Dhuunfaa",
+      downloadCvResume: "CV / Resume Buufadhaa",
+      professionalBiography: "Seenaa Ogummaa",
+      coreTechStack: "Ogummaa fi Teeknoolojii Ijoo",
+      category: "Gosa",
+      companyLabel: "Dhaabbata:",
+      appliedLabel: "Kan Iyyatame:",
+      locationLabel: "Bakka:",
+      noAdditionalDetails: "Bal'inni dabalataa hin jiru.",
+      fetchingApplications: "Iyyannoowwan keessan fe'amaa jiru...",
+      myApplications: "Iyyannoo Koo",
+      noApplicationsFound: "Iyyannoon hin argamne",
+      downloadCv: "CV Buufadhaa",
+      viewPortfolio: "Poortifooliyoo Ilaali",
+      portfolio: "Poortifooliyoo",
+      message: "Ergaa",
+      feedback: "Yaada",
+      edit: "Gulaali",
+      delete: "Haqi",
+      applicationsManagement: "Bulchiinsa Iyyannoowwanii",
+      allJobs: "Hojiiwwan Hunda",
+      copiedToClipboard: "Garagalfameera!",
+      copyPhoneNumber: "Lakkoofsa Bilbilaa Garagalchi",
+      loadingDashboard: "Daashboordiin keessan fe'amaa jira...",
+      matched: "Kan Walsimu:",
+      totalApplications: "Iyyannoowwan Waliigalaa",
+      liveData: "Odeeffannoo kallattii",
+      completedProjects: "Proojektoota Xumuraman",
+      totalEarnings: "Galii Waliigalaa",
+      profileViews: "Ilaalcha Profaayilii",
+      about: "Waa'ee",
+      workExperience: "Muuxannoo Hojii",
+      skills: "Ogummaawwan",
+      certifications: "Ragaawwan",
+      preferredJobTypes: "Gosa Hojii Filataman",
+      links: "Liinkiiwwan",
+    },
+    secondaryPages: {
+      lessThan1Month: "Ji'a 1 gadi",
+      moreThan3Months: "Ji'a 3 ol",
+      visibilityLabel: "Mul'ata:",
+      publicLabel: "Hundaaf",
+      privateLabel: "Dhuunfaa",
+      experience: "Muuxannoo",
+      education: "Barnoota",
+      gender: "Saala",
+      category: "Gosa",
+      jobSite: "Marsariitii Hojii",
+      jobSector: "Damee Hojii",
+      compensation: "Kaffaltii",
+      visibility: "Mul'ata",
+      enterAdminBlog: "Biloogii Bulchaa Seeni",
+      title: "Mata Duree",
+      featuredImage: "Suuraa Ijoo",
+      content: "Qabiyyee",
+      loading: "Fe'amaa jira...",
+      blogPostNotFound: "Barreeffamni Biloogii Hin Argamne",
+      loadingBlogPost: "Barreeffamni biloogii fe'amaa jira...",
+      editBlogPost: "Barreeffama Biloogii Gulaali",
+      backToBlog: "Gara Biloogiitti Deebi'i",
+      loadingAccount: "Akkaawuntiin keessan fe'amaa jira...",
+      sharePhoneTitle: "Lakkoofsa Bilbilaa Qooduu?",
+      registrationSuccessful: "Galmeen Milkaa'eera!",
+      fillDetails: "Jalqabuuf odeeffannoo keessan guutaa",
+      email: "Imeelii",
+      firstName: "Maqaa Jalqabaa",
+      lastName: "Maqaa Abbaa",
+      dateOfBirth: "Guyyaa Dhalootaa",
+      country: "Biyya",
+      city: "Magaalaa",
+      loadingDirectory: "Tarree fe'amaa jira...",
+      directoryLandingPage: "Fuula Tarree",
+      activePool: "Ogeessota Jiran",
+      averagePay: "Kaffaltii Giddugaleessaa",
+      avgOnboarding: "Yeroo Jalqabaa",
+    },
+    adminPages: {
+      signOut: "Ba'i",
+      openModule: "Mooduulii Bani",
+      enterBlogStudio: "Istuudiyoo Biloogii Seeni",
+      freelancer: "Hojjataa Bilisaa",
+      primarySkill: "Ogummaa Ijoo",
+      location: "Bakka",
+      completed: "Xumurame",
+      joined: "Kan Makame",
+      actions: "Gochaalee",
+      view: "Ilaali",
+      delete: "Haqi",
+      enterJobModeration: "Gamaaggama Hojii Seeni",
+      loadingPendingJobs: "Hojiiwwan eegaa jiran fe'amaa jiru...",
+      approve: "Mirkaneessi",
+      decline: "Didi",
+      emailLabel: "Imeelii:",
+      nameLabel: "Maqaa:",
+      phoneLabel: "Bilbila:",
+      roleLabel: "Gahee:",
+      paymentReceipt: "Nagahee Kaffaltii",
+      failedToLoadImage: "Suuraa fe'uun hin danda'amne",
     },
   },
 };

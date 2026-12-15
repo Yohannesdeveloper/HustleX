@@ -3,6 +3,7 @@ import apiService from "../services/api";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import {
     Briefcase,
     CheckCircle,
@@ -134,14 +135,14 @@ const ApplicationCard = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-2 gap-x-6 mb-4">
                         <div className="flex items-center gap-2 text-sm font-body">
                             <Building2 className={`w-4 h-4 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                            <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Company:</span>
+                            <span className={darkMode ? "text-gray-400" : "text-gray-500"}>{t.profilesAndApps?.companyLabel || "Company:"}</span>
                             <span className={`font-medium ${darkMode ? "text-white" : "text-gray-900"}`}>
                                 {application.company || "Direct Client"}
                             </span>
                         </div>
                         <div className="flex items-center gap-2 text-sm font-body">
                             <Calendar className={`w-4 h-4 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                            <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Applied:</span>
+                            <span className={darkMode ? "text-gray-400" : "text-gray-500"}>{t.profilesAndApps?.appliedLabel || "Applied:"}</span>
                             <span className={`font-medium ${darkMode ? "text-white" : "text-gray-900"}`}>
                                 {formatDate(application.appliedAt)}
                             </span>
@@ -149,7 +150,7 @@ const ApplicationCard = ({
                         {typeof application.job === 'object' && application.job?.workLocation && (
                             <div className="flex items-center gap-2 text-sm font-body">
                                 <MapPin className={`w-4 h-4 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                                <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Location:</span>
+                                <span className={darkMode ? "text-gray-400" : "text-gray-500"}>{t.profilesAndApps?.locationLabel || "Location:"}</span>
                                 <span className={`font-medium ${darkMode ? "text-white" : "text-gray-900"}`}>
                                     {application.job.workLocation}
                                 </span>
@@ -351,7 +352,7 @@ const FreelancerApplicationsManagement: React.FC = () => {
                         animate={{ rotate: 360 }}
                         transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
                     />
-                    <p className={`text-base font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>Fetching your applications...</p>
+                    <p className={`text-base font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>{t.profilesAndApps?.fetchingApplications || "Fetching your applications..."}</p>
                 </motion.div>
             </div>
         );
@@ -435,7 +436,7 @@ const FreelancerApplicationsManagement: React.FC = () => {
                 >
                     <div className="min-w-0">
                         <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-display tracking-tight mb-2">
-                            <span className="cyan-gradient-text animate-shimmer">My Applications</span>
+                            <span className="cyan-gradient-text animate-shimmer">{t.profilesAndApps?.myApplications || "My Applications"}</span>
                             <Briefcase className="inline-block w-6 h-6 sm:w-7 sm:h-7 ml-2 md:ml-3 text-cyan-400 animate-float" />
                         </h1>
                         <p className={`text-base sm:text-lg font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
@@ -689,7 +690,7 @@ const FreelancerApplicationsManagement: React.FC = () => {
                             }`}>
                                 <Briefcase className={`w-8 h-8 ${darkMode ? "text-gray-500" : "text-gray-400"}`} />
                             </div>
-                            <h3 className={`text-lg font-bold font-display ${darkMode ? "text-white" : "text-gray-900"}`}>No applications found</h3>
+                            <h3 className={`text-lg font-bold font-display ${darkMode ? "text-white" : "text-gray-900"}`}>{t.profilesAndApps?.noApplicationsFound || "No applications found"}</h3>
                             <p className={`text-sm font-body ${darkMode ? "text-gray-500" : "text-gray-500"} mt-1 max-w-xs mx-auto`}>
                                 {searchTerm || activeFilter !== "all"
                                     ? "Try adjusting your filters or search terms to find what you're looking for."

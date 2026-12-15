@@ -2,12 +2,14 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SearchCheck, KeyRound, ArrowRight } from "lucide-react";
 import { useAppSelector } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import AdminLayout from "../components/AdminLayout";
 
 const SECRET_ID = (import.meta as any).env?.VITE_JOB_ADMIN_CODE || "JobPost123";
 
 const JobAdmin: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const navigate = useNavigate();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -80,7 +82,7 @@ const JobAdmin: React.FC = () => {
               type="submit"
               className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-black font-bold text-sm transition-all shadow-lg shadow-cyan-500/20"
             >
-              <span>Enter Job Moderation</span>
+              <span>{t.adminPages?.enterJobModeration || "Enter Job Moderation"}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>

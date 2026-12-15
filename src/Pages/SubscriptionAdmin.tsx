@@ -11,11 +11,13 @@ import {
   X,
 } from "lucide-react";
 import { useAppSelector } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import { getBackendUrlSync } from "../utils/portDetector";
 import AdminLayout from "../components/AdminLayout";
 
 const SubscriptionAdmin: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const token = localStorage.getItem("token");
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
   const [melapayTransactions, setMelapayTransactions] = useState<any[]>([]);
@@ -268,7 +270,7 @@ const SubscriptionAdmin: React.FC = () => {
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold">Payment Receipt</h3>
+                  <h3 className="text-lg font-bold">{t.adminPages?.paymentReceipt || "Payment Receipt"}</h3>
                   <button
                     type="button"
                     onClick={() => setViewingReceipt(null)}

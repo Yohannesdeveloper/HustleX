@@ -4,6 +4,7 @@ import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import apiService from "../services/api";
 import SEO from "../components/SEO";
+import { useTranslation } from "../hooks/useTranslation";
 
 type Blog = {
   _id: string;
@@ -23,6 +24,7 @@ const BlogPostView: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const { user } = useAuth();
   const [blog, setBlog] = useState<Blog | null>(null);
   const [loading, setLoading] = useState(true);
@@ -53,7 +55,7 @@ const BlogPostView: React.FC = () => {
   if (loading) {
     return (
       <div className={`min-h-screen ${darkMode ? "bg-black text-white" : "bg-white text-black"} flex items-center justify-center`}>
-        <div>Loading...</div>
+        <div>{t.secondaryPages?.loading || "Loading..."}</div>
       </div>
     );
   }
@@ -62,13 +64,13 @@ const BlogPostView: React.FC = () => {
     return (
       <div className={`min-h-screen ${darkMode ? "bg-black text-white" : "bg-white text-black"} flex items-center justify-center`}>
         <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4">Blog Post Not Found</h1>
+          <h1 className="text-2xl font-bold mb-4">{t.secondaryPages?.blogPostNotFound || "Blog Post Not Found"}</h1>
           <p className="mb-4">{error || "The blog post you're looking for doesn't exist."}</p>
           <button
             onClick={() => navigate("/blog")}
             className="px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600"
           >
-            Back to Blog
+            {t.secondaryPages?.backToBlog || "Back to Blog"}
           </button>
         </div>
       </div>
