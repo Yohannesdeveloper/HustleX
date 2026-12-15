@@ -107,6 +107,7 @@ const Home = () => {
   const [categoryLoading, setCategoryLoading] = useState(false);
   const [categoryError, setCategoryError] = useState<string | null>(null);
   const [categorySearch, setCategorySearch] = useState("");
+  const [showAllCategories, setShowAllCategories] = useState(false);
 
   const handleToggleCategory = async (categoryTitle: string) => {
     if (activeCategory === categoryTitle) {
@@ -378,7 +379,7 @@ const Home = () => {
                           refoldAngle={30}
                           fontSize="inherit"
                           fontWeight="inherit"
-                          className={darkMode ? "text-cyan-400" : "text-cyan-600"}
+                          className="fold-text-cyan-gradient"
                           style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                         />
                       </h1>
@@ -511,7 +512,7 @@ const Home = () => {
                         refoldAngle={30}
                         fontSize="inherit"
                         fontWeight="inherit"
-                        className={darkMode ? "text-zinc-400" : "text-slate-500"}
+                        className="fold-text-cyan-gradient"
                         style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                       />
                     </h2>
@@ -598,7 +599,7 @@ const Home = () => {
                         refoldAngle={30}
                         fontSize="inherit"
                         fontWeight="inherit"
-                        className={darkMode ? "text-zinc-400" : "text-slate-500"}
+                        className="fold-text-cyan-gradient"
                         style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                       />
                     </h2>
@@ -814,7 +815,7 @@ const Home = () => {
                         refoldAngle={30}
                         fontSize="inherit"
                         fontWeight="inherit"
-                        className={darkMode ? "text-zinc-400" : "text-slate-500"}
+                        className="fold-text-cyan-gradient"
                         style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                       />
                     </h2>
@@ -827,7 +828,7 @@ const Home = () => {
                   </div>
 
                   <div className="grid gap-4 sm:gap-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                    {categories.map((category, idx) => {
+                    {(showAllCategories ? categories : categories.slice(0, 15)).map((category, idx) => {
                       const CatIcon = category.icon;
                       const isActive = activeCategory === category.title;
                       return (
@@ -868,6 +869,28 @@ const Home = () => {
                       );
                     })}
                   </div>
+
+                  {categories.length > 15 && (
+                    <div className="mt-8 text-center">
+                      <MagneticButton>
+                        <button
+                          type="button"
+                          onClick={() => setShowAllCategories((prev) => !prev)}
+                          className={`cursor-pointer inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold border transition-all duration-200 ${darkMode
+                            ? "border-white/15 bg-white/5 text-white hover:bg-white/10 hover:border-white/25"
+                            : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100 hover:border-slate-400"
+                            }`}
+                        >
+                          <span>{showAllCategories ? "Show Less" : "View More"}</span>
+                          {showAllCategories ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                        </button>
+                      </MagneticButton>
+                    </div>
+                  )}
 
                   {/* Inline Category Freelancers Panel */}
                   <AnimatePresence>
@@ -1086,7 +1109,7 @@ const Home = () => {
                         refoldAngle={30}
                         fontSize="inherit"
                         fontWeight="inherit"
-                        className={darkMode ? "text-zinc-400" : "text-slate-500"}
+                        className="fold-text-cyan-gradient"
                         style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                       />
                     </h2>
@@ -1231,7 +1254,7 @@ const Home = () => {
                                 refoldAngle={30}
                                 fontSize="inherit"
                                 fontWeight="inherit"
-                                className={darkMode ? "text-zinc-400" : "text-slate-500"}
+                                className="fold-text-cyan-gradient"
                                 style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                               />
                             </>
@@ -1501,7 +1524,7 @@ const Home = () => {
                                   refoldAngle={30}
                                   fontSize="inherit"
                                   fontWeight="inherit"
-                                  className={darkMode ? "text-zinc-400" : "text-slate-500"}
+                                  className="fold-text-cyan-gradient"
                                   style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                                 />
                               </>
@@ -1608,10 +1631,7 @@ const Home = () => {
                   />
 
                   <div className="relative z-10">
-                    <h2
-                      className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-5 ${darkMode ? "text-white" : "text-slate-900"
-                        }`}
-                    >
+                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-5">
                       <FoldText
                         text={t.cta.title}
                         splitBy="char"
@@ -1625,6 +1645,7 @@ const Home = () => {
                         refoldAngle={30}
                         fontSize="inherit"
                         fontWeight="inherit"
+                        className="fold-text-cyan-gradient"
                         style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                       />
                     </h2>

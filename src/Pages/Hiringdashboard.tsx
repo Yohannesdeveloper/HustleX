@@ -759,46 +759,45 @@ const HiringDashboard: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 mb-8">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-8">
                   {[
                     { label: "Applications", value: analyticsData.totalApplications, icon: Users, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: () => setActiveTab("applications") },
                     { label: "Active Jobs", value: analyticsData.totalJobs, icon: Briefcase, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: () => setActiveTab("jobs") },
                     { label: "Hired", value: analyticsData.hiredCount, icon: CheckCircle, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: () => setActiveTab("applications") },
                     { label: "Success Rate", value: `${analyticsData.successRate}%`, icon: TrendingUp, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: undefined },
-                    { label: "Avg Days to Hire", value: analyticsData.avgDaysToHire, icon: Calendar, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: undefined },
                     { label: "Response Time", value: `${analyticsData.responseTime}h`, icon: Clock, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)", action: undefined },
                   ].map((card, i) => (
                     <motion.div
                       key={card.label}
                       onClick={card.action}
-                      className={`group relative rounded-2xl p-5 glass-card hover:animate-glow-pulse transition-all duration-500 ${darkMode ? "" : "bg-white/70 border-black/10 shadow-sm shadow-black/5"} ${card.action ? "cursor-pointer" : ""}`}
+                      className={`group relative rounded-2xl p-4 glass-card hover:animate-glow-pulse transition-all duration-500 ${darkMode ? "" : "bg-white/70 border-black/10 shadow-sm shadow-black/5"} ${card.action ? "cursor-pointer" : ""}`}
                       variants={statCardVariants}
                       custom={i}
                       whileHover={{ scale: card.action ? 1.03 : 1.02, y: -4 }}
                       style={darkMode ? { boxShadow: `0 0 30px ${card.glow}` } : {}}
                     >
                       <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/5 to-transparent pointer-events-none" />
-                      <div className="flex items-start justify-between mb-3 relative z-10">
-                        <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${card.color} flex items-center justify-center shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3`}>
+                      <div className="flex items-center gap-3 relative z-10 min-w-0">
+                        <div className={`w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br ${card.color} flex items-center justify-center shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3`}>
                           <card.icon className={`w-5 h-5 ${darkMode ? "text-white" : "text-gray-900"}`} />
+                        </div>
+                        <div className="relative z-10 min-w-0 flex-1">
+                          <p className={`text-xl sm:text-2xl font-bold font-display leading-tight truncate ${darkMode ? "text-white" : "text-gray-900"}`}>
+                            {card.value}
+                          </p>
+                          <p className={`text-xs sm:text-sm font-body truncate ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+                            {card.label}
+                          </p>
                         </div>
                         {card.action && (
                           <motion.div
-                            className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                            className="w-7 h-7 shrink-0 rounded-full bg-white/5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                             whileHover={{ rotate: 180 }}
                             transition={{ duration: 0.4 }}
                           >
-                            <Zap className="w-4 h-4 text-cyan-400" />
+                            <Zap className="w-3.5 h-3.5 text-cyan-400" />
                           </motion.div>
                         )}
-                      </div>
-                      <div className="relative z-10">
-                        <p className={`text-2xl sm:text-3xl font-bold font-display mb-1 ${darkMode ? "text-white" : "text-gray-900"}`}>
-                          {card.value}
-                        </p>
-                        <p className={`text-sm font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-                          {card.label}
-                        </p>
                       </div>
                       <div className={`absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r ${card.color} rounded-full scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left`} />
                     </motion.div>

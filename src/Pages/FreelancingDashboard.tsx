@@ -636,15 +636,15 @@ const FreelancingDashboard: React.FC = () => {
                 initial="hidden"
                 animate="visible"
               >
-                <span className="cyan-gradient-text animate-shimmer">Freelance Dashboard</span>
+                <span className="cyan-gradient-text animate-shimmer">Freelancer's Dashboard</span>
               </motion.h1>
               <p className={`text-base sm:text-lg font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
                 Track your applications, discover opportunities, and grow your freelance career
               </p>
             </div>
 
-            {/* Key Metrics Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-5 mb-8">
+            {/* Key Metrics Bars (5 side by side) */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-8">
               {[
                 { label: "Applications", value: analyticsData.totalApplications, icon: Users, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)" },
                 { label: "Jobs Available", value: analyticsData.totalJobs, icon: Briefcase, color: "from-cyan-400 to-cyan-600", glow: "rgba(34,211,238,0.3)" },
@@ -654,20 +654,20 @@ const FreelancingDashboard: React.FC = () => {
               ].map((card, i) => (
                 <motion.div
                   key={card.label}
-                  className={`group relative rounded-2xl p-5 glass-card transition-all duration-500 ${darkMode ? "" : "bg-white/70 border-black/10 shadow-sm shadow-black/5"}`}
+                  className={`group relative rounded-2xl p-4 glass-card transition-all duration-500 ${darkMode ? "" : "bg-white/70 border-black/10 shadow-sm shadow-black/5"}`}
                   whileHover={{ scale: 1.03, y: -4 }}
                   style={darkMode ? { boxShadow: `0 0 30px ${card.glow}` } : {}}
                 >
                   <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/5 to-transparent pointer-events-none" />
-                  <div className="flex items-center gap-3 mb-3 relative z-10">
-                    <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${card.color} flex items-center justify-center shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3`}>
+                  <div className="flex items-center gap-3 relative z-10 min-w-0">
+                    <div className={`w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br ${card.color} flex items-center justify-center shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3`}>
                       <card.icon className={`w-5 h-5 ${darkMode ? "text-white" : "text-gray-900"}`} />
                     </div>
-                    <div className="relative z-10">
-                      <p className={`text-2xl sm:text-3xl font-bold font-display mb-1 ${darkMode ? "text-white" : "text-gray-900"}`}>
+                    <div className="relative z-10 min-w-0">
+                      <p className={`text-xl sm:text-2xl font-bold font-display leading-tight truncate ${darkMode ? "text-white" : "text-gray-900"}`}>
                         {card.value}
                       </p>
-                      <p className={`text-sm font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+                      <p className={`text-xs sm:text-sm font-body truncate ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
                         {card.label}
                       </p>
                     </div>
