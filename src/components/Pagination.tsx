@@ -1,5 +1,6 @@
 import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "../hooks/useTranslation";
 
 interface PaginationProps {
   currentPage: number;
@@ -23,6 +24,7 @@ const Pagination: React.FC<PaginationProps> = ({
   darkMode,
   itemLabel = "items",
 }) => {
+  const t = useTranslation();
   if (totalItems === 0) return null;
 
   const startItem = (currentPage - 1) * itemsPerPage + 1;
@@ -84,7 +86,7 @@ const Pagination: React.FC<PaginationProps> = ({
           }`}
         >
           <ChevronLeft className="w-4 h-4" />
-          <span className="hidden sm:inline">Prev</span>
+          <span className="hidden sm:inline">{t.components?.prev || "Prev"}</span>
         </button>
 
         {pageNumbers.map((item, idx) =>
@@ -127,7 +129,7 @@ const Pagination: React.FC<PaginationProps> = ({
               : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-cyan-500/40 shadow-xs"
           }`}
         >
-          <span className="hidden sm:inline">Next</span>
+          <span className="hidden sm:inline">{t.components?.next || "Next"}</span>
           <ChevronRight className="w-4 h-4" />
         </button>
       </nav>

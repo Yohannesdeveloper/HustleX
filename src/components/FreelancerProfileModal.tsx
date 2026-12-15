@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppSelector, useAuth } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import {
   X,
   MapPin,
@@ -49,6 +50,7 @@ const FreelancerProfileModal: React.FC<FreelancerProfileModalProps> = ({
   onInvite,
 }) => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const { user: currentUser } = useAuth();
   const [feedbacks, setFeedbacks] = useState(freelancer?.profile?.feedbacks || []);
 
@@ -287,7 +289,7 @@ const FreelancerProfileModal: React.FC<FreelancerProfileModalProps> = ({
                       }`}>
                       <h3 className={`text-lg font-bold font-display mb-3 flex items-center gap-2 ${darkMode ? "text-cyan-400" : "text-cyan-700"}`}>
                         <Clock className={`w-5 h-5 ${darkMode ? "text-cyan-400" : "text-cyan-700"}`} />
-                        Work Experience
+                        {t.profilesAndApps?.workExperience || "Work Experience"}
                       </h3>
                       {yearsOfExperience && (
                         <p className={`text-xs font-semibold mb-3 font-body ${darkMode ? "text-cyan-300" : "text-cyan-700"}`}>
@@ -515,7 +517,7 @@ const FreelancerProfileModal: React.FC<FreelancerProfileModalProps> = ({
                 {/* Contact & Social Links */}
                 <div className={`rounded-2xl p-6 glass-card ${darkMode ? "bg-black/40 border-cyan-500/20" : "bg-white/70 border-cyan-400/20"
                   }`}>
-                  <h3 className={`text-xl font-bold font-display mb-3 ${darkMode ? "text-cyan-400" : "text-cyan-700"}`}>Contact & Links</h3>
+                  <h3 className={`text-xl font-bold font-display mb-3 ${darkMode ? "text-cyan-400" : "text-cyan-700"}`}>{t.components?.contactAndLinks || "Contact & Links"}</h3>
                   {freelancer.contactUnlocked === false && freelancer.engagementStatus !== "engaged" ? (
                     <div className={`flex items-start gap-2.5 text-sm font-body ${darkMode ? "text-gray-300" : "text-gray-600"}`}>
                       <Lock className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />

@@ -4,6 +4,7 @@ import { useAuth } from '../store/hooks';
 import { useAppSelector } from '../store/hooks';
 import { getActiveRole, dashboardPathForRole } from '../utils/activeRole';
 import { isAdminAccount } from '../utils/admin';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface ProtectedRouteProps {
     children: React.ReactNode;
@@ -18,6 +19,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 }) => {
     const { isAuthenticated, user, loading } = useAuth();
     const darkMode = useAppSelector((s) => s.theme.darkMode);
+    const t = useTranslation();
     const location = useLocation();
     const [isChecking, setIsChecking] = useState(true);
 
@@ -33,7 +35,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
             <div className={`min-h-screen flex items-center justify-center ${darkMode ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'}`}>
                 <div className="text-center">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-                    <p>Loading...</p>
+                    <p>{t.components?.loading || 'Loading...'}</p>
                 </div>
             </div>
         );

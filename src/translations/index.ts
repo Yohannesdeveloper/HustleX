@@ -325,6 +325,10 @@ export interface Translations {
     signIn: string;
     adminAccount?: string;
     adminPanel?: string;
+    welcomeBack?: string;
+    signInToYourAccount?: string;
+    joinToGetStarted?: string;
+    alreadyHaveAccountShort?: string;
     forgotPassword: string;
     signingIn: string;
     accountFound: string;
@@ -815,6 +819,10 @@ export interface Translations {
     profileViews: string;
     about: string;
     workExperience: string;
+    workSetupAndPreferences: string;
+    experienceLevel: string;
+    preferredArrangement: string;
+    contractFullTime: string;
     skills: string;
     certifications: string;
     preferredJobTypes: string;
@@ -885,6 +893,65 @@ export interface Translations {
     roleLabel: string;
     paymentReceipt: string;
     failedToLoadImage: string;
+  };
+
+  // Shared UI Components
+  components?: {
+    achievementBadges: string;
+    signOut: string;
+    loadingProfile: string;
+    completeClientProfile: string;
+    clientProfileSetup: string;
+    companyInformation: string;
+    addLogo: string;
+    clickUploadLogo: string;
+    fileSizeLimit: string;
+    removeLogo: string;
+    findEliteFreelancers: string;
+    viewMyJobs: string;
+    postAJob: string;
+    checkStatus: string;
+    message: string;
+    freelancerMode: string;
+    clientMode: string;
+    switchToClient: string;
+    switchToFreelancer: string;
+    addRole: string;
+    modeSuffix: string;
+    hrDashboard: string;
+    freelancerDashboard: string;
+    profile: string;
+    lightMode: string;
+    darkMode: string;
+    logout: string;
+    clientFeedback: string;
+    edit: string;
+    delete: string;
+    contactAndLinks: string;
+    reviewYourProfile: string;
+    basicInformation: string;
+    nameLabel: string;
+    emailLabel: string;
+    phoneLabel: string;
+    locationLabel: string;
+    professionalDetails: string;
+    categoryLabel: string;
+    completeFreelancerProfile: string;
+    freelancerProfileSetup: string;
+    addPhoto: string;
+    clickUploadPhoto: string;
+    fieldOfStudyRequired: string;
+    addWorkExperience: string;
+    sendMessage: string;
+    reply: string;
+    copy: string;
+    forward: string;
+    pin: string;
+    pinnedMessage: string;
+    download: string;
+    prev: string;
+    next: string;
+    loading: string;
   };
 }
 
@@ -1318,6 +1385,10 @@ const translations: Record<Language, Translations> = {
       signIn: "Sign In",
       adminAccount: "Administrator Account",
       adminPanel: "HustleX Admin Panel",
+      welcomeBack: "Welcome Back",
+      signInToYourAccount: "Sign in to your HustleX account",
+      joinToGetStarted: "Join HustleX to get started",
+      alreadyHaveAccountShort: "Already have an account? ",
       forgotPassword: "Forgot password?",
       signingIn: "Signing In...",
       accountFound: "Account Found",
@@ -1671,6 +1742,10 @@ const translations: Record<Language, Translations> = {
       profileViews: "Profile Views",
       about: "About",
       workExperience: "Work Experience",
+      workSetupAndPreferences: "Work Setup & Preferences",
+      experienceLevel: "Experience Level",
+      preferredArrangement: "Preferred Arrangement",
+      contractFullTime: "Contract / Full-time",
       skills: "Skills",
       certifications: "Certifications",
       preferredJobTypes: "Preferred Job Types",
@@ -1737,6 +1812,63 @@ const translations: Record<Language, Translations> = {
       roleLabel: "Role:",
       paymentReceipt: "Payment Receipt",
       failedToLoadImage: "Failed to load image",
+    },
+    components: {
+      achievementBadges: "Achievement Badges",
+      signOut: "Sign Out",
+      loadingProfile: "Loading profile...",
+      completeClientProfile: "Please complete your company profile to access the client dashboard",
+      clientProfileSetup: "Client Profile Setup",
+      companyInformation: "Company Information",
+      addLogo: "Add Logo",
+      clickUploadLogo: "Click to upload company logo",
+      fileSizeLimit: "JPG, PNG up to 5MB",
+      removeLogo: "Remove logo",
+      findEliteFreelancers: "Find Elite Freelancers",
+      viewMyJobs: "View My Jobs",
+      postAJob: "Post a Job",
+      checkStatus: "Check Status",
+      message: "Message",
+      freelancerMode: "Freelancer Mode",
+      clientMode: "Client Mode",
+      switchToClient: "Switch to Client",
+      switchToFreelancer: "Switch to Freelancer",
+      addRole: "Add",
+      modeSuffix: "Mode",
+      hrDashboard: "HR Dashboard",
+      freelancerDashboard: "Freelancer Dashboard",
+      profile: "Profile",
+      lightMode: "Light Mode",
+      darkMode: "Dark Mode",
+      logout: "Logout",
+      clientFeedback: "Client Feedback",
+      edit: "Edit",
+      delete: "Delete",
+      contactAndLinks: "Contact & Links",
+      reviewYourProfile: "Review Your Profile",
+      basicInformation: "Basic Information",
+      nameLabel: "Name:",
+      emailLabel: "Email:",
+      phoneLabel: "Phone:",
+      locationLabel: "Location:",
+      professionalDetails: "Professional Details",
+      categoryLabel: "Category:",
+      completeFreelancerProfile: "Please complete your freelancer profile to access the dashboard",
+      freelancerProfileSetup: "Freelancer Profile Setup",
+      addPhoto: "Add Photo",
+      clickUploadPhoto: "Click to upload profile picture",
+      fieldOfStudyRequired: "Field of Study is required",
+      addWorkExperience: "Add Work Experience",
+      sendMessage: "Send Message",
+      reply: "Reply",
+      copy: "Copy",
+      forward: "Forward",
+      pin: "Pin",
+      pinnedMessage: "Pinned message",
+      download: "Download",
+      prev: "Prev",
+      next: "Next",
+      loading: "Loading...",
     },
   },
   am: {
@@ -1882,12 +2014,12 @@ const translations: Record<Language, Translations> = {
       videoSubtitle: "HustleX",
       steps: {
         step1: { title: "🔍 ሥራዎችን ይፈልጉ", desc: "በቀጣሪዎች የተለጠፉ የተለያዩ የነፃ ሙያ (Freelance) ሥራዎችን ያስሱ። ከእርስዎ ክህሎት ጋር ትክክለኛ ተስማሚነት ያላቸውን ለመለየት ማጣሪያዎችን ይጠቀሙ።" },
-        step2: { title: "📝 ያመልክቱ ወይም ይልጠፉ", desc: "ነፃ ሙያተኞች ከክህሎታቸው ጋር ለሚሄዱ ሥራዎች ማመልከት ይችላሉ፤ ደንበኞች ደግሞ አስፈላጊውን ዝርዝር መረጃ በማካተት አዳዲስ ሥራዎችን መለጠፍ ይችላሉ።" },
+        step2: { title: "📝 ያመልክቱ ወይም ይለጥፉ", desc: "ነፃ ሙያተኞች ከክህሎታቸው ጋር ለሚሄዱ ሥራዎች ማመልከት ይችላሉ፤ ደንበኞች ደግሞ አስፈላጊውን ዝርዝር መረጃ በማካተት አዳዲስ ሥራዎችን መለጠፍ ይችላሉ።" },
         step3: { title: "💬 ይገናኙ እና ይሥሩ", desc: "በመድረካችን አማካኝነት ደህንነቱ በተጠበቀ ሁኔታ ይነጋገሩ፣ ተግባራቱን ያጠናቅቁ እንዲሁም ጥራት ያለው ሥራ ያስረክቡ።" },
         step4: { title: "💰 ክፍያዎን ይቀበሉ", desc: "ሥራው ተጠናቆ ተቀባይነት ካገኘ በኋላ፣ ክፍያውን በቀጥታ ከደንበኛዎ ጋር ማመቻቸት ይችላሉ።" },
       },
       findJobs: "ሥራዎችን ይፈልጉ",
-      postAJob: "ሥራ ይልጠፉ",
+      postAJob: "ሥራ ይለጥፉ",
     },
     companies: {
       trustedBy: "ከከፍተኛ",
@@ -2170,6 +2302,10 @@ const translations: Record<Language, Translations> = {
       signIn: "ግባ",
       adminAccount: "የአስተዳዳሪ መለያ",
       adminPanel: "የHustleX አስተዳደር ፓነል",
+      welcomeBack: "እንኳን ደህና መጡ",
+      signInToYourAccount: "ወደ HustleX መለያዎ ይግቡ",
+      joinToGetStarted: "ለመጀመር HustleXን ይቀላቀሉ",
+      alreadyHaveAccountShort: "አስቀድመው መለያ አሎት? ",
       forgotPassword: "የይለፍ ቃል ረሱ?",
       signingIn: "እየገባን ነው...",
       accountFound: "መለያ ተገኝቷል",
@@ -2363,7 +2499,7 @@ const translations: Record<Language, Translations> = {
       linkedin: "LinkedIn",
       github: "GitHub",
       accountStatus: "የመለያ ሁኔታ",
-      selectYourStatus: "ሁኔታዎን ይምረጡ *",
+      selectYourStatus: "ሚናዎን ይምረጡ *",
       freelancerLabel: "ነጻ ሰራተኛ",
       freelancerDesc: "ክህሎትዎን እና አገልግሎትዎን ያቅርቡ",
       clientLabel: "ደንበኛ",
@@ -2485,7 +2621,7 @@ const translations: Record<Language, Translations> = {
       postJobToInvite: "ለመጋበዝ ስራ ይለጥፉ",
       rate: "ዋጋ",
       tenure: "ልምድ",
-      status: "ሁኔታ",
+      status: "የስራ ሁኔታ",
       education: "ትምህርት",
       connectAndContact: "ይገናኙ እና ያግኙ",
       portfolioSite: "የፖርትፎሊዮ ገጽ",
@@ -2523,6 +2659,10 @@ const translations: Record<Language, Translations> = {
       profileViews: "የመገለጫ እይታዎች",
       about: "ስለ እኔ",
       workExperience: "የስራ ልምድ",
+      workSetupAndPreferences: "የስራ ሁኔታ እና ምርጫዎች",
+      experienceLevel: "የልምድ ደረጃ",
+      preferredArrangement: "ተመራጭ የስራ አቀማመጥ",
+      contractFullTime: "ኮንትራት / የሙሉ ጊዜ",
       skills: "ክህሎቶች",
       certifications: "የምስክር ወረቀቶች",
       preferredJobTypes: "ተመራጭ የስራ አይነቶች",
@@ -2589,6 +2729,63 @@ const translations: Record<Language, Translations> = {
       roleLabel: "ሚና:",
       paymentReceipt: "የክፍያ ደረሰኝ",
       failedToLoadImage: "ምስሉን መጫን አልተቻለም",
+    },
+    components: {
+      achievementBadges: "የስኬት ባጆች",
+      signOut: "ውጣ",
+      loadingProfile: "መገለጫ በመጫን ላይ...",
+      completeClientProfile: "የደንበኛ ዳሽቦርድን ለመጠቀም እባክዎ የኩባንያ መገለጫዎን ያጠናቅቁ",
+      clientProfileSetup: "የደንበኛ መገለጫ ማዘጋጃ",
+      companyInformation: "የኩባንያ መረጃ",
+      addLogo: "አርማ ጨምር",
+      clickUploadLogo: "የኩባንያ አርማ ለመጫን ይጫኑ",
+      fileSizeLimit: "JPG, PNG እስከ 5MB",
+      removeLogo: "አርማ አስወግድ",
+      findEliteFreelancers: "ከፍተኛ ነጻ ሰራተኞችን ያግኙ",
+      viewMyJobs: "ስራዎቼን ይመልከቱ",
+      postAJob: "ስራ ይለጥፉ",
+      checkStatus: "ሁኔታ ይመልከቱ",
+      message: "መልእክት",
+      freelancerMode: "የነጻ ሰራተኛ ሁነታ",
+      clientMode: "የደንበኛ ሁነታ",
+      switchToClient: "ወደ ደንበኛ ቀይር",
+      switchToFreelancer: "ወደ ነጻ ሰራተኛ ቀይር",
+      addRole: "ጨምር",
+      modeSuffix: "ሁነታ",
+      hrDashboard: "የቅጥር ዳሽቦርድ",
+      freelancerDashboard: "የነጻ ሰራተኛ ዳሽቦርድ",
+      profile: "መገለጫ",
+      lightMode: "ብርሃን ሁነታ",
+      darkMode: "ጨለማ ሁነታ",
+      logout: "ውጣ",
+      clientFeedback: "የደንበኛ ግብረመልስ",
+      edit: "አርትዕ",
+      delete: "ሰርዝ",
+      contactAndLinks: "መገናኛ እና አገናኞች",
+      reviewYourProfile: "መገለጫዎን ይገምግሙ",
+      basicInformation: "መሰረታዊ መረጃ",
+      nameLabel: "ስም:",
+      emailLabel: "ኢሜይል:",
+      phoneLabel: "ስልክ:",
+      locationLabel: "ቦታ:",
+      professionalDetails: "የሙያ ዝርዝሮች",
+      categoryLabel: "ምድብ:",
+      completeFreelancerProfile: "ዳሽቦርዱን ለመጠቀም እባክዎ የነጻ ሰራተኛ መገለጫዎን ያጠናቅቁ",
+      freelancerProfileSetup: "የነጻ ሰራተኛ መገለጫ ማዘጋጃ",
+      addPhoto: "ፎቶ ጨምር",
+      clickUploadPhoto: "የመገለጫ ፎቶ ለመጫን ይጫኑ",
+      fieldOfStudyRequired: "የትምህርት መስክ ያስፈልጋል",
+      addWorkExperience: "የስራ ልምድ ጨምር",
+      sendMessage: "መልእክት ላክ",
+      reply: "መልስ",
+      copy: "ቅዳ",
+      forward: "አስተላልፍ",
+      pin: "ሰካ",
+      pinnedMessage: "የተሰካ መልእክት",
+      download: "አውርድ",
+      prev: "ቀዳሚ",
+      next: "ቀጣይ",
+      loading: "በመጫን ላይ...",
     },
   },
   ti: {
@@ -3020,6 +3217,10 @@ const translations: Record<Language, Translations> = {
       signIn: "እተዓቅብ",
       adminAccount: "ኣካውንት ኣመሓዳሪ",
       adminPanel: "ናይ HustleX ምምሕዳር ፓነል",
+      welcomeBack: "እንቋዕ ብደሓን መጻእኩም",
+      signInToYourAccount: "ናብ HustleX ኣካውንትኩም እተዉ",
+      joinToGetStarted: "ንምጅማር ናብ HustleX ተጸንበሩ",
+      alreadyHaveAccountShort: "ኣቐዲሙ ኣካውንት ኣለኩም? ",
       forgotPassword: "መሕለፊ ቃል ረሲዕካ?",
       signingIn: "እናተዓቅብ ኣለና...",
       accountFound: "ኣካውንት ተረኺቡ",
@@ -3373,6 +3574,10 @@ const translations: Record<Language, Translations> = {
       profileViews: "ርእይቶታት መግለጺ",
       about: "ብዛዕባ",
       workExperience: "ልምዲ ስራሕ",
+      workSetupAndPreferences: "ኩነታት ስራሕን ምርጫታትን",
+      experienceLevel: "ደረጃ ልምዲ",
+      preferredArrangement: "ዝምረጽ ኩነታት ስራሕ",
+      contractFullTime: "ኮንትራት / ምሉእ ግዜ",
       skills: "ክእለታት",
       certifications: "ምስክር ወረቐታት",
       preferredJobTypes: "ዝምረጹ ዓይነታት ስራሕ",
@@ -3439,6 +3644,63 @@ const translations: Record<Language, Translations> = {
       roleLabel: "ግደ:",
       paymentReceipt: "ቅብሊት ክፍሊት",
       failedToLoadImage: "ስእሊ ምጽዓን ኣይተኻእለን",
+    },
+    components: {
+      achievementBadges: "ባጃት ዓወት",
+      signOut: "ውጻእ",
+      loadingProfile: "መግለጺ ይጽዕን ኣሎ...",
+      completeClientProfile: "ዳሽቦርድ ደንበኛ ንምጥቃም በጃኹም መግለጺ ትካልኩም ዛዝሙ",
+      clientProfileSetup: "ምድላው መግለጺ ደንበኛ",
+      companyInformation: "ሓበሬታ ትካል",
+      addLogo: "ሎጎ ወስኽ",
+      clickUploadLogo: "ሎጎ ትካል ንምስቃል ጠውቑ",
+      fileSizeLimit: "JPG, PNG ክሳብ 5MB",
+      removeLogo: "ሎጎ ኣልግስ",
+      findEliteFreelancers: "ብሉጻት ነጻ ሰራሕተኛታት ርኸብ",
+      viewMyJobs: "ስራሓተይ ርኣይ",
+      postAJob: "ስራሕ ለጥፍ",
+      checkStatus: "ኩነታት ርኣይ",
+      message: "መልእኽቲ",
+      freelancerMode: "ኩነታት ነጻ ሰራሕተኛ",
+      clientMode: "ኩነታት ደንበኛ",
+      switchToClient: "ናብ ደንበኛ ቀይር",
+      switchToFreelancer: "ናብ ነጻ ሰራሕተኛ ቀይር",
+      addRole: "ወስኽ",
+      modeSuffix: "ኩነታት",
+      hrDashboard: "ዳሽቦርድ ምቑጻር",
+      freelancerDashboard: "ዳሽቦርድ ነጻ ሰራሕተኛ",
+      profile: "መግለጺ",
+      lightMode: "ብርሃን ኩነታት",
+      darkMode: "ጸልማት ኩነታት",
+      logout: "ውጻእ",
+      clientFeedback: "ግብረመልሲ ደንበኛ",
+      edit: "ኣስተኻኽል",
+      delete: "ሰርዝ",
+      contactAndLinks: "ርክብን ሊንክታትን",
+      reviewYourProfile: "መግለጺኹም ገምግሙ",
+      basicInformation: "መሰረታዊ ሓበሬታ",
+      nameLabel: "ስም:",
+      emailLabel: "ኢመይል:",
+      phoneLabel: "ስልኪ:",
+      locationLabel: "ቦታ:",
+      professionalDetails: "ሞያዊ ዝርዝራት",
+      categoryLabel: "ምድብ:",
+      completeFreelancerProfile: "ዳሽቦርድ ንምጥቃም በጃኹም መግለጺ ነጻ ሰራሕተኛኹም ዛዝሙ",
+      freelancerProfileSetup: "ምድላው መግለጺ ነጻ ሰራሕተኛ",
+      addPhoto: "ስእሊ ወስኽ",
+      clickUploadPhoto: "ስእሊ መግለጺ ንምስቃል ጠውቑ",
+      fieldOfStudyRequired: "ዓውዲ ትምህርቲ የድሊ እዩ",
+      addWorkExperience: "ልምዲ ስራሕ ወስኽ",
+      sendMessage: "መልእኽቲ ስደድ",
+      reply: "መልስ",
+      copy: "ቅዳሕ",
+      forward: "ኣሕልፍ",
+      pin: "ጠብቕ",
+      pinnedMessage: "ዝተጠብቐ መልእኽቲ",
+      download: "ኣውርድ",
+      prev: "ቀዳማይ",
+      next: "ቀጻሊ",
+      loading: "ይጽዕን ኣሎ...",
     },
   },
   om: {
@@ -3807,6 +4069,10 @@ const translations: Record<Language, Translations> = {
       signIn: "Seenii",
       adminAccount: "Akkaawuntii Bulchaa",
       adminPanel: "Paanaalii Bulchiinsa HustleX",
+      welcomeBack: "Baga Nagaan Deebitan",
+      signInToYourAccount: "Gara akkaawuntii HustleX keessanii seenaa",
+      joinToGetStarted: "Jalqabuuf HustleXtti makamaa",
+      alreadyHaveAccountShort: "Duraan akkaawuntii qabduu? ",
       forgotPassword: "Jecha Iccitii Dagachaa?",
       signingIn: "Seenuu...",
       accountFound: "Akkaawuntii Argame",
@@ -4223,6 +4489,10 @@ const translations: Record<Language, Translations> = {
       profileViews: "Ilaalcha Profaayilii",
       about: "Waa'ee",
       workExperience: "Muuxannoo Hojii",
+      workSetupAndPreferences: "Haala Hojii fi Filannoowwan",
+      experienceLevel: "Sadarkaa Muuxannoo",
+      preferredArrangement: "Haala Hojii Filatamaa",
+      contractFullTime: "Kontiraata / Yeroo Guutuu",
       skills: "Ogummaawwan",
       certifications: "Ragaawwan",
       preferredJobTypes: "Gosa Hojii Filataman",
@@ -4289,6 +4559,63 @@ const translations: Record<Language, Translations> = {
       roleLabel: "Gahee:",
       paymentReceipt: "Nagahee Kaffaltii",
       failedToLoadImage: "Suuraa fe'uun hin danda'amne",
+    },
+    components: {
+      achievementBadges: "Baajii Milkaa'inaa",
+      signOut: "Ba'i",
+      loadingProfile: "Profaayiliin fe'amaa jira...",
+      completeClientProfile: "Daashboordii maamilaa fayyadamuuf profaayilii dhaabbataa keessan guutaa",
+      clientProfileSetup: "Qindaa'ina Profaayilii Maamilaa",
+      companyInformation: "Odeeffannoo Dhaabbataa",
+      addLogo: "Loogoo Dabali",
+      clickUploadLogo: "Loogoo dhaabbataa ol-kaa'uuf cuqaasaa",
+      fileSizeLimit: "JPG, PNG hanga 5MB",
+      removeLogo: "Loogoo haqi",
+      findEliteFreelancers: "Hojjattoota Bilisaa Ciccimoo Barbaadi",
+      viewMyJobs: "Hojiiwwan Koo Ilaali",
+      postAJob: "Hojii Maxxansi",
+      checkStatus: "Haala Ilaali",
+      message: "Ergaa",
+      freelancerMode: "Haala Hojjataa Bilisaa",
+      clientMode: "Haala Maamilaa",
+      switchToClient: "Gara Maamilaatti Jijjiiri",
+      switchToFreelancer: "Gara Hojjataa Bilisaatti Jijjiiri",
+      addRole: "Dabali",
+      modeSuffix: "Haala",
+      hrDashboard: "Daashboordii Qacarii",
+      freelancerDashboard: "Daashboordii Hojjataa Bilisaa",
+      profile: "Profaayilii",
+      lightMode: "Haala Ifaa",
+      darkMode: "Haala Dukkanaa",
+      logout: "Ba'i",
+      clientFeedback: "Yaada Maamilaa",
+      edit: "Gulaali",
+      delete: "Haqi",
+      contactAndLinks: "Quunnamtii fi Liinkiiwwan",
+      reviewYourProfile: "Profaayilii Keessan Ilaalaa",
+      basicInformation: "Odeeffannoo Bu'uuraa",
+      nameLabel: "Maqaa:",
+      emailLabel: "Imeelii:",
+      phoneLabel: "Bilbila:",
+      locationLabel: "Bakka:",
+      professionalDetails: "Bal'ina Ogummaa",
+      categoryLabel: "Gosa:",
+      completeFreelancerProfile: "Daashboordii fayyadamuuf profaayilii hojjataa bilisaa keessan guutaa",
+      freelancerProfileSetup: "Qindaa'ina Profaayilii Hojjataa Bilisaa",
+      addPhoto: "Suuraa Dabali",
+      clickUploadPhoto: "Suuraa profaayilii ol-kaa'uuf cuqaasaa",
+      fieldOfStudyRequired: "Dameen barnootaa barbaachisaa dha",
+      addWorkExperience: "Muuxannoo Hojii Dabali",
+      sendMessage: "Ergaa Ergi",
+      reply: "Deebisi",
+      copy: "Garagalchi",
+      forward: "Dabarsi",
+      pin: "Maxxansi",
+      pinnedMessage: "Ergaa maxxanfame",
+      download: "Buufadhaa",
+      prev: "Duraa",
+      next: "Itti Aanu",
+      loading: "Fe'amaa jira...",
     },
   },
 };

@@ -1,6 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { useAppSelector } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import {
   X,
   MapPin,
@@ -28,6 +29,7 @@ const FreelancerProfileView: React.FC<FreelancerProfileViewProps> = ({
   onClose,
 }) => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
 
   if (!freelancer) return null;
 
@@ -96,7 +98,7 @@ const FreelancerProfileView: React.FC<FreelancerProfileViewProps> = ({
           <div className="max-w-4xl mx-auto px-6 py-4">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold font-display cyan-gradient-text">Review Your Profile</h1>
+                <h1 className="text-2xl font-bold font-display cyan-gradient-text">{t.components?.reviewYourProfile || "Review Your Profile"}</h1>
                 <p className="text-sm font-body text-cyan-400">{fullName}'s professional profile</p>
               </div>
               <button
@@ -117,25 +119,25 @@ const FreelancerProfileView: React.FC<FreelancerProfileViewProps> = ({
               <div className={`rounded-2xl p-6 glass-card ${
                 darkMode ? "bg-black/40 border-cyan-500/20" : "bg-white/70 border-cyan-400/20"
               }`}>
-                <h3 className="text-xl font-bold font-display mb-4 cyan-gradient-text">Basic Information</h3>
+                <h3 className="text-xl font-bold font-display mb-4 cyan-gradient-text">{t.components?.basicInformation || "Basic Information"}</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>Name:</span>
+                    <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>{t.components?.nameLabel || "Name:"}</span>
                     <span className={`ml-2 font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{fullName}</span>
                   </div>
                   <div>
-                    <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>Email:</span>
+                    <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>{t.components?.emailLabel || "Email:"}</span>
                     <span className={`ml-2 font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{freelancer.email}</span>
                   </div>
                   {profile.phone && (
                     <div>
-                      <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>Phone:</span>
+                      <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>{t.components?.phoneLabel || "Phone:"}</span>
                       <span className={`ml-2 font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{profile.phone}</span>
                     </div>
                   )}
                   {location && location !== 'Not specified' && (
                     <div>
-                      <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>Location:</span>
+                      <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>{t.components?.locationLabel || "Location:"}</span>
                       <span className={`ml-2 font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{location}</span>
                     </div>
                   )}
@@ -147,11 +149,11 @@ const FreelancerProfileView: React.FC<FreelancerProfileViewProps> = ({
                 <div className={`rounded-2xl p-6 glass-card ${
                   darkMode ? "bg-black/40 border-cyan-500/20" : "bg-white/70 border-cyan-400/20"
                 }`}>
-                  <h3 className="text-xl font-bold font-display mb-4 cyan-gradient-text">Professional Details</h3>
+                  <h3 className="text-xl font-bold font-display mb-4 cyan-gradient-text">{t.components?.professionalDetails || "Professional Details"}</h3>
                   <div className="space-y-3">
                     {profile.category && (
                       <div>
-                        <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>Category:</span>
+                        <span className={`font-medium font-body ${darkMode ? 'text-cyan-300' : 'text-cyan-700'}`}>{t.components?.categoryLabel || "Category:"}</span>
                         <span className={`ml-2 font-body ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{profile.category}</span>
                       </div>
                     )}
@@ -288,7 +290,7 @@ const FreelancerProfileView: React.FC<FreelancerProfileViewProps> = ({
                 <div className={`rounded-2xl p-6 glass-card ${
                   darkMode ? "bg-black/40 border-cyan-500/20" : "bg-white/70 border-cyan-400/20"
                 }`}>
-                  <h3 className="text-xl font-bold font-display mb-4 cyan-gradient-text">Work Experience</h3>
+                  <h3 className="text-xl font-bold font-display mb-4 cyan-gradient-text">{t.profilesAndApps?.workExperience || "Work Experience"}</h3>
                   {workExperienceList.length > 0 ? (
                     <div className="space-y-3">
                       {workExperienceList.map((exp: any, idx: number) => (

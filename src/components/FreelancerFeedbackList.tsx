@@ -12,6 +12,7 @@ import {
   Plus,
 } from "lucide-react";
 import { FreelancerFeedback } from "../types";
+import { useTranslation } from "../hooks/useTranslation";
 
 interface FreelancerFeedbackListProps {
   feedbacks?: FreelancerFeedback[] | null;
@@ -50,6 +51,7 @@ const FreelancerFeedbackList: React.FC<FreelancerFeedbackListProps> = ({
   onEditFeedback,
   onDeleteFeedback,
 }) => {
+  const t = useTranslation();
   const items = Array.isArray(feedbacks) ? feedbacks : [];
   const rated = items.filter((f) => typeof f.rating === "number" && f.rating >= 1 && f.rating <= 5);
   const avgRating =
@@ -163,7 +165,7 @@ const FreelancerFeedbackList: React.FC<FreelancerFeedbackListProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <h2 className="text-xl font-extrabold flex items-center gap-2.5 tracking-tight">
           <MessageSquareQuote className="w-5 h-5 text-cyan-400" />
-          <span>Client Feedback</span>
+          <span>{t.components?.clientFeedback || "Client Feedback"}</span>
           <span
             className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
               darkMode

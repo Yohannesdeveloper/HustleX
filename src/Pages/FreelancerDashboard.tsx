@@ -963,15 +963,36 @@ const FreelancerDashboard: React.FC = () => {
                   )}
 
                   {/* Certifications */}
-                  {Array.isArray(p.certifications) && p.certifications.length > 0 && (
+                  {Array.isArray(p.certificationFiles) && p.certificationFiles.length > 0 && (
                     <div className="mb-6">
-                      <h3 className={`text-sm font-semibold uppercase tracking-wider mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{t.profilesAndApps?.certifications || "Certifications"}</h3>
-                      <div className="flex flex-wrap gap-2">
-                        {p.certifications.map((cert: string, i: number) => (
-                          <span key={i} className={`px-3 py-1 rounded-full text-sm font-medium ${darkMode ? 'bg-green-900/50 text-green-300' : 'bg-green-100 text-green-700'}`}>
-                            {cert}
-                          </span>
-                        ))}
+                      <h3 className={`text-sm font-semibold uppercase tracking-wider mb-3 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{t.profilesAndApps?.certifications || "Certifications"}</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {p.certificationFiles.map((cf: any, i: number) => {
+                          const resolvedUrl = apiService.getFileUrl(cf.fileUrl);
+                          const isPdf = cf.fileType === "pdf" || String(cf.fileUrl || "").toLowerCase().endsWith(".pdf");
+                          return (
+                            <a
+                              key={i}
+                              href={resolvedUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={cf.title || cf.fileName || "Certification"}
+                              className={`block rounded-xl border overflow-hidden transition-all hover:border-cyan-500/40 ${darkMode ? 'bg-gray-900/50 border-gray-800' : 'bg-gray-50 border-gray-200'}`}
+                            >
+                              {isPdf ? (
+                                <div className="w-full h-40 bg-red-500/10 flex items-center justify-center text-red-400 text-xs font-semibold">
+                                  PDF
+                                </div>
+                              ) : (
+                                <img
+                                  src={resolvedUrl}
+                                  alt={cf.title || cf.fileName || "Certification"}
+                                  className="w-full h-40 object-cover"
+                                />
+                              )}
+                            </a>
+                          );
+                        })}
                       </div>
                     </div>
                   )}

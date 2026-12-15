@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
 import { useAppDispatch, useAppSelector, useAuth } from "../store/hooks";
 import { toggleTheme } from "../store/themeSlice";
+import { useTranslation } from "../hooks/useTranslation";
 
 interface AdminLayoutProps {
   title: string;
@@ -23,6 +24,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({
   children,
 }) => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -138,7 +140,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({
               ) : (
                 <Moon className="w-4 h-4 text-cyan-600" />
               )}
-              <span>{darkMode ? "Light Mode" : "Dark Mode"}</span>
+              <span>{darkMode ? (t.components?.lightMode || "Light Mode") : (t.components?.darkMode || "Dark Mode")}</span>
             </button>
 
             <button
@@ -151,7 +153,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({
               }`}
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
+              <span>{t.components?.signOut || "Sign Out"}</span>
             </button>
           </div>
         </motion.div>

@@ -47,7 +47,6 @@ const FreelancerProfilePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [freelancer, setFreelancer] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<"overview" | "portfolio" | "credentials">("overview");
   const [showInviteModal, setShowInviteModal] = useState(false);
 
   useEffect(() => {
@@ -633,45 +632,9 @@ const FreelancerProfilePage: React.FC = () => {
             </motion.div>
           </div>
 
-          {/* Right Panel: Interactive Tabs and Dynamic Content */}
+          {/* Right Panel: Overview Content */}
           <div className="lg:col-span-2 space-y-6">
-
-            {/* Tabs Control Switcher */}
-            <motion.div
-              initial={{ y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className={`p-1.5 rounded-2xl flex gap-1.5 max-w-lg shadow-lg ${darkMode ? "bg-slate-900/60 border border-slate-800/80 backdrop-blur-md" : "bg-slate-100 border border-slate-200/60"
-                }`}
-            >
-              {(["overview", "portfolio", "credentials"] as const).map((tab) => {
-                const label = tab === "overview" ? "Overview" : tab === "portfolio" ? "Portfolio Projects" : "Background";
-                const isActive = activeTab === tab;
-                return (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab)}
-                    className={`relative flex-1 py-3.5 text-xs font-black tracking-wider uppercase rounded-xl transition-all duration-300 z-10 ${isActive
-                      ? "text-white"
-                      : darkMode ? "text-slate-400 hover:text-slate-200" : "text-slate-500 hover:text-slate-800"
-                      }`}
-                  >
-                    {isActive && (
-                      <motion.div
-                        layoutId="activeTabPill"
-                        className="absolute inset-0 rounded-xl z-[-1] shadow-md bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600"
-                        transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                      />
-                    )}
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </motion.div>
-
-            {/* Dynamic Tab Panes */}
             <AnimatePresence mode="wait">
-              {activeTab === "overview" && (
                 <motion.div
                   key="overview-tab"
                   initial={{ y: 15 }}
@@ -753,7 +716,7 @@ const FreelancerProfilePage: React.FC = () => {
                     <div className={`rounded-3xl border p-8 shadow-xl text-left ${darkMode ? "bg-slate-900/40 border-slate-800/80" : "bg-white border-slate-200"}`}>
                       <h2 className={`text-2xl font-extrabold mb-6 flex items-center gap-3 tracking-tight ${darkMode ? "text-white" : "text-slate-900"}`}>
                         <Briefcase className="w-6 h-6 text-cyan-400" />
-                        <span>Work Experience</span>
+                        <span>{t.profilesAndApps?.workExperience || "Work Experience"}</span>
                       </h2>
                       {workExperienceList.length > 0 ? (
                         <div className="space-y-4">
@@ -839,64 +802,39 @@ const FreelancerProfilePage: React.FC = () => {
                   )}
 
                   {/* Certifications on Overview */}
-                  {(certifications.length > 0 || certificationFiles.length > 0) && (
+                  {certificationFiles.length > 0 && (
                     <div className={`rounded-3xl border p-8 shadow-xl text-left ${darkMode ? "bg-slate-900/40 border-slate-800/80" : "bg-white border-slate-200"}`}>
                       <h2 className={`text-2xl font-extrabold mb-6 flex items-center gap-3 tracking-tight ${darkMode ? "text-white" : "text-slate-900"}`}>
                         <Award className="w-6 h-6 text-cyan-400" />
                         <span>Certifications</span>
                       </h2>
-                      <div className="space-y-4">
-                        {certifications.length > 0 && (
-                          <div className="flex flex-wrap gap-2">
-                            {certifications.map((cert: string, index: number) => (
-                              <span
-                                key={index}
-                                className={`px-4 py-2 rounded-xl text-xs font-bold border ${darkMode ? "bg-slate-800/35 text-cyan-300 border-slate-700/60" : "bg-cyan-50 text-cyan-700 border-cyan-100"}`}
-                              >
-                                {cert}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                        {certificationFiles.length > 0 && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            {certificationFiles.map((cf: any, index: number) => {
-                              const resolvedUrl = apiService.getFileUrl(cf.fileUrl);
-                              const isPdf = cf.fileType === "pdf" || String(cf.fileUrl || "").toLowerCase().endsWith(".pdf");
-                              return (
-                                <a
-                                  key={index}
-                                  href={resolvedUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className={`group flex items-center gap-4 p-4 rounded-2xl border transition-all hover:border-cyan-500/40 ${darkMode ? "bg-slate-800/20 border-slate-800 hover:bg-slate-800/40" : "bg-slate-50 border-slate-150 hover:bg-white"
-                                    }`}
-                                >
-                                  {isPdf ? (
-                                    <div className="w-12 h-12 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center flex-shrink-0">
-                                      <FileText className="w-5 h-5 text-red-400" />
-                                    </div>
-                                  ) : (
-                                    <img
-                                      src={resolvedUrl}
-                                      alt={cf.title || cf.fileName || "Certification"}
-                                      className="w-12 h-12 rounded-xl object-cover border border-cyan-500/30 flex-shrink-0"
-                                    />
-                                  )}
-                                  <div className="min-w-0 flex-1 text-left">
-                                    <h4 className={`font-extrabold text-sm truncate group-hover:text-cyan-400 transition-colors ${darkMode ? "text-slate-200" : "text-slate-900"}`}>
-                                      {cf.title || cf.fileName || "Certification"}
-                                    </h4>
-                                    <p className="text-xs text-cyan-400 mt-1 font-semibold flex items-center gap-1">
-                                      <span>{isPdf ? "View PDF" : "View Image"}</span>
-                                      <ExternalLink className="w-3 h-3" />
-                                    </p>
-                                  </div>
-                                </a>
-                              );
-                            })}
-                          </div>
-                        )}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {certificationFiles.map((cf: any, index: number) => {
+                          const resolvedUrl = apiService.getFileUrl(cf.fileUrl);
+                          const isPdf = cf.fileType === "pdf" || String(cf.fileUrl || "").toLowerCase().endsWith(".pdf");
+                          return (
+                            <a
+                              key={index}
+                              href={resolvedUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={cf.title || cf.fileName || "Certification"}
+                              className={`group block rounded-2xl border overflow-hidden transition-all hover:border-cyan-500/40 ${darkMode ? "bg-slate-800/20 border-slate-800 hover:bg-slate-800/40" : "bg-slate-50 border-slate-150 hover:bg-white"}`}
+                            >
+                              {isPdf ? (
+                                <div className="w-full h-48 sm:h-56 bg-red-500/10 flex items-center justify-center">
+                                  <FileText className="w-12 h-12 text-red-400" />
+                                </div>
+                              ) : (
+                                <img
+                                  src={resolvedUrl}
+                                  alt={cf.title || cf.fileName || "Certification"}
+                                  className="w-full h-48 sm:h-56 object-cover transition-transform duration-300 group-hover:scale-105"
+                                />
+                              )}
+                            </a>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -905,26 +843,22 @@ const FreelancerProfilePage: React.FC = () => {
                   <div className={`rounded-3xl border p-8 shadow-xl text-left ${darkMode ? "bg-slate-900/40 border-slate-800/80" : "bg-white border-slate-200"}`}>
                     <h2 className={`text-2xl font-extrabold mb-6 flex items-center gap-3 tracking-tight ${darkMode ? "text-white" : "text-slate-900"}`}>
                       <CheckCircle2 className="w-6 h-6 text-cyan-400" />
-                      <span>Work Setup & Preferences</span>
+                      <span>{t.profilesAndApps?.workSetupAndPreferences || "Work Setup & Preferences"}</span>
                     </h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className={`p-5 rounded-2xl border text-center ${darkMode ? "bg-slate-800/20 border-slate-800" : "bg-slate-50 border-slate-150"}`}>
-                        <p className="text-xs text-slate-500 font-black uppercase tracking-wider">Job Setup</p>
-                        <p className={`text-base font-extrabold mt-2 ${darkMode ? "text-slate-200" : "text-slate-900"}`}>{profile.workLocation || "Remote"}</p>
-                      </div>
-                      <div className={`p-5 rounded-2xl border text-center ${darkMode ? "bg-slate-800/20 border-slate-800" : "bg-slate-50 border-slate-150"}`}>
-                        <p className="text-xs text-slate-500 font-black uppercase tracking-wider">Experience Level</p>
+                        <p className="text-xs text-slate-500 font-black uppercase tracking-wider">{t.profilesAndApps?.experienceLevel || "Experience Level"}</p>
                         <p className={`text-base font-extrabold mt-2 ${darkMode ? "text-slate-200" : "text-slate-900"}`}>{experience}</p>
                       </div>
                       <div className={`p-5 rounded-2xl border text-center ${darkMode ? "bg-slate-800/20 border-slate-800" : "bg-slate-50 border-slate-150"}`}>
-                        <p className="text-xs text-slate-500 font-black uppercase tracking-wider">Preferred Arrangement</p>
+                        <p className="text-xs text-slate-500 font-black uppercase tracking-wider">{t.profilesAndApps?.preferredArrangement || "Preferred Arrangement"}</p>
                         <div className="flex flex-wrap justify-center gap-1.5 mt-2">
                           {profile.preferredJobTypes && profile.preferredJobTypes.length > 0 ? (
                             profile.preferredJobTypes.map((type: string) => (
                               <span key={type} className="text-[10px] px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 font-extrabold uppercase tracking-wide">{type}</span>
                             ))
                           ) : (
-                            <span className="text-[10px] px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 font-extrabold uppercase tracking-wide">Contract / Full-time</span>
+                            <span className="text-[10px] px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 font-extrabold uppercase tracking-wide">{t.profilesAndApps?.contractFullTime || "Contract / Full-time"}</span>
                           )}
                         </div>
                       </div>
@@ -1007,293 +941,6 @@ const FreelancerProfilePage: React.FC = () => {
                     }}
                   />
                 </motion.div>
-              )}
-
-              {activeTab === "portfolio" && (
-                <motion.div
-                  key="portfolio-tab"
-                  initial={{ y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -15 }}
-                  transition={{ duration: 0.3 }}
-                  className="space-y-6"
-                >
-                  <div className={`rounded-3xl border p-8 shadow-xl text-left ${darkMode ? "bg-slate-900/40 border-slate-800/80" : "bg-white border-slate-200"
-                    }`}>
-                    <h2 className={`text-2xl font-extrabold mb-6 flex items-center gap-3 tracking-tight ${darkMode ? "text-white" : "text-slate-900"}`}>
-                      <Globe className="w-6 h-6 text-cyan-400" />
-                      <span>Case Studies & Projects</span>
-                    </h2>
-                    {freelancer.projects && freelancer.projects.length > 0 ? (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {freelancer.projects.map((proj: any, idx: number) => (
-                          <motion.div
-                            key={idx}
-                            whileHover={{ y: -6 }}
-                            className={`p-6 rounded-2xl border transition-all duration-300 flex flex-col justify-between ${darkMode
-                              ? "bg-slate-800/20 border-slate-800 hover:border-cyan-500/30 hover:bg-slate-800/40 shadow-lg hover:shadow-cyan-500/5"
-                              : "bg-slate-50 border-slate-200 hover:border-cyan-300 hover:bg-white shadow-sm hover:shadow-md"
-                              }`}
-                          >
-                            <div>
-                              <div className="flex items-start justify-between gap-4">
-                                <h4 className={`font-extrabold text-lg leading-snug ${darkMode ? "text-white" : "text-slate-900"}`}>
-                                  {proj.title}
-                                </h4>
-                                {proj.url && (
-                                  <a
-                                    href={proj.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="p-2 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 transition-colors"
-                                  >
-                                    <ExternalLink className="w-4 h-4" />
-                                  </a>
-                                )}
-                              </div>
-                              <p className={`text-sm mt-3 leading-relaxed font-semibold ${darkMode ? "text-slate-400" : "text-slate-600"}`}>
-                                {proj.description}
-                              </p>
-                            </div>
-                            {proj.tags && proj.tags.length > 0 && (
-                              <div className="flex flex-wrap gap-1.5 mt-5 pt-4 border-t border-slate-800/50">
-                                {proj.tags.map((tag: string) => (
-                                  <span
-                                    key={tag}
-                                    className={`text-[9px] px-2.5 py-1 rounded-lg font-black tracking-wider uppercase border ${darkMode
-                                      ? "bg-slate-900/60 border-slate-700/50 text-slate-400"
-                                      : "bg-slate-200/50 border-slate-350 text-slate-505"
-                                      }`}
-                                  >
-                                    {tag}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </motion.div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-center py-12">
-                        <FileText className="w-12 h-12 text-slate-500 mx-auto mb-3" />
-                        <p className="text-slate-550 font-bold">No case studies uploaded yet.</p>
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-
-              {activeTab === "credentials" && (
-                <motion.div
-                  key="credentials-tab"
-                  initial={{ y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -15 }}
-                  transition={{ duration: 0.3 }}
-                  className="space-y-6"
-                >
-                  {/* Work Experience Timeline */}
-                  {(workExperienceList.length > 0 || (profile.experience && profile.experience !== "Intermediate")) && (
-                    <div className={`rounded-3xl border p-8 shadow-xl text-left ${darkMode ? "bg-slate-900/40 border-slate-800/80" : "bg-white border-slate-200"}`}>
-                      <h2 className={`text-2xl font-extrabold mb-6 flex items-center gap-3 tracking-tight ${darkMode ? "text-white" : "text-slate-900"}`}>
-                        <Briefcase className="w-6 h-6 text-cyan-400" />
-                        <span>Work Experience</span>
-                      </h2>
-                      {workExperienceList.length > 0 ? (
-                        <div className="space-y-4">
-                          {workExperienceList.map((exp: any, idx: number) => (
-                            <div
-                              key={idx}
-                              className={`p-5 rounded-2xl border ${darkMode ? "bg-slate-800/20 border-slate-800" : "bg-slate-50 border-slate-150"}`}
-                            >
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <h4 className={`font-extrabold text-base ${darkMode ? "text-slate-100" : "text-slate-900"}`}>
-                                  {exp.title || exp.company || "Role"}
-                                </h4>
-                                {(exp.startDate || exp.endDate || exp.current) && (
-                                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                                    {exp.startDate || "—"} – {exp.current ? "Present" : exp.endDate || "—"}
-                                  </span>
-                                )}
-                              </div>
-                              {exp.company && exp.title && (
-                                <p className="text-sm font-semibold text-cyan-400 mt-1">{exp.company}</p>
-                              )}
-                              {exp.description && (
-                                <p className={`text-sm mt-2 whitespace-pre-line ${darkMode ? "text-slate-300" : "text-slate-600"}`}>
-                                  {exp.description}
-                                </p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className={`text-sm whitespace-pre-line ${darkMode ? "text-slate-300" : "text-slate-600"}`}>
-                          {profile.experience}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Education Timeline */}
-                  {(educationList.length > 0 || education !== "Not specified") && (
-                    <div className={`rounded-3xl border p-8 shadow-xl text-left ${darkMode ? "bg-slate-900/40 border-slate-800/80" : "bg-white border-slate-200"}`}>
-                      <h2 className={`text-2xl font-extrabold mb-6 flex items-center gap-3 tracking-tight ${darkMode ? "text-white" : "text-slate-900"}`}>
-                        <GraduationCap className="w-6 h-6 text-purple-400" />
-                        <span>{t.profilesAndApps?.education || "Education"}</span>
-                      </h2>
-                      {educationList.length > 0 ? (
-                        <div className="space-y-4">
-                          {educationList.map((edu: any, idx: number) => (
-                            <div
-                              key={idx}
-                              className={`p-5 rounded-2xl border ${darkMode ? "bg-slate-800/20 border-slate-800" : "bg-slate-50 border-slate-150"}`}
-                            >
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <h4 className={`font-extrabold text-base ${darkMode ? "text-slate-100" : "text-slate-900"}`}>
-                                  {[edu.degree, edu.field].filter(Boolean).join(" — ") || edu.school || "Education"}
-                                </h4>
-                                {(edu.startDate || edu.endDate || edu.current) && (
-                                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/20">
-                                    {edu.startDate || "—"} – {edu.current ? "Present" : edu.endDate || "—"}
-                                  </span>
-                                )}
-                              </div>
-                              {edu.school && (edu.degree || edu.field) && (
-                                <p className="text-sm font-semibold text-purple-400 mt-1">{edu.school}</p>
-                              )}
-                              {edu.cgpa && (
-                                <span className="inline-block mt-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                  CGPA: {edu.cgpa}
-                                </span>
-                              )}
-                              {edu.description && (
-                                <p className={`text-sm mt-2 whitespace-pre-line ${darkMode ? "text-slate-300" : "text-slate-600"}`}>
-                                  {edu.description}
-                                </p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className={`text-sm whitespace-pre-line ${darkMode ? "text-slate-300" : "text-slate-600"}`}>
-                          {education}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Certifications and Badges Grid */}
-                  <div className={`rounded-3xl border p-8 shadow-xl text-left ${darkMode ? "bg-slate-900/40 border-slate-800/80" : "bg-white border-slate-200"
-                    }`}>
-                    <h2 className={`text-2xl font-extrabold mb-6 flex items-center gap-3 tracking-tight ${darkMode ? "text-white" : "text-slate-900"}`}>
-                      <Star className="w-6 h-6 text-cyan-400" />
-                      <span>Verified Certifications</span>
-                    </h2>
-                    {certifications.length > 0 || certificationFiles.length > 0 ? (
-                      <div className="space-y-4">
-                        {certifications.length > 0 && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            {certifications.map((cert: string, index: number) => (
-                              <div
-                                key={index}
-                                className={`flex gap-4 p-5 rounded-2xl border ${darkMode ? "bg-slate-800/20 border-slate-800" : "bg-slate-50 border-slate-150"
-                                  }`}
-                              >
-                                <div className="w-10 h-10 rounded-xl bg-cyan-500/10 flex items-center justify-center flex-shrink-0">
-                                  <Award className="w-5.5 h-5.5 text-cyan-400" />
-                                </div>
-                                <div className="text-left">
-                                  <h4 className={`font-extrabold text-sm leading-snug ${darkMode ? "text-slate-200" : "text-slate-900"}`}>{cert}</h4>
-                                  <p className="text-xs text-slate-500 mt-1 font-semibold">Verified Credential</p>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                        {certificationFiles.length > 0 && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            {certificationFiles.map((cf: any, index: number) => {
-                              const resolvedUrl = apiService.getFileUrl(cf.fileUrl);
-                              const isPdf = cf.fileType === "pdf" || String(cf.fileUrl || "").toLowerCase().endsWith(".pdf");
-                              return (
-                                <a
-                                  key={index}
-                                  href={resolvedUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className={`group flex items-center gap-4 p-4 rounded-2xl border transition-all hover:border-cyan-500/40 ${darkMode ? "bg-slate-800/20 border-slate-800 hover:bg-slate-800/40" : "bg-slate-50 border-slate-150 hover:bg-white"
-                                    }`}
-                                >
-                                  {isPdf ? (
-                                    <div className="w-14 h-14 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center flex-shrink-0">
-                                      <FileText className="w-6 h-6 text-red-400" />
-                                    </div>
-                                  ) : (
-                                    <img
-                                      src={resolvedUrl}
-                                      alt={cf.title || cf.fileName || "Certification"}
-                                      className="w-14 h-14 rounded-xl object-cover border border-cyan-500/30 flex-shrink-0"
-                                    />
-                                  )}
-                                  <div className="min-w-0 flex-1 text-left">
-                                    <h4 className={`font-extrabold text-sm truncate group-hover:text-cyan-400 transition-colors ${darkMode ? "text-slate-200" : "text-slate-900"}`}>
-                                      {cf.title || cf.fileName || "Certification"}
-                                    </h4>
-                                    <p className="text-xs text-cyan-400 mt-1 font-semibold flex items-center gap-1">
-                                      <span>{isPdf ? "View PDF" : "View Image"}</span>
-                                      <ExternalLink className="w-3 h-3" />
-                                    </p>
-                                  </div>
-                                </a>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="text-center py-10">
-                        <Award className="w-12 h-12 text-slate-500 mx-auto mb-3" />
-                        <p className="text-slate-550 font-bold">No verified credentials listed yet.</p>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Preferences grid */}
-                  <div className={`rounded-3xl border p-8 shadow-xl text-left ${darkMode ? "bg-slate-900/40 border-slate-800/80" : "bg-white border-slate-200"
-                    }`}>
-                    <h2 className={`text-2xl font-extrabold mb-6 flex items-center gap-3 tracking-tight ${darkMode ? "text-white" : "text-slate-900"}`}>
-                      <CheckCircle2 className="w-6 h-6 text-cyan-400" />
-                      <span>Work Setup & Preferences</span>
-                    </h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <div className={`p-5 rounded-2xl border text-center ${darkMode ? "bg-slate-800/20 border-slate-800" : "bg-slate-50 border-slate-150"
-                        }`}>
-                        <p className="text-xs text-slate-500 font-black uppercase tracking-wider">Job Setup</p>
-                        <p className={`text-base font-extrabold mt-2 ${darkMode ? "text-slate-200" : "text-slate-900"}`}>{profile.workLocation || "Remote"}</p>
-                      </div>
-                      <div className={`p-5 rounded-2xl border text-center ${darkMode ? "bg-slate-800/20 border-slate-800" : "bg-slate-50 border-slate-150"
-                        }`}>
-                        <p className="text-xs text-slate-500 font-black uppercase tracking-wider">Experience Level</p>
-                        <p className={`text-base font-extrabold mt-2 ${darkMode ? "text-slate-200" : "text-slate-900"}`}>{experience}</p>
-                      </div>
-                      <div className={`p-5 rounded-2xl border text-center ${darkMode ? "bg-slate-800/20 border-slate-800" : "bg-slate-50 border-slate-150"
-                        }`}>
-                        <p className="text-xs text-slate-500 font-black uppercase tracking-wider">Preferred Arrangement</p>
-                        <div className="flex flex-wrap justify-center gap-1.5 mt-2">
-                          {profile.preferredJobTypes && profile.preferredJobTypes.length > 0 ? (
-                            profile.preferredJobTypes.map((type: string) => (
-                              <span key={type} className="text-[10px] px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 font-extrabold uppercase tracking-wide">{type}</span>
-                            ))
-                          ) : (
-                            <span className="text-[10px] px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 font-extrabold uppercase tracking-wide">Contract / Full-time</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
             </AnimatePresence>
 
             {/* Similar Specialists Panel */}

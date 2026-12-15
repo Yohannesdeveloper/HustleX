@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppSelector } from "../store/hooks";
+import { useTranslation } from "../hooks/useTranslation";
 import { useAuth } from "../store/hooks";
 import { useNavigate } from "react-router-dom";
 import { Search, Filter, X, MapPin, Briefcase, Clock, MessageCircle, Sparkles, Star, TrendingUp, Zap, Users, Eye, Lock, RefreshCw, Send, CheckCircle } from "lucide-react";
@@ -49,6 +50,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
   const resetFindFreelancers = false;
   const shouldClearCacheOnMount = false;
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const { user, addRole: addRoleToAccount } = useAuth();
   const navigate = useNavigate();
   const [localFreelancers, setLocalFreelancers] = useState<FreelancerWithStatus[]>(() => {
@@ -524,7 +526,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
             </motion.div>
             <div className="min-w-0">
               <h2 className="text-lg md:text-xl font-bold font-display tracking-tight leading-tight">
-                <span className="cyan-gradient-text animate-shimmer">Find Elite Freelancers</span>
+                <span className="cyan-gradient-text animate-shimmer">{t.components?.findEliteFreelancers || "Find Elite Freelancers"}</span>
               </h2>
               <p className={`text-xs font-body ${darkMode ? "text-gray-400" : "text-gray-500"
                 }`}>
@@ -628,7 +630,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/20 transition-all"
                   >
                     <Briefcase className="w-4 h-4" />
-                    <span>View My Jobs</span>
+                    <span>{t.components?.viewMyJobs || "View My Jobs"}</span>
                   </button>
                 ) : (
                   <button
@@ -637,7 +639,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/20 transition-all"
                   >
                     <Briefcase className="w-4 h-4" />
-                    <span>Post a Job</span>
+                    <span>{t.components?.postAJob || "Post a Job"}</span>
                   </button>
                 )}
                 <button
@@ -650,7 +652,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
                   }`}
                 >
                   <RefreshCw className="w-4 h-4" />
-                  <span>Check Status</span>
+                  <span>{t.components?.checkStatus || "Check Status"}</span>
                 </button>
               </div>
             </div>
@@ -867,7 +869,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
                           title="Send Message"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
-                          <span>Message</span>
+                          <span>{t.components?.message || "Message"}</span>
                         </motion.button>
                       ) : (
                         <motion.button

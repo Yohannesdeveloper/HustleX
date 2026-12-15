@@ -411,10 +411,10 @@ const Signup: React.FC = () => {
             className={`text-2xl sm:text-3xl font-bold mb-1 text-center drop-shadow-lg ${darkMode ? "text-cyan-400" : "text-cyan-600"
               }`}
           >
-            {isLoginPage ? "Welcome Back" : t.signup.createAccount}
+            {isLoginPage ? (t.signup.welcomeBack || "Welcome Back") : t.signup.createAccount}
           </h2>
           <p className={`text-sm text-center mb-6 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-            {isLoginPage ? "Sign in to your HustleX account" : "Join HustleX to get started"}
+            {isLoginPage ? (t.signup.signInToYourAccount || "Sign in to your HustleX account") : (t.signup.joinToGetStarted || "Join HustleX to get started")}
           </p>
 
 
@@ -433,7 +433,7 @@ const Signup: React.FC = () => {
               className={`relative px-4 ${darkMode ? "bg-black/40" : "bg-white/80"
                 }`}
             >
-              Use your email
+              {t.signup.useYourEmail}
             </div>
           </div>
 
@@ -480,7 +480,7 @@ const Signup: React.FC = () => {
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
-                    placeholder="Password"
+                    placeholder={t.signup.password}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="current-password"
@@ -557,7 +557,7 @@ const Signup: React.FC = () => {
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
-                    placeholder="Password"
+                    placeholder={t.signup.password}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="new-password"
@@ -580,7 +580,7 @@ const Signup: React.FC = () => {
                 <div className="relative">
                   <input
                     type={showConfirmPassword ? "text" : "password"}
-                    placeholder="Confirm Password"
+                    placeholder={t.signup.confirmPassword}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     autoComplete="new-password"
@@ -775,7 +775,7 @@ const Signup: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input
                   type="text"
-                  placeholder="First Name"
+                  placeholder={t.signup.firstName}
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   autoComplete="given-name"
@@ -805,7 +805,7 @@ const Signup: React.FC = () => {
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
-                    placeholder="Password"
+                    placeholder={t.signup.password}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="new-password"
@@ -827,7 +827,7 @@ const Signup: React.FC = () => {
                 <div className="relative">
                   <input
                     type={showConfirmPassword ? "text" : "password"}
-                    placeholder="Confirm Password"
+                    placeholder={t.signup.confirmPassword}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     autoComplete="new-password"
@@ -862,7 +862,7 @@ const Signup: React.FC = () => {
                   : "bg-gradient-to-r from-cyan-500 to-blue-500 text-white hover:from-cyan-400 hover:to-blue-400"
                   }`}
               >
-                {isLoading ? "Creating Account..." : "Create Account"}
+                {isLoading ? t.signup.creatingAccount : t.signup.createAccount}
               </button>
             </form>
           )}
@@ -871,13 +871,13 @@ const Signup: React.FC = () => {
             <p
               className={`text-center mt-6 text-sm ${darkMode ? "text-gray-300" : "text-gray-600"}`}
             >
-              {isLoginPage ? "Don't have an account? " : "Already have an account? "}
+              {isLoginPage ? `${t.login.dontHaveAccount} ` : (t.signup.alreadyHaveAccountShort || "Already have an account? ")}
               <button
                 type="button"
                 onClick={() => navigate(isLoginPage ? "/signup" : "/login")}
                 className={`font-semibold hover:underline transition-colors ${darkMode ? "text-cyan-400 hover:text-cyan-300" : "text-cyan-600 hover:text-cyan-500"}`}
               >
-                {isLoginPage ? "Sign Up" : "Sign In"}
+                {isLoginPage ? t.nav.signUp : t.signup.signIn}
               </button>
             </p>
           )}

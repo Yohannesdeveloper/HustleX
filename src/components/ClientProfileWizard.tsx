@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { RootState } from '../store';
 import apiService from '../services/api';
 import { useAuth } from '../store/hooks';
+import { useTranslation } from '../hooks/useTranslation';
 import PhoneInput from './PhoneInput';
 import CountrySelect from './CountrySelect';
 import CitySelect from './CitySelect';
@@ -79,6 +80,7 @@ const styleContent = `
 
 const ClientProfileWizard: React.FC = () => {
   const darkMode = useSelector((state: RootState) => state.theme.darkMode);
+  const t = useTranslation();
   const navigate = useNavigate();
   const { refreshUser, user } = useAuth();
   const [currentStep, setCurrentStep] = useState(1);
@@ -196,7 +198,7 @@ const ClientProfileWizard: React.FC = () => {
       <div className={`min-h-screen flex items-center justify-center ${darkMode ? 'bg-black text-white' : 'bg-white text-gray-900'}`}>
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto mb-4" />
-          <p className="font-body">Loading profile...</p>
+          <p className="font-body">{t.components?.loadingProfile || 'Loading profile...'}</p>
         </div>
       </div>
     );
@@ -217,13 +219,13 @@ const ClientProfileWizard: React.FC = () => {
           <div className={`mb-4 p-3 rounded-xl glass-card ${darkMode ? 'bg-cyan-500/10 border-cyan-500/20' : 'bg-cyan-50/80 border-black/10'}`}>
             <p className="text-sm font-medium font-body flex items-center gap-2">
               <span className="text-xl">ℹ️</span>
-              <span>Please complete your company profile to access the client dashboard</span>
+              <span>{t.components?.completeClientProfile || 'Please complete your company profile to access the client dashboard'}</span>
             </p>
           </div>
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-xl sm:text-2xl font-bold font-display">
-                <span className="cyan-gradient-text animate-shimmer">Client Profile Setup</span>
+                <span className="cyan-gradient-text animate-shimmer">{t.components?.clientProfileSetup || 'Client Profile Setup'}</span>
               </h1>
               <p className={`text-sm font-body ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
                 Step {currentStep} of {steps.length}: {steps[currentStep - 1].title}
@@ -278,6 +280,7 @@ const ClientProfileWizard: React.FC = () => {
 
 const CompanyInfoStep: React.FC<StepProps> = ({ data, updateData, onNext }) => {
   const darkMode = useSelector((state: RootState) => state.theme.darkMode);
+  const t = useTranslation();
 
   const handleCityChange = (city: string) => {
     updateData('city', city);
@@ -314,7 +317,7 @@ const CompanyInfoStep: React.FC<StepProps> = ({ data, updateData, onNext }) => {
   return (
     <div className="space-y-6">
       <div className="text-center mb-8">
-        <h2 className="text-2xl sm:text-3xl font-bold font-display cyan-gradient-text mb-2">Company Information</h2>
+        <h2 className="text-2xl sm:text-3xl font-bold font-display cyan-gradient-text mb-2">{t.components?.companyInformation || 'Company Information'}</h2>
         <p className={`font-body ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
           Tell us about your company to attract the best freelancers
         </p>
@@ -334,17 +337,17 @@ const CompanyInfoStep: React.FC<StepProps> = ({ data, updateData, onNext }) => {
               <div className={`w-full h-full flex items-center justify-center ${darkMode ? 'bg-black/40' : 'bg-gray-100'}`}>
                 <div className="text-center">
                   <div className={`text-4xl mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>🏢</div>
-                  <p className={`text-xs font-body ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Add Logo</p>
+                  <p className={`text-xs font-body ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{t.components?.addLogo || 'Add Logo'}</p>
                 </div>
               </div>
             )}
             <input type="file" accept="image/*" onChange={handleLogoChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
           </div>
-          <p className={`text-sm font-body ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Click to upload company logo</p>
-          <p className={`text-xs mt-1 font-body ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>JPG, PNG up to 5MB</p>
+          <p className={`text-sm font-body ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{t.components?.clickUploadLogo || 'Click to upload company logo'}</p>
+          <p className={`text-xs mt-1 font-body ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>{t.components?.fileSizeLimit || 'JPG, PNG up to 5MB'}</p>
           {data.logo && (
             <button onClick={() => { updateData('logo', null); updateData('logoPreview', null); }}
-              className="mt-2 text-red-500 hover:text-red-600 text-sm font-body">Remove logo</button>
+              className="mt-2 text-red-500 hover:text-red-600 text-sm font-body">{t.components?.removeLogo || 'Remove logo'}</button>
           )}
         </div>
       </div>

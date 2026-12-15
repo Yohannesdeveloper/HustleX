@@ -7,6 +7,7 @@ import { RootState } from '../store';
 import { User } from '../types';
 import apiService from '../services/api';
 import { useAuth } from '../store/hooks';
+import { useTranslation } from '../hooks/useTranslation';
 import PhoneInput from './PhoneInput';
 import CountrySelect from './CountrySelect';
 import CitySelect from './CitySelect';
@@ -284,6 +285,7 @@ const getFieldClass = (darkMode: boolean, hasError: boolean) => {
 
 const FreelancerProfileWizard: React.FC = () => {
   const darkMode = useSelector((state: RootState) => state.theme.darkMode);
+  const t = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, isAuthenticated, loading, refreshUser } = useAuth();
@@ -799,7 +801,7 @@ const FreelancerProfileWizard: React.FC = () => {
           <div className={`mb-4 p-3 rounded-xl glass-card ${darkMode ? 'bg-cyan-500/10 border-cyan-500/20' : 'bg-cyan-50/80 border-black/10'}`}>
             <p className="text-sm font-medium font-body flex items-center gap-2">
               <span className="text-xl">ℹ️</span>
-              <span className={darkMode ? 'text-white' : 'text-gray-800'}>Please complete your freelancer profile to access the dashboard</span>
+              <span className={darkMode ? 'text-white' : 'text-gray-800'}>{t.components?.completeFreelancerProfile || 'Please complete your freelancer profile to access the dashboard'}</span>
             </p>
           </div>
 
@@ -829,7 +831,7 @@ const FreelancerProfileWizard: React.FC = () => {
               )}
               <div>
                 <h1 className="text-xl sm:text-2xl font-bold font-display">
-                  <span className="cyan-gradient-text animate-shimmer">Freelancer Profile Setup</span>
+                  <span className="cyan-gradient-text animate-shimmer">{t.components?.freelancerProfileSetup || 'Freelancer Profile Setup'}</span>
                 </h1>
                 <p className={`text-sm font-body ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
                   Step {currentStep} of {steps.length}: {steps[currentStep - 1].title}
@@ -916,6 +918,7 @@ const FreelancerProfileWizard: React.FC = () => {
 // Step Components
 const BasicInfoStep: React.FC<StepProps> = ({ data, updateData, onNext, isFirst, isLast, errors = {}, touched = {}, handleBlur }) => {
   const darkMode = useSelector((state: RootState) => state.theme.darkMode);
+  const t = useTranslation();
 
   const inputClass = (field: string) =>
     getFieldClass(darkMode, Boolean(touched[field] && errors[field]));
@@ -960,7 +963,7 @@ const BasicInfoStep: React.FC<StepProps> = ({ data, updateData, onNext, isFirst,
   return (
     <div className="space-y-6">
       <div className="text-center mb-8">
-        <h2 className="text-2xl sm:text-3xl font-bold font-display cyan-gradient-text mb-2">Basic Information</h2>
+        <h2 className="text-2xl sm:text-3xl font-bold font-display cyan-gradient-text mb-2">{t.components?.basicInformation || 'Basic Information'}</h2>
         <p className={`font-body ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
           Let's start with your personal details
         </p>
@@ -984,7 +987,7 @@ const BasicInfoStep: React.FC<StepProps> = ({ data, updateData, onNext, isFirst,
               <div className={`w-full h-full flex items-center justify-center ${darkMode ? 'bg-black/40' : 'bg-gray-100'}`}>
                 <div className="text-center">
                   <div className={`text-4xl mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>👤</div>
-                  <p className={`text-xs font-body ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Add Photo</p>
+                  <p className={`text-xs font-body ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{t.components?.addPhoto || 'Add Photo'}</p>
                 </div>
               </div>
             )}
@@ -995,8 +998,8 @@ const BasicInfoStep: React.FC<StepProps> = ({ data, updateData, onNext, isFirst,
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
           </div>
-          <p className={`text-sm font-body ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Click to upload profile picture</p>
-          <p className={`text-xs mt-1 font-body ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>JPG, PNG up to 5MB</p>
+          <p className={`text-sm font-body ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{t.components?.clickUploadPhoto || 'Click to upload profile picture'}</p>
+          <p className={`text-xs mt-1 font-body ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>{t.components?.fileSizeLimit || 'JPG, PNG up to 5MB'}</p>
           {data.profilePicture && (
             <button
               onClick={() => {
@@ -1235,6 +1238,7 @@ const TagInput: React.FC<{
 
 const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext, onPrev, isFirst, isLast, errors, touched, handleBlur }) => {
   const darkMode = useSelector((state: RootState) => state.theme.darkMode);
+  const t = useTranslation();
 
   const experienceLevels = [
     'Beginner (0-2 years)',
@@ -1253,7 +1257,7 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
   return (
     <div className="space-y-6">
       <div className="text-center mb-8">
-        <h2 className="text-2xl sm:text-3xl font-bold font-display cyan-gradient-text mb-2">Professional Details</h2>
+        <h2 className="text-2xl sm:text-3xl font-bold font-display cyan-gradient-text mb-2">{t.components?.professionalDetails || 'Professional Details'}</h2>
         <p className={`font-body ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
           Share your experience and professional links
         </p>
@@ -1445,7 +1449,7 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
         <div>
           <div className="flex items-center justify-between gap-3 mb-3">
             <label className={`block text-sm font-medium font-body ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>
-              Work Experience *
+              {t.profilesAndApps?.workExperience || "Work Experience"} *
             </label>
             <button
               type="button"
@@ -1456,7 +1460,7 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
                   : 'bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100'
               }`}
             >
-              <FaPlus className="w-3 h-3" /> Add Work Experience
+              <FaPlus className="w-3 h-3" /> {t.components?.addWorkExperience || "Add Work Experience"}
             </button>
           </div>
           <div className="space-y-4">
@@ -1985,6 +1989,7 @@ const ProfessionalDetailsStep: React.FC<StepProps> = ({ data, updateData, onNext
 
 const ReviewStep: React.FC<StepProps> = ({ data, updateData, onPrev, onSubmit, isFirst, isLast, navigate, refreshUser, redirectParam }) => {
   const darkMode = useSelector((state: RootState) => state.theme.darkMode);
+  const t = useTranslation();
   const { isAuthenticated } = useAuth();
   const [isSaving, setIsSaving] = useState(false);
 
@@ -2277,7 +2282,7 @@ const ReviewStep: React.FC<StepProps> = ({ data, updateData, onPrev, onSubmit, i
           )}
           {(data.workExperienceList.some((e) => e.title || e.company || e.description) || data.workExperience) && (
             <div>
-              <span className={`font-medium ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>Work Experience:</span>
+              <span className={`font-medium ${darkMode ? 'text-gray-200' : 'text-gray-700'}`}>{t.profilesAndApps?.workExperience || "Work Experience"}:</span>
               {data.workExperienceList.some((e) => e.title || e.company || e.description) ? (
                 <div className="mt-1.5 space-y-2">
                   {data.workExperienceList

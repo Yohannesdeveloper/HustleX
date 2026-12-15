@@ -4,6 +4,7 @@ import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useWebSocket } from "../context/WebSocketContext";
+import { useTranslation } from "../hooks/useTranslation";
 import { Send, MessageSquare, X, Smile, Check, CheckCheck, CheckCircle2, Paperclip, Mic, MicOff, Video, Phone, FileText, Image, File, Trash2, Play, Pause, Square, Music, Film, Archive, Code, Database, FileSpreadsheet, Presentation, MoreVertical, Copy, Forward, Reply, Pencil, Download, Pin, User, ChevronLeft, ChevronUp, ChevronDown, ArrowLeft, Lock, Briefcase, Search, ExternalLink } from "lucide-react";
 import FloatingDarkModeToggle from "./FloatingDarkModeToggle";
 import {
@@ -610,6 +611,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   onFreelancersLoaded,
 }) => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -4445,7 +4447,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                           }`}
                       >
                         <Reply className="w-3.5 h-3.5" />
-                        <span>Reply</span>
+                        <span>{t.components?.reply || "Reply"}</span>
                       </button>
                     )}
                     <button
@@ -4456,7 +4458,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                         }`}
                     >
                       <Copy className="w-3.5 h-3.5" />
-                      <span>Copy</span>
+                      <span>{t.components?.copy || "Copy"}</span>
                     </button>
                     <button
                       type="button"
@@ -4466,7 +4468,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                         }`}
                     >
                       <Forward className="w-3.5 h-3.5" />
-                      <span>Forward</span>
+                      <span>{t.components?.forward || "Forward"}</span>
                     </button>
                     <button
                       type="button"
@@ -4476,7 +4478,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                         }`}
                     >
                       <Pin className="w-3.5 h-3.5" />
-                      <span>Pin</span>
+                      <span>{t.components?.pin || "Pin"}</span>
                     </button>
                     <button
                       type="button"
@@ -4486,7 +4488,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                         }`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>Delete</span>
+                      <span>{t.components?.delete || "Delete"}</span>
                     </button>
                   </div>
                 </div>

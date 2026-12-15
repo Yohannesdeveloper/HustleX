@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "../hooks/useTranslation";
 import {
   ACHIEVEMENT_BADGES,
   BLACK_CROWN_BADGE,
@@ -127,6 +128,7 @@ export const AchievementBadgesCard: React.FC<AchievementBadgesCardProps> = ({
   darkMode = true,
   className = "",
 }) => {
+  const t = useTranslation();
   const count = Math.max(0, Math.floor(Number(completedWorks) || 0));
   const current = getAchievementBadge(count, { specialBadge, fullName });
   const next = current?.id === "black" ? null : getNextAchievementBadge(count);
@@ -148,7 +150,7 @@ export const AchievementBadgesCard: React.FC<AchievementBadgesCardProps> = ({
     >
       <div className="flex items-center justify-between gap-3 mb-4">
         <div>
-          <h3 className="text-sm font-bold tracking-tight">Achievement Badges</h3>
+          <h3 className="text-sm font-bold tracking-tight">{t.components?.achievementBadges || "Achievement Badges"}</h3>
           <p className={`text-xs ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
             {current?.id === "black"
               ? "The Creator 👑"

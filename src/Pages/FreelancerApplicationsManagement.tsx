@@ -71,6 +71,7 @@ const ApplicationCard = ({
     isExpanded: boolean;
     toggleExpand: () => void;
 }) => {
+    const t = useTranslation();
     const formatDate = (dateString: string) => {
         return new Date(dateString).toLocaleDateString("en-US", {
             year: "numeric",
@@ -248,6 +249,7 @@ const ApplicationCard = ({
 
 const FreelancerApplicationsManagement: React.FC = () => {
     const darkMode = useAppSelector((s) => s.theme.darkMode);
+    const t = useTranslation();
     const navigate = useNavigate();
     const [applications, setApplications] = useState<Application[]>(
         () => (apiService.peekMyApplications() as Application[] | null) || []

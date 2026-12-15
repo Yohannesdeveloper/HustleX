@@ -10,9 +10,11 @@ import { toggleTheme } from "../store/themeSlice";
 import { logout, switchRole, addRole } from "../store/authSlice";
 import { getActiveRole, persistActiveRole } from "../utils/activeRole";
 import { isAdminAccount } from "../utils/admin";
+import { useTranslation } from "../hooks/useTranslation";
 
 const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ showProfileOption = true }) => {
   const dispatch = useAppDispatch();
+  const t = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isAuthenticated } = useAuth();
@@ -178,7 +180,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
                   : darkMode ? "bg-violet-500/20 text-violet-400" : "bg-violet-50 text-violet-700"
                   }`}>
                   {isFreelancer ? <FaBriefcase className="w-3 h-3" /> : <FaUserTie className="w-3 h-3" />}
-                  {isFreelancer ? "Freelancer Mode" : "Client Mode"}
+                  {isFreelancer ? (t.components?.freelancerMode || "Freelancer Mode") : (t.components?.clientMode || "Client Mode")}
                 </div>
               </div>
             )}
@@ -197,14 +199,16 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
                   : <FaBriefcase className={`w-3.5 h-3.5 flex-shrink-0 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
                 }
                 <span>
-                  {isAdding ? "Add " : "Switch to "}
+                  {isAdding ? `${t.components?.addRole || "Add"} ` : ""}
                   <span className={`font-bold ${isFreelancer
                     ? darkMode ? "text-violet-400" : "text-violet-600"
                     : darkMode ? "text-cyan-400" : "text-cyan-600"
                     }`}>
-                    {isFreelancer ? "Client" : "Freelancer"}
+                    {isAdding
+                      ? (isFreelancer ? (t.roleSelection?.clientTitle || "Client") : (t.roleSelection?.freelancerTitle || "Freelancer"))
+                      : (isFreelancer ? (t.components?.switchToClient || "Switch to Client") : (t.components?.switchToFreelancer || "Switch to Freelancer"))}
                   </span>
-                  {isAdding && <span className={`ml-1 text-[10px] font-normal ${darkMode ? "text-gray-400" : "text-gray-500"}`}>Mode</span>}
+                  {isAdding && <span className={`ml-1 text-[10px] font-normal ${darkMode ? "text-gray-400" : "text-gray-500"}`}>{t.components?.modeSuffix || "Mode"}</span>}
                 </span>
               </button>
             )}
@@ -222,7 +226,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
                     }`}
                 >
                   <FaUserTie className={`w-3.5 h-3.5 flex-shrink-0 ${darkMode ? "text-violet-400" : "text-violet-600"}`} />
-                  HR Dashboard
+                  {t.components?.hrDashboard || "HR Dashboard"}
                 </button>
                 <button
                   onClick={() => {
@@ -235,7 +239,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
                     }`}
                 >
                   <FaBriefcase className={`w-3.5 h-3.5 flex-shrink-0 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-                  Freelancer Dashboard
+                  {t.components?.freelancerDashboard || "Freelancer Dashboard"}
                 </button>
               </>
             )}
@@ -249,7 +253,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
                   }`}
               >
                 <FaUser className="w-3.5 h-3.5 flex-shrink-0 opacity-70" />
-                Profile
+                {t.components?.profile || "Profile"}
               </button>
             )}
             <button
@@ -265,12 +269,12 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
               {darkMode ? (
                 <>
                   <FaSun className="w-3.5 h-3.5 flex-shrink-0 text-yellow-400" />
-                  Light Mode
+                  {t.components?.lightMode || "Light Mode"}
                 </>
               ) : (
                 <>
                   <FaMoon className="w-3.5 h-3.5 flex-shrink-0 text-indigo-600" />
-                  Dark Mode
+                  {t.components?.darkMode || "Dark Mode"}
                 </>
               )}
             </button>
@@ -283,7 +287,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
                   }`}
               >
                 <FaSignOutAlt className="w-3.5 h-3.5 flex-shrink-0" />
-                Logout
+                {t.components?.logout || "Logout"}
               </button>
             )}
           </motion.div>

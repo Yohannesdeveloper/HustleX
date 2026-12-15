@@ -9,6 +9,7 @@ import { useNavigate, Link } from "react-router-dom";
 import FloatingChatBot from "../components/FloatingChatBot";
 import HomeNavbar from "../components/HomeNavbar";
 import { useTranslation } from "../hooks/useTranslation";
+import { getLocalizedCategory, getLocalizedExtraTestimonials, getLocalizedEliteFreelancers } from "../utils/homeLocalization";
 import { getActiveRole } from "../utils/activeRole";
 import { HomeSEO } from "../components/SEO";
 import { SpotlightCard } from "../components/ui/SpotlightCard";
@@ -99,6 +100,7 @@ import { FaXTwitter, FaTiktok } from "react-icons/fa6";
 const Home = () => {
   const navigate = useNavigate();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const language = useAppSelector((s) => s.language.language);
   const t = useTranslation();
   const { isAuthenticated, user } = useAuth();
   const [isLoaded, setIsLoaded] = useState(false);
@@ -831,6 +833,7 @@ const Home = () => {
                     {(showAllCategories ? categories : categories.slice(0, 15)).map((category, idx) => {
                       const CatIcon = category.icon;
                       const isActive = activeCategory === category.title;
+                      const localizedCat = getLocalizedCategory(category.title, category.count, language);
                       return (
                         <SpotlightCard
                           key={idx}
@@ -856,14 +859,14 @@ const Home = () => {
                               className={`font-bold text-sm sm:text-base mb-1.5 leading-snug ${darkMode ? "text-white" : "text-slate-900"
                                 }`}
                             >
-                              {category.title}
+                              {localizedCat.title}
                             </h3>
                           </div>
                           <p
                             className={`text-xs font-medium ${darkMode ? "text-zinc-400" : "text-slate-500"
                               }`}
                           >
-                            {category.count}
+                            {localizedCat.count}
                           </p>
                         </SpotlightCard>
                       );
@@ -909,7 +912,7 @@ const Home = () => {
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                           <div>
                             <h3 className={`text-xl sm:text-2xl font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
-                              {activeCategory} {t.categories.freelancersSuffix}
+                              {getLocalizedCategory(activeCategory, "", language).title} {t.categories.freelancersSuffix}
                             </h3>
                             <p className={`text-sm mt-0.5 ${darkMode ? "text-slate-400" : "text-slate-600"}`}>
                               {isAuthenticated
@@ -1118,29 +1121,32 @@ const Home = () => {
                   </div>
 
                   <div className="grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-                    {[
-                      {
-                        name: "Samuel T.",
-                        title: "Full-Stack Software Engineer",
-                        skills: ["React", "Laravel", "TypeScript"],
-                        image: avatar2,
-                        rating: "5.0",
-                      },
-                      {
-                        name: "Messie A.",
-                        title: "Frontend & UI Developer",
-                        skills: ["React", "HTML5", "CSS3", "JavaScript"],
-                        image: avatar3,
-                        rating: "4.9",
-                      },
-                      {
-                        name: "Dagim D.",
-                        title: "Frontend Specialist",
-                        skills: ["React", "JavaScript", "Tailwind CSS"],
-                        image: avatar4,
-                        rating: "4.9",
-                      },
-                    ].map((freelancer, idx) => (
+                    {(() => {
+                      const localizedElites = getLocalizedEliteFreelancers(language);
+                      return [
+                        {
+                          name: localizedElites[0]?.name || "Samuel T.",
+                          title: localizedElites[0]?.title || "Full-Stack Software Engineer",
+                          skills: ["React", "Laravel", "TypeScript"],
+                          image: avatar2,
+                          rating: "5.0",
+                        },
+                        {
+                          name: localizedElites[1]?.name || "Messie A.",
+                          title: localizedElites[1]?.title || "Frontend & UI Developer",
+                          skills: ["React", "HTML5", "CSS3", "JavaScript"],
+                          image: avatar3,
+                          rating: "4.9",
+                        },
+                        {
+                          name: localizedElites[2]?.name || "Dagim D.",
+                          title: localizedElites[2]?.title || "Frontend Specialist",
+                          skills: ["React", "JavaScript", "Tailwind CSS"],
+                          image: avatar4,
+                          rating: "4.9",
+                        },
+                      ];
+                    })().map((freelancer, idx) => (
                       <SpotlightCard
                         key={idx}
                         darkMode={darkMode}
@@ -1287,78 +1293,7 @@ const Home = () => {
                             "linear-gradient(135deg, #10b981, #0d9488)",
                           ][idx],
                         })),
-                      {
-                        name: "Bereket Tadesse",
-                        role: "Full-Stack Developer, Addis Ababa",
-                        quote:
-                          "HustleX connected me with three long-term Ethiopian fintech clients in my first month. Fast payouts via Telebirr make all the difference.",
-                        rating: 5,
-                        bg: "linear-gradient(135deg, #06b6d4, #0284c7)",
-                      },
-                      {
-                        name: "Selamawit Bekele",
-                        role: "Product Manager, FinTech Startup",
-                        quote:
-                          "We hired two senior UI/UX designers on HustleX within 48 hours. The quality of local talent here is unmatched.",
-                        rating: 4.5,
-                        bg: "linear-gradient(135deg, #0ea5e9, #4f46e5)",
-                      },
-                      {
-                        name: "Dawit Mekonnen",
-                        role: "Mobile App Engineer",
-                        quote:
-                          "Having a platform built specifically for Ethiopia means transparent ETB pricing, local payment gateways, and serious clients.",
-                        rating: 3.5,
-                        bg: "linear-gradient(135deg, #0891b2, #0284c7)",
-                      },
-                      {
-                        name: "Rahel Girma",
-                        role: "Brand & Graphic Designer",
-                        quote:
-                          "My portfolio on HustleX brings steady inquiries every week. Clients appreciate clear milestones and verified profiles.",
-                        rating: 4.5,
-                        bg: "linear-gradient(135deg, #06b6d4, #0d9488)",
-                      },
-                      {
-                        name: "Abel Kebede",
-                        role: "HR Lead, Tech Consultancy",
-                        quote:
-                          "Posting roles and reviewing matched freelancers saves our recruiting team days of screening every single week.",
-                        rating: 5,
-                        bg: "linear-gradient(135deg, #059669, #0891b2)",
-                      },
-                      {
-                        name: "Hanna Tesfaye",
-                        role: "Digital Marketing Specialist",
-                        quote:
-                          "From social media campaigns to SEO audits, HustleX helped me turn freelance gigs into recurring monthly retainers.",
-                        rating: 4,
-                        bg: "linear-gradient(135deg, #0284c7, #2563eb)",
-                      },
-                      {
-                        name: "Robel Kebede",
-                        role: "Data & BI Analyst",
-                        quote:
-                          "The AI job matching surfaces projects that actually fit my stack. No more sifting through irrelevant listings.",
-                        rating: 4.5,
-                        bg: "linear-gradient(135deg, #6366f1, #06b6d4)",
-                      },
-                      {
-                        name: "Tigist Haile",
-                        role: "Operations Director, E-Commerce",
-                        quote:
-                          "We scaled our customer support and content team through HustleX without overhead. Reliable and easy to manage.",
-                        rating: 3.5,
-                        bg: "linear-gradient(135deg, #14b8a6, #0891b2)",
-                      },
-                      {
-                        name: "Yonas Desta",
-                        role: "Video Editor & Motion Designer",
-                        quote:
-                          "Clients on HustleX value creative work and pay on time. Best freelance marketplace I have used in East Africa.",
-                        rating: 5,
-                        bg: "linear-gradient(135deg, #0ea5e9, #2563eb)",
-                      },
+                      ...getLocalizedExtraTestimonials(language),
                     ].slice(0, 12);
 
                     const getInitials = (name: string) =>

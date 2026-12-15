@@ -5,6 +5,7 @@ import { useAuth } from "../store/hooks";
 import { X, Send, User } from "lucide-react";
 import { FreelancerWithStatus } from "../types";
 import { useWebSocket } from "../context/WebSocketContext";
+import { useTranslation } from "../hooks/useTranslation";
 
 interface MessageModalProps {
   freelancer: FreelancerWithStatus;
@@ -18,6 +19,7 @@ const MessageModal: React.FC<MessageModalProps> = ({
   initialMessage = "",
 }) => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const t = useTranslation();
   const { user } = useAuth();
   const { sendMessage, joinUser } = useWebSocket();
   const [message, setMessage] = useState(initialMessage);
@@ -114,7 +116,7 @@ const MessageModal: React.FC<MessageModalProps> = ({
                   <User className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold">Send Message</h2>
+                  <h2 className="text-lg font-semibold">{t.components?.sendMessage || "Send Message"}</h2>
                   <p className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
                     To: {fullName}
                   </p>
