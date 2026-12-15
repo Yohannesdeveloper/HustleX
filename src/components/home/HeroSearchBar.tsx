@@ -169,7 +169,7 @@ export const HeroSearchBar: React.FC<HeroSearchBarProps> = ({
         onSubmit={handleSubmit}
         className={`flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-2xl border backdrop-blur-xl transition-all duration-200 ${
           darkMode
-            ? "bg-slate-900/85 border-white/15 focus-within:border-cyan-400/70 shadow-[0_12px_40px_rgba(0,0,0,0.55)]"
+            ? "bg-[#0c0c0f]/85 border-white/15 focus-within:border-cyan-400/70 shadow-[0_12px_40px_rgba(0,0,0,0.55)]"
             : "bg-white/95 border-slate-200 focus-within:border-cyan-500 shadow-[0_12px_40px_rgba(6,182,212,0.12)]"
         }`}
       >
@@ -243,7 +243,7 @@ export const HeroSearchBar: React.FC<HeroSearchBarProps> = ({
             transition={{ duration: 0.16 }}
             className={`absolute left-0 right-0 mt-2 rounded-2xl border p-3 backdrop-blur-2xl shadow-2xl ${
               darkMode
-                ? "bg-slate-950/95 border-white/15 text-white"
+                ? "bg-[#09090b]/95 border-white/15 text-white"
                 : "bg-white/98 border-slate-200 text-slate-900"
             }`}
           >

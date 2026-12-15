@@ -103,8 +103,22 @@ body {
   }
 }
 
+@keyframes companyMarqueeReverse {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 .company-marquee-track {
   animation: companyMarquee 30s linear infinite;
+  will-change: transform;
+}
+
+.company-marquee-track-reverse {
+  animation: companyMarqueeReverse 30s linear infinite;
   will-change: transform;
 }
 

@@ -145,7 +145,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
         className={`p-2 rounded-lg transition-colors duration-300 ${darkMode
-          ? "text-gray-300 hover:text-white hover:bg-gray-800/50"
+          ? "text-gray-300 hover:text-white hover:bg-white/10"
           : "text-gray-600 hover:text-gray-900 hover:bg-black/5"
           }`}
         title="Options"
@@ -165,9 +165,9 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.95 }}
             style={{ position: "fixed", top: coords.top, right: coords.right, minWidth: 240 }}
-            className={`rounded-xl shadow-2xl overflow-hidden z-[9999] backdrop-blur-md ${darkMode
-              ? "bg-gray-900/95 border border-white/10"
-              : "bg-white/95 border border-black/10"
+            className={`rounded-2xl overflow-hidden z-[9999] backdrop-blur-2xl backdrop-saturate-150 transition-colors duration-300 ${darkMode
+              ? "bg-[#09090b]/60 border border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.12)]"
+              : "bg-white/55 border border-black/10 shadow-[0_12px_40px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.65)]"
               }`}
           >
             {/* Current role badge */}

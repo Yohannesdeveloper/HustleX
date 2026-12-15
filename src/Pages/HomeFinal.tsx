@@ -15,6 +15,7 @@ import { SpotlightCard } from "../components/ui/SpotlightCard";
 import { AnimatedCounter } from "../components/ui/AnimatedCounter";
 import { MagneticButton } from "../components/ui/MagneticButton";
 import { HeroSearchBar } from "../components/home/HeroSearchBar";
+import TextLoop from "../components/TextLoop";
 import FoldText from "../components/FoldText";
 import { AchievementBadge } from "../components/AchievementBadge";
 import StarRating from "../components/StarRating";
@@ -282,7 +283,7 @@ const Home = () => {
     <MotionConfig reducedMotion="user">
       <HomeSEO />
       <div
-        className={`relative min-h-screen overflow-x-hidden transition-colors duration-300 ${darkMode ? "bg-[#030712] text-white" : "bg-slate-50 text-slate-900"
+        className={`relative min-h-screen overflow-x-hidden transition-colors duration-300 ${darkMode ? "bg-[#09090b] text-white" : "bg-slate-50 text-slate-900"
           }`}
       >
         {/* Subtle Global Background Grid */}
@@ -304,15 +305,15 @@ const Home = () => {
                 className="relative z-20 min-h-[92vh] flex items-center pt-24 pb-16 sm:pt-28 sm:pb-20 overflow-visible"
               >
 
-                {/* Ambient Cyan & Sky Orbs */}
+                {/* Ambient Subtle Orbs */}
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute -top-24 -left-24 h-[440px] w-[440px] rounded-full blur-[120px] ${darkMode ? "bg-cyan-500/15" : "bg-cyan-400/20"
+                  className={`pointer-events-none absolute -top-24 -left-24 h-[440px] w-[440px] rounded-full blur-[120px] ${darkMode ? "bg-white/[0.03]" : "bg-slate-300/25"
                     }`}
                 />
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute bottom-0 right-0 h-[420px] w-[420px] rounded-full blur-[130px] ${darkMode ? "bg-sky-500/12" : "bg-sky-300/25"
+                  className={`pointer-events-none absolute bottom-0 right-0 h-[420px] w-[420px] rounded-full blur-[130px] ${darkMode ? "bg-cyan-500/[0.06]" : "bg-cyan-400/10"
                     }`}
                 />
 
@@ -325,14 +326,13 @@ const Home = () => {
                   <img
                     src={heroBackground}
                     alt=""
-                    className={`hidden md:block absolute inset-0 w-full h-full object-contain brightness-105 contrast-105 transition-opacity duration-500 ${
-                      darkMode ? "opacity-65 lg:opacity-75" : "opacity-95"
-                    }`}
+                    className={`hidden md:block absolute inset-0 w-full h-full object-contain brightness-105 contrast-105 transition-opacity duration-500 ${darkMode ? "opacity-65 lg:opacity-75" : "opacity-95"
+                      }`}
                     style={{ objectPosition: "100% 100%", transform: "translate(7%, 14%)" }}
                   />
                   <div
                     className={`absolute inset-y-0 left-0 w-full lg:w-[42%] ${darkMode
-                      ? "bg-gradient-to-r from-[#030712]/80 via-[#030712]/40 to-transparent"
+                      ? "bg-gradient-to-r from-[#09090b]/80 via-[#09090b]/40 to-transparent"
                       : "hidden lg:block bg-gradient-to-r from-slate-50/70 via-slate-50/20 to-transparent"
                       }`}
                   />
@@ -462,9 +462,8 @@ const Home = () => {
                         <img
                           src={heroBackground}
                           alt="HustleX freelance marketplace illustration"
-                          className={`w-full max-w-sm h-auto object-contain brightness-105 contrast-105 ${
-                            darkMode ? "opacity-90" : "opacity-100"
-                          }`}
+                          className={`w-full max-w-sm h-auto object-contain brightness-105 contrast-105 ${darkMode ? "opacity-90" : "opacity-100"
+                            }`}
                         />
                       </div>
                     </div>
@@ -474,14 +473,14 @@ const Home = () => {
 
               {/* ================= TRUSTED COMPANIES MARQUEE ================= */}
               <section
-                className={`relative z-10 py-12 sm:py-16 border-y ${darkMode
-                  ? "bg-slate-950/60 border-white/10"
-                  : "bg-white/80 border-slate-200/80"
-                  } backdrop-blur-md overflow-hidden`}
+                className={`relative z-10 py-12 sm:py-16 overflow-hidden ${darkMode
+                  ? "bg-[#09090b]"
+                  : "bg-slate-50"
+                  }`}
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                   <div className="flex items-center justify-center gap-2.5 mb-8 text-center">
-                    <Award className="w-5 h-5 text-cyan-500 shrink-0" />
+                    <Award className={`w-5 h-5 shrink-0 ${darkMode ? "text-zinc-400" : "text-slate-500"}`} />
                     <h2 className="text-lg sm:text-2xl font-bold tracking-tight">
                       <FoldText
                         text={t.companies.trustedBy}
@@ -512,23 +511,44 @@ const Home = () => {
                         refoldAngle={30}
                         fontSize="inherit"
                         fontWeight="inherit"
-                        className="text-cyan-500"
+                        className={darkMode ? "text-zinc-400" : "text-slate-500"}
                         style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                       />
                     </h2>
                   </div>
 
-                  <div className="overflow-hidden select-none [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+                  <div className="space-y-6 overflow-hidden select-none [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+                    {/* Marquee 1: Right to Left */}
                     <div className="flex w-max company-marquee-track hover:[animation-play-state:paused]">
                       {[0, 1].map((copy) => (
                         <div
-                          key={`logo-track-${copy}`}
+                          key={`logo-track-rtl-${copy}`}
                           className="flex shrink-0 items-center gap-12 sm:gap-16 pr-12 sm:pr-16"
                           aria-hidden={copy === 1}
                         >
                           {logos.map((logo, i) => (
                             <img
-                              key={`logo-${copy}-${i}`}
+                              key={`logo-rtl-${copy}-${i}`}
+                              src={logo.src}
+                              alt={copy === 0 ? logo.alt : ""}
+                              className="h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain opacity-70 hover:opacity-100 transition-opacity duration-200"
+                            />
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Marquee 2: Left to Right */}
+                    <div className="flex w-max company-marquee-track-reverse hover:[animation-play-state:paused]">
+                      {[0, 1].map((copy) => (
+                        <div
+                          key={`logo-track-ltr-${copy}`}
+                          className="flex shrink-0 items-center gap-12 sm:gap-16 pr-12 sm:pr-16"
+                          aria-hidden={copy === 1}
+                        >
+                          {[...logos].reverse().map((logo, i) => (
+                            <img
+                              key={`logo-ltr-${copy}-${i}`}
                               src={logo.src}
                               alt={copy === 0 ? logo.alt : ""}
                               className="h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain opacity-70 hover:opacity-100 transition-opacity duration-200"
@@ -543,19 +563,11 @@ const Home = () => {
 
               {/* ================= HOW IT WORKS (CONNECTED BENTO STEPPER) ================= */}
               <section
-                className={`relative z-10 py-20 sm:py-24 overflow-hidden ${darkMode ? "bg-[#030712]" : "bg-slate-50"
+                className={`relative z-10 py-20 sm:py-24 overflow-hidden ${darkMode ? "bg-[#09090b]" : "bg-slate-50"
                   }`}
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                   <div className="text-center max-w-3xl mx-auto mb-14 sm:mb-16">
-                    <span
-                      className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-semibold uppercase tracking-wider mb-4 ${darkMode
-                        ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
-                        : "border-cyan-600/20 bg-cyan-50 text-cyan-700"
-                        }`}
-                    >
-                      <Zap className="w-3.5 h-3.5" /> Simple Workflow
-                    </span>
                     <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
                       <FoldText
                         text={t.howItWorks.title.split(" ")[0]}
@@ -586,7 +598,7 @@ const Home = () => {
                         refoldAngle={30}
                         fontSize="inherit"
                         fontWeight="inherit"
-                        className="text-cyan-500"
+                        className={darkMode ? "text-zinc-400" : "text-slate-500"}
                         style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                       />
                     </h2>
@@ -595,7 +607,7 @@ const Home = () => {
                         }`}
                     >
                       {t.howItWorks.subtitle.split(t.howItWorks.videoSubtitle)[0]}
-                      <span className="font-bold bg-gradient-to-r from-cyan-500 to-sky-600 bg-clip-text text-transparent">
+                      <span className={`font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
                         {t.howItWorks.videoSubtitle}
                       </span>
                       {t.howItWorks.subtitle.split(t.howItWorks.videoSubtitle)[1]}
@@ -607,8 +619,8 @@ const Home = () => {
                     <div
                       aria-hidden="true"
                       className={`hidden lg:block absolute top-12 left-[12%] right-[12%] h-px ${darkMode
-                        ? "bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent"
-                        : "bg-gradient-to-r from-transparent via-cyan-500/35 to-transparent"
+                        ? "bg-gradient-to-r from-transparent via-white/15 to-transparent"
+                        : "bg-gradient-to-r from-transparent via-slate-300 to-transparent"
                         }`}
                     />
 
@@ -650,13 +662,16 @@ const Home = () => {
                           >
                             <SpotlightCard darkMode={darkMode} className="p-6 sm:p-7 h-full">
                               <div className="flex items-center justify-between mb-6">
-                                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-lg shadow-cyan-500/25">
+                                <div className={`flex h-12 w-12 items-center justify-center rounded-xl border ${darkMode
+                                  ? "bg-white/10 border-white/15 text-white"
+                                  : "bg-slate-900 border-slate-800 text-white"
+                                  }`}>
                                   <StepIcon className="w-5 h-5" />
                                 </div>
                                 <span
                                   className={`font-mono text-sm font-bold px-3 py-1 rounded-full border ${darkMode
-                                    ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
-                                    : "border-cyan-500/25 bg-cyan-50 text-cyan-700"
+                                    ? "border-white/15 bg-white/5 text-zinc-300"
+                                    : "border-slate-200 bg-slate-100 text-slate-700"
                                     }`}
                                 >
                                   Step {item.step}
@@ -705,9 +720,9 @@ const Home = () => {
 
               {/* ================= LIVE IMPACT STATS ================= */}
               <section
-                className={`relative z-10 py-16 sm:py-20 border-y ${darkMode
-                  ? "bg-slate-950/70 border-white/10"
-                  : "bg-white border-slate-200/80"
+                className={`relative z-10 py-16 sm:py-20 ${darkMode
+                  ? "bg-[#09090b]"
+                  : "bg-slate-50"
                   }`}
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -741,10 +756,12 @@ const Home = () => {
                           darkMode={darkMode}
                           className="p-5 sm:p-7 text-center"
                         >
-                          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-500">
+                          <div className={`mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${darkMode ? "bg-white/10 text-zinc-200" : "bg-slate-100 text-slate-700"
+                            }`}>
                             <StatIcon className="w-5 h-5" />
                           </div>
-                          <div className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-400 to-sky-500 bg-clip-text text-transparent mb-1.5">
+                          <div className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-1.5 ${darkMode ? "text-white" : "text-slate-900"
+                            }`}>
                             <AnimatedCounter value={stat.number} />
                           </div>
                           <p
@@ -762,7 +779,7 @@ const Home = () => {
 
               {/* ================= POPULAR CATEGORIES ================= */}
               <section
-                className={`relative z-10 py-20 sm:py-24 ${darkMode ? "bg-[#030712]" : "bg-slate-50"
+                className={`relative z-10 py-20 sm:py-24 ${darkMode ? "bg-[#09090b]" : "bg-slate-50"
                   }`}
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -797,7 +814,7 @@ const Home = () => {
                         refoldAngle={30}
                         fontSize="inherit"
                         fontWeight="inherit"
-                        className="text-cyan-500"
+                        className={darkMode ? "text-zinc-400" : "text-slate-500"}
                         style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                       />
                     </h2>
@@ -818,19 +835,18 @@ const Home = () => {
                           key={idx}
                           darkMode={darkMode}
                           onClick={() => handleToggleCategory(category.title)}
-                          className={`p-5 flex flex-col justify-between ${
-                            isActive
-                              ? darkMode
-                                ? "ring-2 ring-cyan-400/70"
-                                : "ring-2 ring-cyan-500/70"
-                              : ""
-                          }`}
+                          className={`p-5 flex flex-col justify-between ${isActive
+                            ? darkMode
+                              ? "ring-2 ring-cyan-400/70"
+                              : "ring-2 ring-cyan-500/70"
+                            : ""
+                            }`}
                         >
                           <div>
                             <div
                               className={`mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors duration-200 ${darkMode
-                                ? "bg-cyan-500/10 text-cyan-400 group-hover:bg-cyan-500 group-hover:text-white"
-                                : "bg-cyan-50 text-cyan-600 group-hover:bg-cyan-600 group-hover:text-white"
+                                ? "bg-white/5 text-zinc-200 group-hover:bg-white/15 group-hover:text-white"
+                                : "bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white"
                                 }`}
                             >
                               <CatIcon className="w-5 h-5" />
@@ -843,7 +859,8 @@ const Home = () => {
                             </h3>
                           </div>
                           <p
-                            className={`text-xs font-medium bg-gradient-to-r ${category.accent} bg-clip-text text-transparent`}
+                            className={`text-xs font-medium ${darkMode ? "text-zinc-400" : "text-slate-500"
+                              }`}
                           >
                             {category.count}
                           </p>
@@ -861,11 +878,10 @@ const Home = () => {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -12 }}
                         transition={{ duration: 0.25 }}
-                        className={`mt-8 rounded-3xl border p-6 sm:p-8 ${
-                          darkMode
-                            ? "bg-slate-900/70 border-cyan-500/25"
-                            : "bg-white border-cyan-200 shadow-lg shadow-cyan-500/5"
-                        }`}
+                        className={`mt-8 rounded-3xl border p-6 sm:p-8 ${darkMode
+                          ? "bg-[#111114]/85 border-cyan-500/25"
+                          : "bg-white border-cyan-200 shadow-lg shadow-cyan-500/5"
+                          }`}
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                           <div>
@@ -886,11 +902,10 @@ const Home = () => {
                                 placeholder="Search name, skill, location..."
                                 value={categorySearch}
                                 onChange={(e) => setCategorySearch(e.target.value)}
-                                className={`w-full pl-9 pr-3 py-2 rounded-xl border text-sm backdrop-blur-xl transition-all ${
-                                  darkMode
-                                    ? "bg-white/[0.04] border-cyan-500/30 text-white placeholder-slate-500 focus:border-cyan-400 focus:bg-white/[0.08]"
-                                    : "bg-white border-cyan-200 text-slate-900 placeholder-slate-400 focus:border-cyan-400"
-                                } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
+                                className={`w-full pl-9 pr-3 py-2 rounded-xl border text-sm backdrop-blur-xl transition-all ${darkMode
+                                  ? "bg-white/[0.04] border-cyan-500/30 text-white placeholder-slate-500 focus:border-cyan-400 focus:bg-white/[0.08]"
+                                  : "bg-white border-cyan-200 text-slate-900 placeholder-slate-400 focus:border-cyan-400"
+                                  } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
                               />
                             </div>
                             <button
@@ -900,11 +915,10 @@ const Home = () => {
                                 setCategorySearch("");
                               }}
                               aria-label="Close freelancers list"
-                              className={`p-2 rounded-xl border transition-colors shrink-0 ${
-                                darkMode
-                                  ? "border-white/10 text-slate-300 hover:bg-white/10"
-                                  : "border-slate-200 text-slate-600 hover:bg-slate-100"
-                              }`}
+                              className={`p-2 rounded-xl border transition-colors shrink-0 ${darkMode
+                                ? "border-white/10 text-slate-300 hover:bg-white/10"
+                                : "border-slate-200 text-slate-600 hover:bg-slate-100"
+                                }`}
                             >
                               <X className="w-5 h-5" />
                             </button>
@@ -953,11 +967,10 @@ const Home = () => {
                               return (
                                 <div
                                   key={freelancer._id}
-                                  className={`rounded-2xl border p-5 flex flex-col items-center text-center transition-all ${
-                                    darkMode
-                                      ? "bg-slate-950/60 border-white/10"
-                                      : "bg-slate-50/80 border-slate-200"
-                                  }`}
+                                  className={`rounded-2xl border p-5 flex flex-col items-center text-center transition-all ${darkMode
+                                    ? "bg-[#09090b]/80 border-white/10"
+                                    : "bg-slate-50/80 border-slate-200"
+                                    }`}
                                 >
                                   <div className="flex flex-col items-center gap-1.5 mb-3">
                                     {avatarUrl ? (
@@ -1004,11 +1017,10 @@ const Home = () => {
                                       {skills.slice(0, 3).map((skill) => (
                                         <span
                                           key={skill}
-                                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
-                                            darkMode
-                                              ? "bg-cyan-500/10 text-cyan-300 border-cyan-500/20"
-                                              : "bg-cyan-50 text-cyan-700 border-cyan-200"
-                                          }`}
+                                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${darkMode
+                                            ? "bg-cyan-500/10 text-cyan-300 border-cyan-500/20"
+                                            : "bg-cyan-50 text-cyan-700 border-cyan-200"
+                                            }`}
                                         >
                                           {skill}
                                         </span>
@@ -1037,9 +1049,9 @@ const Home = () => {
 
               {/* ================= ELITE FREELANCERS (AUTH-GATED HIRING) ================= */}
               <section
-                className={`relative z-10 py-20 sm:py-24 border-y ${darkMode
-                  ? "bg-slate-950/60 border-white/10"
-                  : "bg-white border-slate-200/80"
+                className={`relative z-10 py-20 sm:py-24 ${darkMode
+                  ? "bg-[#09090b]"
+                  : "bg-slate-50"
                   }`}
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1074,7 +1086,7 @@ const Home = () => {
                         refoldAngle={30}
                         fontSize="inherit"
                         fontWeight="inherit"
-                        className="text-cyan-500"
+                        className={darkMode ? "text-zinc-400" : "text-slate-500"}
                         style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                       />
                     </h2>
@@ -1114,11 +1126,12 @@ const Home = () => {
                           <img
                             src={freelancer.image}
                             alt={freelancer.name}
-                            className="w-24 h-24 rounded-full object-cover ring-4 ring-cyan-500/30 shadow-xl"
+                            className={`w-24 h-24 rounded-full object-cover ring-4 shadow-xl ${darkMode ? "ring-white/15" : "ring-slate-200"
+                              }`}
                           />
                           <span
                             title="Verified Top Rated"
-                            className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-md ring-2 ring-white dark:ring-slate-950"
+                            className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-cyan-600 text-white shadow-md ring-2 ring-white dark:ring-[#09090b]"
                           >
                             <CheckCircle2 className="w-4 h-4" />
                           </span>
@@ -1147,8 +1160,8 @@ const Home = () => {
                             <span
                               key={i}
                               className={`px-3 py-1 text-xs rounded-full font-semibold border ${darkMode
-                                ? "bg-white/5 text-cyan-300 border-white/10"
-                                : "bg-cyan-50 text-cyan-700 border-cyan-200/70"
+                                ? "bg-white/5 text-zinc-300 border-white/10"
+                                : "bg-slate-100 text-slate-700 border-slate-200"
                                 }`}
                             >
                               {skill}
@@ -1157,7 +1170,7 @@ const Home = () => {
                         </div>
 
                         <span
-                          className={`mt-auto inline-flex items-center gap-1.5 text-xs font-semibold ${darkMode ? "text-cyan-300" : "text-cyan-700"
+                          className={`mt-auto inline-flex items-center gap-1.5 text-xs font-semibold ${darkMode ? "text-zinc-300" : "text-slate-700"
                             }`}
                         >
                           {!isAuthenticated && <Lock className="w-3.5 h-3.5" />}
@@ -1174,7 +1187,7 @@ const Home = () => {
 
               {/* ================= TESTIMONIALS MARQUEE ================= */}
               <section
-                className={`relative z-10 py-20 sm:py-24 overflow-hidden ${darkMode ? "bg-[#030712]" : "bg-slate-50"
+                className={`relative z-10 py-20 sm:py-24 overflow-hidden ${darkMode ? "bg-[#09090b]" : "bg-slate-50"
                   }`}
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1218,7 +1231,7 @@ const Home = () => {
                                 refoldAngle={30}
                                 fontSize="inherit"
                                 fontWeight="inherit"
-                                className="text-cyan-500"
+                                className={darkMode ? "text-zinc-400" : "text-slate-500"}
                                 style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                               />
                             </>
@@ -1427,20 +1440,20 @@ const Home = () => {
               {/* ================= FAQ SECTION ================= */}
               <section
                 id="faq"
-                className={`relative z-10 py-20 sm:py-24 border-t ${darkMode
-                  ? "bg-slate-950/70 border-white/10"
-                  : "bg-white border-slate-200/80"
+                className={`relative z-10 py-20 sm:py-24 ${darkMode
+                  ? "bg-[#09090b]"
+                  : "bg-slate-50"
                   }`}
               >
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                   <div className="text-center mb-12">
                     <div
                       className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-xs sm:text-sm font-semibold mb-4 ${darkMode
-                        ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-300"
-                        : "bg-cyan-50 border-cyan-500/25 text-cyan-700"
+                        ? "bg-white/5 border-white/15 text-zinc-300"
+                        : "bg-slate-100 border-slate-200 text-slate-700"
                         }`}
                     >
-                      <HelpCircle className="w-4 h-4 text-cyan-500" />
+                      <HelpCircle className={`w-4 h-4 ${darkMode ? "text-zinc-400" : "text-slate-500"}`} />
                       <span>FAQ</span>
                     </div>
                     <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
@@ -1488,7 +1501,7 @@ const Home = () => {
                                   refoldAngle={30}
                                   fontSize="inherit"
                                   fontWeight="inherit"
-                                  className="text-cyan-500"
+                                  className={darkMode ? "text-zinc-400" : "text-slate-500"}
                                   style={{ lineHeight: "inherit", letterSpacing: "inherit" }}
                                 />
                               </>
@@ -1513,11 +1526,11 @@ const Home = () => {
                           key={idx}
                           className={`rounded-2xl border transition-all duration-200 overflow-hidden ${darkMode
                             ? isOpen
-                              ? "bg-slate-900/90 border-cyan-500/45"
-                              : "bg-white/[0.03] border-white/10 hover:border-cyan-500/35"
+                              ? "bg-[#111114]/95 border-white/25"
+                              : "bg-white/[0.03] border-white/10 hover:border-white/20"
                             : isOpen
-                              ? "bg-white border-cyan-500/50 shadow-md shadow-cyan-500/10"
-                              : "bg-slate-50/70 border-slate-200 hover:border-cyan-500/40"
+                              ? "bg-white border-slate-300 shadow-md shadow-slate-900/5"
+                              : "bg-slate-50/70 border-slate-200 hover:border-slate-300"
                             }`}
                         >
                           <button
@@ -1532,7 +1545,7 @@ const Home = () => {
                             >
                               {item.question}
                             </span>
-                            <span className="shrink-0 text-cyan-500">
+                            <span className={`shrink-0 ${darkMode ? "text-zinc-400" : "text-slate-600"}`}>
                               {isOpen ? (
                                 <ChevronUp className="w-5 h-5" />
                               ) : (
@@ -1584,19 +1597,19 @@ const Home = () => {
               <section className="relative z-10 py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
                 <div
                   className={`max-w-6xl mx-auto rounded-3xl border p-8 sm:p-14 text-center relative overflow-hidden ${darkMode
-                    ? "bg-gradient-to-br from-slate-900 via-[#041824] to-slate-950 border-cyan-500/30 shadow-[0_20px_70px_rgba(6,182,212,0.18)]"
-                    : "bg-gradient-to-br from-cyan-50 via-white to-sky-50 border-cyan-500/30 shadow-[0_20px_70px_rgba(6,182,212,0.14)]"
+                    ? "bg-gradient-to-br from-[#111114] via-[#0c0c0f] to-[#09090b] border-white/15 shadow-[0_20px_70px_rgba(0,0,0,0.5)]"
+                    : "bg-gradient-to-br from-slate-100 via-white to-slate-50 border-slate-200 shadow-[0_20px_70px_rgba(15,23,42,0.08)]"
                     }`}
                 >
                   <div
                     aria-hidden="true"
-                    className={`pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-96 rounded-full blur-[100px] ${darkMode ? "bg-cyan-500/25" : "bg-cyan-400/25"
+                    className={`pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-96 rounded-full blur-[100px] ${darkMode ? "bg-white/[0.04]" : "bg-slate-300/25"
                       }`}
                   />
 
                   <div className="relative z-10">
                     <h2
-                      className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-5 ${darkMode ? "text-cyan-400" : "text-cyan-600"
+                      className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-5 ${darkMode ? "text-white" : "text-slate-900"
                         }`}
                     >
                       <FoldText
@@ -1659,11 +1672,42 @@ const Home = () => {
                 </div>
               </section>
 
+              {/* ================= WAVE TEXT LOOP ================= */}
+              <section
+                className={`relative z-10 py-6 sm:py-8 overflow-hidden ${darkMode ? "bg-[#09090b]" : "bg-slate-50"
+                  }`}
+              >
+                <TextLoop
+                  text="HustleX ✦ Freelance Marketplace"
+                  shape="wave"
+                  speed={90}
+                  direction="forward"
+                  separator="✦"
+                  curviness={90}
+                  tilt={0}
+                  fontSize={46}
+                  fontWeight={800}
+                  letterSpacing={2}
+                  uppercase
+                  ribbon
+                  ribbonColor={darkMode ? "#111114" : "#ffffff"}
+                  ribbonWidth={86}
+                  textColor={darkMode ? "#22d3ee" : "#0891b2"}
+                  edgeFade={0}
+                  cross={false}
+                  crossAngle={16}
+                  draggable={false}
+                  scrollBoost={0}
+                  outline={false}
+                  pauseOnHover
+                />
+              </section>
+
               {/* ================= FOOTER ================= */}
               <footer
-                className={`relative z-10 pt-16 sm:pt-20 pb-20 lg:pb-10 border-t ${darkMode
-                  ? "bg-[#020617] border-white/10 text-white"
-                  : "bg-slate-900 border-slate-800 text-white"
+                className={`relative z-10 pt-16 sm:pt-20 pb-20 lg:pb-10 rounded-t-3xl overflow-hidden ${darkMode
+                  ? "bg-[#050507] text-white"
+                  : "bg-[#09090b] text-white"
                   }`}
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1710,7 +1754,7 @@ const Home = () => {
                       },
                     ].map((section) => (
                       <div key={section.title}>
-                        <h3 className="text-lg font-semibold mb-4 text-cyan-400">
+                        <h3 className="text-lg font-semibold mb-4 text-white">
                           {section.title}
                         </h3>
                         <ul className="space-y-2.5">

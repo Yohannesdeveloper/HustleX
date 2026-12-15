@@ -46,7 +46,7 @@ export const SpotlightCard: React.FC<SpotlightCardProps> = ({
       onClick={onClick}
       className={`group relative overflow-hidden rounded-2xl border transition-all duration-300 ${
         darkMode
-          ? "bg-slate-950/75 border-white/10 hover:border-cyan-400/45 shadow-[0_8px_30px_rgba(0,0,0,0.45)]"
+          ? "bg-[#0c0c0f]/80 border-white/10 hover:border-cyan-400/45 shadow-[0_8px_30px_rgba(0,0,0,0.45)]"
           : "bg-white/90 border-slate-200/90 hover:border-cyan-500/50 shadow-[0_8px_30px_rgba(15,23,42,0.06)] hover:shadow-[0_16px_40px_rgba(6,182,212,0.12)]"
       } backdrop-blur-xl ${onClick ? "cursor-pointer" : ""} ${className}`}
     >
