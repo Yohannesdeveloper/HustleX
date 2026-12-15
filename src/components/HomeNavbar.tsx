@@ -80,7 +80,7 @@ const HomeNavbar: React.FC = () => {
     <AnimatePresence>
       {isLoaded && (
         <motion.header
-          className={`fixed top-0 left-0 right-0 z-40 min-h-[52px] border-b backdrop-blur-xl backdrop-saturate-150 transition-colors duration-300 ${darkMode
+          className={`fixed top-3 left-3 right-3 sm:left-4 sm:right-4 max-w-7xl mx-auto z-40 min-h-[52px] rounded-2xl border backdrop-blur-xl backdrop-saturate-150 transition-colors duration-300 ${darkMode
             ? "border-white/15 bg-white/[0.03] shadow-[0_8px_32px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.12)]"
             : "border-black/[0.08] bg-white/[0.08] shadow-[0_8px_32px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.45)]"
             }`}
@@ -262,7 +262,7 @@ const HomeNavbar: React.FC = () => {
                         initial={{ opacity: 0, y: -10, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                        className={`absolute right-0 top-full mt-2 rounded-lg shadow-2xl overflow-hidden z-50 min-w-[160px] ${darkMode
+                        className={`absolute right-0 top-full mt-2 rounded-2xl shadow-2xl overflow-hidden z-50 min-w-[160px] ${darkMode
                           ? "bg-gray-900 border border-gray-700"
                           : "bg-white border border-gray-200"
                           }`}
@@ -353,7 +353,7 @@ const HomeNavbar: React.FC = () => {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className={`lg:hidden backdrop-blur-2xl ${darkMode ? "bg-black/80" : "bg-white/80"
+                className={`lg:hidden rounded-b-2xl overflow-hidden backdrop-blur-2xl ${darkMode ? "bg-black/80" : "bg-white/80"
                   } border-t border-black/20`}
               >
                 <ul className="flex flex-col gap-1.5 p-4">
