@@ -535,7 +535,7 @@ const Home = () => {
                               key={`logo-rtl-${copy}-${i}`}
                               src={logo.src}
                               alt={copy === 0 ? logo.alt : ""}
-                              className="h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain rounded-xl opacity-70 hover:opacity-100 transition-opacity duration-200"
+                              className={`h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain rounded-xl opacity-75 hover:opacity-100 transition-opacity duration-200 ${darkMode && logo.src === "/logos/etc.png" ? "bg-white/95 px-2.5 py-1 opacity-90" : ""}`}
                             />
                           ))}
                         </div>
@@ -555,7 +555,7 @@ const Home = () => {
                               key={`logo-ltr-${copy}-${i}`}
                               src={logo.src}
                               alt={copy === 0 ? logo.alt : ""}
-                              className="h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain rounded-xl opacity-70 hover:opacity-100 transition-opacity duration-200"
+                              className={`h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain rounded-xl opacity-75 hover:opacity-100 transition-opacity duration-200 ${darkMode && logo.src === "/logos/etc.png" ? "bg-white/95 px-2.5 py-1 opacity-90" : ""}`}
                             />
                           ))}
                         </div>
