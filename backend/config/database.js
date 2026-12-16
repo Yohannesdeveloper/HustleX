@@ -191,17 +191,6 @@ const connectDB = async () => {
       });
     }
 
-    if (process.env.NODE_ENV === "production" && !global.__hustlexDbShutdownHook) {
-      global.__hustlexDbShutdownHook = true;
-      const shutdown = async () => {
-        await mongoose.connection.close();
-        console.log("MongoDB connection closed");
-        process.exit(0);
-      };
-      process.once("SIGINT", shutdown);
-      process.once("SIGTERM", shutdown);
-    }
-
   } catch (error) {
     const msg = error.message || String(error);
     console.error("❌ Database connection error:", msg);

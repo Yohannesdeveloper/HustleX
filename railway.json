@@ -6,7 +6,8 @@
         "context": "backend"
       },
       "environments": [
-        "production"
+        "production",
+        "staging"
       ],
       "hasPublicDomain": true
     },
@@ -17,7 +18,8 @@
         "dockerfile": "frontend/Dockerfile"
       },
       "environments": [
-        "production"
+        "production",
+        "staging"
       ],
       "hasPublicDomain": true
     }

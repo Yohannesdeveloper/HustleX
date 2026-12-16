@@ -222,9 +222,23 @@ app.get("/metrics", (req, res) => {
   res.send(getPrometheusMetrics());
 });
 
-// Health check endpoint - Basic
+// Health check endpoint - verifies MongoDB readiness before Blue-Green switchover
 app.get("/api/health", (req, res) => {
-  res.json({ message: "API is running", timestamp: new Date().toISOString() });
+  const dbConnected = mongoose.connection.readyState === 1;
+  if (!dbConnected) {
+    return res.status(503).json({
+      status: "starting",
+      database: "disconnected",
+      message: "API starting up - waiting for database connection",
+      timestamp: new Date().toISOString(),
+    });
+  }
+  res.json({
+    status: "healthy",
+    database: "connected",
+    message: "API is running",
+    timestamp: new Date().toISOString(),
+  });
 });
 
 // Enhanced health check - Detailed system status
@@ -1036,3 +1050,33 @@ server.on("error", async (err) => {
     console.error("Server error:", err);
   }
 });
+
+// Graceful shutdown for zero-downtime Blue-Green draining (waits for in-flight HTTP requests before closing MongoDB)
+let isShuttingDown = false;
+const gracefulShutdown = (signal) => {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.log(`🛑 Received ${signal}. Draining active requests before closing MongoDB...`);
+
+  const forceTimer = setTimeout(async () => {
+    try {
+      await mongoose.connection.close();
+    } catch (_) {}
+    process.exit(0);
+  }, 8500);
+  forceTimer.unref();
+
+  server.close(async () => {
+    clearTimeout(forceTimer);
+    try {
+      await mongoose.connection.close();
+      console.log("💾 MongoDB connection closed cleanly after draining requests");
+    } catch (err) {
+      console.error("Error closing MongoDB:", err.message);
+    }
+    process.exit(0);
+  });
+};
+
+process.once("SIGTERM", () => gracefulShutdown("SIGTERM"));
+process.once("SIGINT", () => gracefulShutdown("SIGINT"));
