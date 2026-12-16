@@ -30,6 +30,7 @@ import {
   Zap,
   RefreshCw,
   Sparkles,
+  ArrowLeft,
 } from "lucide-react";
 // Removed UnifiedMessaging import
 
@@ -1239,7 +1240,22 @@ const FreelancerDashboard: React.FC = () => {
       <header className={`${darkMode ? 'bg-gray-900' : 'bg-white'} shadow-sm`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex justify-between items-center">
-            <h1 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Freelancer Dashboard</h1>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                aria-label="Back to Home"
+                title="Back to Home"
+                className={`p-2 rounded-xl border transition-all active:scale-95 ${
+                  darkMode
+                    ? "bg-white/5 border-white/10 text-cyan-400 hover:bg-white/10"
+                    : "bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100"
+                }`}
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <h1 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Freelancer Dashboard</h1>
+            </div>
             <div className="flex items-center space-x-4">
               <button
                 onClick={() => dispatch(toggleTheme())}

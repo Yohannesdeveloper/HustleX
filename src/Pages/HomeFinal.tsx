@@ -287,7 +287,7 @@ const Home = () => {
     <MotionConfig reducedMotion="user">
       <HomeSEO />
       <div
-        className={`relative min-h-screen overflow-x-hidden transition-colors duration-300 ${darkMode ? "bg-[#09090b] text-white" : "bg-slate-50 text-slate-900"
+        className={`relative min-h-screen overflow-x-hidden transition-colors duration-300 ${darkMode ? "bg-[#000000] text-white" : "bg-slate-50 text-slate-900"
           }`}
       >
         {/* Subtle Global Background Grid */}
@@ -336,7 +336,7 @@ const Home = () => {
                   />
                   <div
                     className={`absolute inset-y-0 left-0 w-full lg:w-[42%] ${darkMode
-                      ? "bg-gradient-to-r from-[#09090b]/80 via-[#09090b]/40 to-transparent"
+                      ? "bg-gradient-to-r from-[#000000]/80 via-[#000000]/40 to-transparent"
                       : "hidden lg:block bg-gradient-to-r from-slate-50/70 via-slate-50/20 to-transparent"
                       }`}
                   />
@@ -478,7 +478,7 @@ const Home = () => {
               {/* ================= TRUSTED COMPANIES MARQUEE ================= */}
               <section
                 className={`relative z-10 py-12 sm:py-16 overflow-hidden ${darkMode
-                  ? "bg-[#09090b]"
+                  ? "bg-[#000000]"
                   : "bg-slate-50"
                   }`}
               >
@@ -567,7 +567,7 @@ const Home = () => {
 
               {/* ================= HOW IT WORKS (CONNECTED BENTO STEPPER) ================= */}
               <section
-                className={`relative z-10 py-20 sm:py-24 overflow-hidden ${darkMode ? "bg-[#09090b]" : "bg-slate-50"
+                className={`relative z-10 py-20 sm:py-24 overflow-hidden ${darkMode ? "bg-[#000000]" : "bg-slate-50"
                   }`}
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -725,7 +725,7 @@ const Home = () => {
               {/* ================= LIVE IMPACT STATS ================= */}
               <section
                 className={`relative z-10 py-16 sm:py-20 ${darkMode
-                  ? "bg-[#09090b]"
+                  ? "bg-[#000000]"
                   : "bg-slate-50"
                   }`}
               >
@@ -783,7 +783,7 @@ const Home = () => {
 
               {/* ================= POPULAR CATEGORIES ================= */}
               <section
-                className={`relative z-10 py-20 sm:py-24 ${darkMode ? "bg-[#09090b]" : "bg-slate-50"
+                className={`relative z-10 py-20 sm:py-24 ${darkMode ? "bg-[#000000]" : "bg-slate-50"
                   }`}
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -995,7 +995,7 @@ const Home = () => {
                                 <div
                                   key={freelancer._id}
                                   className={`rounded-2xl border p-5 flex flex-col items-center text-center transition-all ${darkMode
-                                    ? "bg-[#09090b]/80 border-white/10"
+                                    ? "bg-[#000000]/80 border-white/10"
                                     : "bg-slate-50/80 border-slate-200"
                                     }`}
                                 >
@@ -1077,7 +1077,7 @@ const Home = () => {
               {/* ================= ELITE FREELANCERS (AUTH-GATED HIRING) ================= */}
               <section
                 className={`relative z-10 py-20 sm:py-24 ${darkMode
-                  ? "bg-[#09090b]"
+                  ? "bg-[#000000]"
                   : "bg-slate-50"
                   }`}
               >
@@ -1119,7 +1119,7 @@ const Home = () => {
                     </h2>
                   </div>
 
-                  <div className="grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="flex flex-wrap justify-center items-stretch gap-6 sm:gap-8">
                     {(() => {
                       const localizedElites = getLocalizedEliteFreelancers(language);
                       return [
@@ -1150,7 +1150,7 @@ const Home = () => {
                         key={idx}
                         darkMode={darkMode}
                         onClick={() => navigateWithAuth("/dashboard/hiring")}
-                        className="p-6 sm:p-8 flex flex-col items-center text-center"
+                        className="w-full sm:w-[calc(50%-1rem)] md:w-auto md:flex-1 min-w-[260px] p-6 sm:p-8 flex flex-col items-center text-center"
                       >
                         <div className="relative mb-5">
                           <img
@@ -1161,7 +1161,7 @@ const Home = () => {
                           />
                           <span
                             title="Verified Top Rated"
-                            className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-cyan-600 text-white shadow-md ring-2 ring-white dark:ring-[#09090b]"
+                            className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-cyan-600 text-white shadow-md ring-2 ring-white dark:ring-[#000000]"
                           >
                             <CheckCircle2 className="w-4 h-4" />
                           </span>
@@ -1217,7 +1217,7 @@ const Home = () => {
 
               {/* ================= TESTIMONIALS MARQUEE ================= */}
               <section
-                className={`relative z-10 py-20 sm:py-24 overflow-hidden ${darkMode ? "bg-[#09090b]" : "bg-slate-50"
+                className={`relative z-10 py-20 sm:py-24 overflow-hidden ${darkMode ? "bg-[#000000]" : "bg-slate-50"
                   }`}
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1400,7 +1400,7 @@ const Home = () => {
               <section
                 id="faq"
                 className={`relative z-10 py-20 sm:py-24 ${darkMode
-                  ? "bg-[#09090b]"
+                  ? "bg-[#000000]"
                   : "bg-slate-50"
                   }`}
               >
@@ -1556,7 +1556,7 @@ const Home = () => {
               <section className="relative z-10 py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
                 <div
                   className={`max-w-6xl mx-auto rounded-3xl border p-8 sm:p-14 text-center relative overflow-hidden ${darkMode
-                    ? "bg-gradient-to-br from-[#111114] via-[#0c0c0f] to-[#09090b] border-white/15 shadow-[0_20px_70px_rgba(0,0,0,0.5)]"
+                    ? "bg-gradient-to-br from-[#111114] via-[#0c0c0f] to-[#000000] border-white/15 shadow-[0_20px_70px_rgba(0,0,0,0.5)]"
                     : "bg-gradient-to-br from-slate-100 via-white to-slate-50 border-slate-200 shadow-[0_20px_70px_rgba(15,23,42,0.08)]"
                     }`}
                 >
@@ -1631,7 +1631,7 @@ const Home = () => {
 
               {/* ================= WAVE TEXT LOOP ================= */}
               <section
-                className={`relative z-10 py-6 sm:py-8 overflow-hidden ${darkMode ? "bg-[#09090b]" : "bg-slate-50"
+                className={`relative z-10 py-6 sm:py-8 overflow-hidden ${darkMode ? "bg-[#000000]" : "bg-slate-50"
                   }`}
               >
                 <TextLoop
@@ -1663,8 +1663,8 @@ const Home = () => {
               {/* ================= FOOTER ================= */}
               <footer
                 className={`relative z-10 pt-16 sm:pt-20 pb-20 lg:pb-10 rounded-t-3xl overflow-hidden ${darkMode
-                  ? "bg-[#050507] text-white"
-                  : "bg-[#09090b] text-white"
+                  ? "bg-[#000000] text-white"
+                  : "bg-[#000000] text-white"
                   }`}
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

@@ -50,6 +50,14 @@ const FreelancerProfilePage: React.FC = () => {
   const [freelancer, setFreelancer] = useState<any>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
 
+  const handleGoBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/");
+    }
+  };
+
   useEffect(() => {
     const fetchProfile = async () => {
       if (!slug) return;
@@ -305,21 +313,22 @@ const FreelancerProfilePage: React.FC = () => {
       {/* Modern Mesh Gradient & Pattern Hero Banner */}
       <div className="relative h-64 md:h-80 w-full overflow-hidden bg-slate-950">
         {/* Mesh Gradient blobs */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(6,182,212,0.22),transparent_40%),radial-gradient(circle_at_70%_60%,rgba(59,130,246,0.22),transparent_50%)]" />
-        <div className="absolute top-0 left-0 right-0 h-full w-full bg-[linear-gradient(to_bottom,transparent_30%,rgba(9,15,30,0.85)_80%,#090f1e_100%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(6,182,212,0.22),transparent_40%),radial-gradient(circle_at_70%_60%,rgba(59,130,246,0.22),transparent_50%)]" />
+        <div className="pointer-events-none absolute top-0 left-0 right-0 h-full w-full bg-[linear-gradient(to_bottom,transparent_30%,rgba(9,15,30,0.85)_80%,#090f1e_100%)]" />
 
         {/* Colorful glows */}
-        <div className="absolute -top-32 -left-20 w-96 h-96 rounded-full bg-cyan-500/10 blur-[90px]" />
-        <div className="absolute top-10 right-10 w-[30rem] h-[30rem] rounded-full bg-blue-500/10 blur-[110px]" />
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+        <div className="pointer-events-none absolute -top-32 -left-20 w-96 h-96 rounded-full bg-cyan-500/10 blur-[90px]" />
+        <div className="pointer-events-none absolute top-10 right-10 w-[30rem] h-[30rem] rounded-full bg-blue-500/10 blur-[110px]" />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
 
         {/* Back navigation */}
-        <div className="max-w-7xl mx-auto px-6 h-full flex items-start pt-6">
+        <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-start pt-6">
           <button
-            onClick={() => navigate(-1)}
-            className={`group flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold backdrop-blur-md transition-all duration-300 border ${darkMode
-              ? "bg-slate-900/60 hover:bg-slate-800/80 text-cyan-400 border-cyan-500/30 hover:border-cyan-400/50 shadow-[0_0_20px_rgba(6,182,212,0.15)]"
-              : "bg-white/85 hover:bg-white text-cyan-600 border-cyan-100 hover:border-cyan-200 shadow-sm"
+            type="button"
+            onClick={handleGoBack}
+            className={`group flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-sm font-bold backdrop-blur-md transition-all duration-300 border ${darkMode
+              ? "bg-slate-900/70 hover:bg-slate-800/80 text-cyan-400 border-cyan-500/30 hover:border-cyan-400/50 shadow-[0_0_20px_rgba(6,182,212,0.15)]"
+              : "bg-white/90 hover:bg-white text-cyan-600 border-cyan-100 hover:border-cyan-200 shadow-sm"
               }`}
           >
             <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
@@ -978,9 +987,17 @@ const FreelancerProfilePage: React.FC = () => {
       </div>
 
       {/* Sticky Bottom bar for mobile screens */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 p-4 bg-slate-950/85 backdrop-blur-xl border-t border-slate-850 shadow-2xl flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 truncate">
-          <div className="relative">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 p-4 bg-slate-950/85 backdrop-blur-xl border-t border-slate-850 shadow-2xl flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={handleGoBack}
+            aria-label="Go back"
+            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 flex items-center justify-center text-cyan-400 shrink-0 active:scale-95 transition-all"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <div className="relative shrink-0">
             {avatarUrl ? (
               <img
                 src={avatarUrl}

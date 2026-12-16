@@ -27,6 +27,7 @@ import {
   Sparkles,
   Eye,
   Activity,
+  ArrowLeft,
 } from "lucide-react";
 import FreelancerApplicationsManagement from "./FreelancerApplicationsManagement";
 import FloatingDarkModeToggle from "../components/FloatingDarkModeToggle";
@@ -560,7 +561,20 @@ const FreelancingDashboard: React.FC = () => {
         transition={{ duration: 0.5 }}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto overflow-y-hidden scrollbar-hide pb-2">
+          <div className="flex items-center gap-2 pb-2 pt-1">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              aria-label="Back to Home"
+              title="Back to Home"
+              className={`p-2 rounded-xl border shrink-0 transition-all active:scale-95 ${
+                darkMode
+                  ? "bg-white/5 border-cyan-500/20 text-cyan-400 hover:bg-white/10"
+                  : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50"
+              }`}
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
             <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto overflow-y-hidden scrollbar-hide flex-1">
             {tabs.map((tab) => (
               <motion.button
