@@ -14,6 +14,7 @@ import { useAppSelector } from "../store/hooks";
 import { useTranslation } from "../hooks/useTranslation";
 import { getBackendUrlSync } from "../utils/portDetector";
 import AdminLayout from "../components/AdminLayout";
+import { TableSkeleton } from "../components/Skeleton";
 
 const SubscriptionAdmin: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
@@ -311,12 +312,7 @@ const SubscriptionAdmin: React.FC = () => {
             }`}
           >
             {loading ? (
-              <div className="p-12 text-center">
-                <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-cyan-500 border-t-transparent" />
-                <p className={`mt-3 text-sm ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
-                  Loading subscriptions...
-                </p>
-              </div>
+              <TableSkeleton rows={6} darkMode={darkMode} />
             ) : activeTab === "pending" ? (
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-cyan-500/15">

@@ -5,6 +5,7 @@ import Footer from "../components/Footer";
 import { JobTranslations } from "../types";
 import { getLocalizedJobText } from "../utils/jobLocalization";
 import { useTranslation } from "../hooks/useTranslation";
+import { Skeleton } from "../components/Skeleton";
 import {
   ArrowLeft,
   MapPin,
@@ -1503,11 +1504,10 @@ const JobDetailsMongo: React.FC = () => {
                   </div>
 
                   {loadingAiMatch ? (
-                    <div className="py-6 text-center space-y-2">
-                      <div className="w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto" />
-                      <p className={`text-xs ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
-                        Analyzing your CV and skills against this job...
-                      </p>
+                    <div className="py-4 space-y-3">
+                      <Skeleton darkMode={darkMode} className="h-3 w-full rounded-full" />
+                      <Skeleton darkMode={darkMode} className="h-3 w-4/5" />
+                      <Skeleton darkMode={darkMode} className="h-3 w-3/5" />
                     </div>
                   ) : aiMatch ? (
                     <div className="space-y-3.5">

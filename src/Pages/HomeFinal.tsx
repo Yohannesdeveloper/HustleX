@@ -21,6 +21,7 @@ import FoldText from "../components/FoldText";
 import { AchievementBadge } from "../components/AchievementBadge";
 import StarRating from "../components/StarRating";
 import apiService from "../services/api";
+import { CardListSkeleton } from "../components/Skeleton";
 
 // Images
 import heroBackground from "../Images/Herobg.png";
@@ -534,7 +535,7 @@ const Home = () => {
                               key={`logo-rtl-${copy}-${i}`}
                               src={logo.src}
                               alt={copy === 0 ? logo.alt : ""}
-                              className="h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain opacity-70 hover:opacity-100 transition-opacity duration-200"
+                              className="h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain rounded-xl opacity-70 hover:opacity-100 transition-opacity duration-200"
                             />
                           ))}
                         </div>
@@ -554,7 +555,7 @@ const Home = () => {
                               key={`logo-ltr-${copy}-${i}`}
                               src={logo.src}
                               alt={copy === 0 ? logo.alt : ""}
-                              className="h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain opacity-70 hover:opacity-100 transition-opacity duration-200"
+                              className="h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain rounded-xl opacity-70 hover:opacity-100 transition-opacity duration-200"
                             />
                           ))}
                         </div>
@@ -952,9 +953,7 @@ const Home = () => {
                         </div>
 
                         {categoryLoading ? (
-                          <div className="flex items-center justify-center py-12">
-                            <div className="w-10 h-10 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-                          </div>
+                          <CardListSkeleton count={4} darkMode={darkMode} columns="grid-cols-1 sm:grid-cols-2" />
                         ) : categoryError ? (
                           <p className="text-center py-10 text-sm text-red-400">{categoryError}</p>
                         ) : activeFreelancers.length === 0 ? (

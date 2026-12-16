@@ -11,6 +11,7 @@ import { JobListingsSEO } from "../components/SEO";
 import { categories } from "../constants/skills";
 import { isAdminAccount } from "../utils/admin";
 import { useTranslation } from "../hooks/useTranslation";
+import { CardListSkeleton } from "../components/Skeleton";
 import {
   Share2,
   Copy,
@@ -1186,23 +1187,9 @@ const JobListings: React.FC = () => {
           {/* Job Listings */}
           <div className="space-y-2 sm:space-y-3">
             {loading ? (
-              <motion.div
-                className="text-center py-12 sm:py-16"
-                initial={false}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.2 }}
-              >
-                <div
-                  className={`w-10 sm:w-12 h-10 sm:h-12 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto mb-4 ${darkMode ? "text-white" : "text-black"
-                    }`}
-                />
-                <p
-                  className={`text-xl font-semibold font-inter ${darkMode ? "text-cyan-400" : "text-cyan-600"
-                    }`}
-                >
-                  Loading jobs...
-                </p>
-              </motion.div>
+              <div className="py-4">
+                <CardListSkeleton count={6} darkMode={darkMode} columns="grid-cols-1" showAvatar={false} />
+              </div>
             ) : error ? (
               <motion.div
                 className="text-center py-12 sm:py-16"

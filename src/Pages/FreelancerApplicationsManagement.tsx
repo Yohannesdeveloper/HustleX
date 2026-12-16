@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
 import { useTranslation } from "../hooks/useTranslation";
+import { CardListSkeleton, Skeleton } from "../components/Skeleton";
 import {
     Briefcase,
     CheckCircle,
@@ -338,24 +339,17 @@ const FreelancerApplicationsManagement: React.FC = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center" style={{ background: darkMode ? "#000" : "#fff" }}>
-                <motion.div
-                    className="text-center"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.5 }}
-                >
-                    <motion.div
-                        className={`w-14 h-14 border-4 ${
-                            darkMode
-                                ? "border-cyan-400 border-t-transparent"
-                                : "border-cyan-600 border-t-transparent"
-                        } rounded-full animate-spin mx-auto mb-4`}
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                    />
-                    <p className={`text-base font-body ${darkMode ? "text-gray-400" : "text-gray-500"}`}>{t.profilesAndApps?.fetchingApplications || "Fetching your applications..."}</p>
-                </motion.div>
+            <div className="min-h-screen px-4 sm:px-6 lg:px-8 py-8" style={{ background: darkMode ? "#000" : "#fff" }}>
+                <div className="max-w-6xl mx-auto space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-2">
+                            <Skeleton darkMode={darkMode} className="h-8 w-56" />
+                            <Skeleton darkMode={darkMode} className="h-4 w-40" />
+                        </div>
+                        <Skeleton darkMode={darkMode} className="h-10 w-64 rounded-xl" />
+                    </div>
+                    <CardListSkeleton count={6} darkMode={darkMode} columns="grid-cols-1 md:grid-cols-2" showAvatar={false} />
+                </div>
             </div>
         );
     }

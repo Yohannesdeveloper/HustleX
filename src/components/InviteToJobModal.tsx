@@ -3,6 +3,7 @@ import { X, Send, Briefcase, Loader2, CheckCircle2, AlertCircle, Calendar } from
 import { useNavigate } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
 import apiService from "../services/api";
+import { Skeleton } from "./Skeleton";
 
 interface OpenJobQuota {
   _id: string;
@@ -140,11 +141,13 @@ const InviteToJobModal: React.FC<InviteToJobModalProps> = ({
         </div>
 
         {loading ? (
-          <div className="py-10 flex flex-col items-center justify-center gap-2">
-            <Loader2 className="w-6 h-6 animate-spin text-cyan-400" />
-            <p className={`text-xs ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
-              Loading your open jobs...
-            </p>
+          <div className="py-4 space-y-3">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div key={idx} className={`rounded-xl border p-3.5 space-y-2 ${darkMode ? "bg-white/[0.03] border-white/10" : "bg-gray-50 border-gray-200"}`}>
+                <Skeleton darkMode={darkMode} className="h-4 w-3/4" />
+                <Skeleton darkMode={darkMode} className="h-3 w-1/2" />
+              </div>
+            ))}
           </div>
         ) : successMsg ? (
           <div className="space-y-4 py-2">

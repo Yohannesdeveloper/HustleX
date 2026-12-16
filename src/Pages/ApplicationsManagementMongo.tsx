@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
 import { useWebSocket } from "../context/WebSocketContext";
 import { useTranslation } from "../hooks/useTranslation";
+import { CardListSkeleton, Skeleton } from "../components/Skeleton";
 // import Messaging from "../components/Messaging";
 import {
   Users,
@@ -1253,26 +1254,21 @@ const ApplicationsManagementMongo: React.FC = () => {
       <ErrorBoundary>
         <div
           className={`min-h-screen ${darkMode ? "bg-black" : "bg-white"
-            } flex items-center justify-center`}
+            } px-4 sm:px-6 lg:px-8 py-8`}
         >
-          <motion.div
-            className="text-center"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5 }}
-          >
-            <motion.div
-              className={`w-16 h-16 border-4 ${darkMode
-                ? "border-white border-t-transparent"
-                : "border-black border-t-transparent"
-                } rounded-full animate-spin mx-auto mb-4`}
-              animate={{ rotate: 360 }}
-              transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-            ></motion.div>
-            <p className={`text-lg ${darkMode ? "text-white" : "text-black"}`}>
-              Loading applications...
-            </p>
-          </motion.div>
+          <div className="max-w-7xl mx-auto space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-2">
+                <Skeleton darkMode={darkMode} className="h-8 w-64" />
+                <Skeleton darkMode={darkMode} className="h-4 w-44" />
+              </div>
+              <div className="flex gap-2">
+                <Skeleton darkMode={darkMode} className="h-10 w-32 rounded-xl" />
+                <Skeleton darkMode={darkMode} className="h-10 w-28 rounded-xl" />
+              </div>
+            </div>
+            <CardListSkeleton count={6} darkMode={darkMode} columns="grid-cols-1 md:grid-cols-2" />
+          </div>
         </div>
       </ErrorBoundary>
     );

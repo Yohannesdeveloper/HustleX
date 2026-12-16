@@ -5,6 +5,7 @@ import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import apiService from "../services/api";
 import { computeCityLocationStats } from "../utils/cityMarketRates";
+import { CardListSkeleton } from "../components/Skeleton";
 import {
   Briefcase,
   Users,
@@ -832,10 +833,7 @@ const FreelancingDashboard: React.FC = () => {
               {t.dashboards?.browseJobs || "Browse Jobs"}
             </h2>
             {jobsLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <div className="w-8 h-8 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-                <span className={`ml-3 ${darkMode ? "text-gray-400" : "text-gray-500"}`}>{t.dashboards?.loadingJobs || "Loading jobs..."}</span>
-              </div>
+              <CardListSkeleton count={4} darkMode={darkMode} columns="grid-cols-1" showAvatar={false} />
             ) : jobs.length === 0 ? (
               <div className={`text-center py-8 ${darkMode ? "text-gray-500" : "text-gray-400"}`}>
                 {t.dashboards?.noJobsFound || "No jobs found. Check back later for new opportunities!"}

@@ -13,6 +13,7 @@ import FreelancerProfileModal from "./FreelancerProfileModal";
 import InviteToJobModal from "./InviteToJobModal";
 import { AchievementBadge } from "./AchievementBadge";
 import Pagination from "./Pagination";
+import { CardListSkeleton } from "./Skeleton";
 import { searchSkillsByAcronym } from "../constants/skills";
 
 const CACHE_KEY = "freelancers_cache";
@@ -564,32 +565,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
       {/* Freelancers Grid */}
       <div ref={listContainerRef} className="flex-1 overflow-y-auto p-4 custom-scrollbar">
         {loading ? (
-          <div className="flex items-center justify-center h-full">
-            <motion.div
-              className="text-center"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-            >
-              <div className="relative">
-                <div className={`w-16 h-16 border-2 rounded-full mx-auto mb-6 ${darkMode
-                  ? "border-cyan-500/30 border-t-cyan-400"
-                  : "border-cyan-200 border-t-cyan-500"
-                  } animate-spin`} />
-                <div className={`w-16 h-16 border-2 rounded-full mx-auto mb-6 absolute inset-0 ${darkMode
-                  ? "border-blue-500/20 border-b-blue-400"
-                  : "border-blue-200 border-b-blue-400"
-                  } animate-spin`} style={{ animationDirection: "reverse", animationDuration: "0.8s" }} />
-              </div>
-              <motion.p
-                className={`text-lg font-semibold font-display ${darkMode ? "text-cyan-400" : "text-cyan-600"
-                  }`}
-                animate={{ opacity: [0.5, 1, 0.5] }}
-                transition={{ duration: 1.5, repeat: Infinity }}
-              >
-                Discovering Elite Talent...
-              </motion.p>
-            </motion.div>
-          </div>
+          <CardListSkeleton count={6} darkMode={darkMode} columns="grid-cols-1 md:grid-cols-2 lg:grid-cols-3" />
         ) : jobGate.locked ? (
           <motion.div
             className="flex items-center justify-center h-full px-6"

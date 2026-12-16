@@ -8,6 +8,7 @@ import apiService from '../services/api';
 import { useAuth } from '../store/hooks';
 import PhoneInput from '../components/PhoneInput';
 import { useTranslation } from '../hooks/useTranslation';
+import { ProfilePageSkeleton } from '../components/Skeleton';
 
 const CompanyProfile: React.FC = () => {
   const darkMode = useSelector((state: RootState) => state.theme.darkMode);
@@ -449,14 +450,7 @@ const CompanyProfile: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className={`min-h-screen flex items-center justify-center ${darkMode ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'}`}>
-        <div className="text-center">
-          <div className={`animate-spin rounded-full h-12 w-12 border-b-2 ${darkMode ? 'border-cyan-400' : 'border-cyan-600'} mx-auto mb-4`}></div>
-          <p className={`text-lg ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{t.profilesAndApps?.loadingCompanyProfile || 'Loading company profile...'}</p>
-        </div>
-      </div>
-    );
+    return <ProfilePageSkeleton darkMode={darkMode} />;
   }
 
   return (

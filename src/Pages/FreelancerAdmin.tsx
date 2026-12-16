@@ -18,6 +18,7 @@ import {
 import { useAppSelector } from "../store/hooks";
 import { useTranslation } from "../hooks/useTranslation";
 import AdminLayout from "../components/AdminLayout";
+import { TableSkeleton } from "../components/Skeleton";
 import apiService from "../services/api";
 import { getBackendApiUrlSync } from "../utils/portDetector";
 
@@ -298,12 +299,7 @@ const FreelancerAdmin: React.FC = () => {
         }`}
       >
         {loading ? (
-          <div className="py-16 flex flex-col items-center justify-center gap-3">
-            <Loader2 className={`w-7 h-7 animate-spin ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
-            <p className={`text-sm ${darkMode ? "text-gray-400" : "text-slate-500"}`}>
-              Loading freelancers...
-            </p>
-          </div>
+          <TableSkeleton rows={6} darkMode={darkMode} />
         ) : error ? (
           <div className="py-14 px-6 text-center">
             <XCircle className="w-8 h-8 text-red-500 mx-auto mb-3" />

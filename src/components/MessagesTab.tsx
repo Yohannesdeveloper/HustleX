@@ -20,6 +20,7 @@ import {
 } from "../utils/appleEmoji";
 import type { EmojiClickData } from "emoji-picker-react";
 import apiService from "../services/api";
+import { Skeleton } from "./Skeleton";
 import { FreelancerWithStatus } from "../types";
 import FreelancerProfileModal from "./FreelancerProfileModal";
 import {
@@ -717,6 +718,10 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
   }, [user?._id, conversations]);
   const [newMessage, setNewMessage] = useState("");
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const columnsContainerRef = useRef<HTMLDivElement>(null);
+  const [leftColWidth, setLeftColWidth] = useState<number>(340);
+  const [rightColWidth, setRightColWidth] = useState<number>(340);
+  const [activeResizer, setActiveResizer] = useState<"left" | "right" | null>(null);
   const [sending, setSending] = useState(false);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [isRecording, setIsRecording] = useState(false);
@@ -3583,9 +3588,10 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     return () => clearTimeout(timeoutId);
   }, [localStream, showVideoCallModal, callStatus]);
 
-  // Close emoji picker when clicking outside
+  // Close emoji picker when clicking outside (mobile floating popover only; desktop uses a docked 3rd column)
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      if (window.innerWidth >= 768) return;
       if (
         emojiPickerRef.current &&
         !emojiPickerRef.current.contains(event.target as Node)
@@ -3602,6 +3608,79 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [showEmojiPicker]);
+
+  // Drag-resize handlers & responsive clamping for the 3-column desktop/tablet layout
+  useEffect(() => {
+    const MIN_LEFT = 240;
+    const MAX_LEFT = 520;
+    const MIN_RIGHT = 260;
+    const MAX_RIGHT = 520;
+    const MIN_MIDDLE = 280;
+
+    const clampWidths = () => {
+      if (window.innerWidth < 768) return;
+      const containerW = columnsContainerRef.current?.clientWidth || window.innerWidth;
+      const rightReserved = selectedConversation && showEmojiPicker ? rightColWidth : 0;
+      const maxLeft = Math.max(MIN_LEFT, Math.min(MAX_LEFT, containerW - rightReserved - MIN_MIDDLE));
+      setLeftColWidth((prev) => Math.min(maxLeft, Math.max(MIN_LEFT, prev)));
+
+      if (selectedConversation && showEmojiPicker) {
+        const maxRight = Math.max(MIN_RIGHT, Math.min(MAX_RIGHT, containerW - Math.min(maxLeft, leftColWidth) - MIN_MIDDLE));
+        setRightColWidth((prev) => Math.min(maxRight, Math.max(MIN_RIGHT, prev)));
+      }
+    };
+
+    clampWidths();
+    window.addEventListener("resize", clampWidths);
+    return () => window.removeEventListener("resize", clampWidths);
+  }, [selectedConversation, showEmojiPicker, leftColWidth, rightColWidth]);
+
+  useEffect(() => {
+    if (!activeResizer) return;
+    const MIN_LEFT = 240;
+    const MAX_LEFT = 520;
+    const MIN_RIGHT = 260;
+    const MAX_RIGHT = 520;
+    const MIN_MIDDLE = 280;
+
+    const prevUserSelect = document.body.style.userSelect;
+    const prevCursor = document.body.style.cursor;
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "col-resize";
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const container = columnsContainerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+
+      if (activeResizer === "left") {
+        const rightReserved = selectedConversation && showEmojiPicker ? rightColWidth : 0;
+        const maxAllowed = Math.max(MIN_LEFT, Math.min(MAX_LEFT, rect.width - rightReserved - MIN_MIDDLE));
+        const nextWidth = Math.min(maxAllowed, Math.max(MIN_LEFT, e.clientX - rect.left));
+        setLeftColWidth(Math.round(nextWidth));
+      } else if (activeResizer === "right") {
+        const maxAllowed = Math.max(MIN_RIGHT, Math.min(MAX_RIGHT, rect.width - leftColWidth - MIN_MIDDLE));
+        const nextWidth = Math.min(maxAllowed, Math.max(MIN_RIGHT, rect.right - e.clientX));
+        setRightColWidth(Math.round(nextWidth));
+      }
+    };
+
+    const handlePointerUp = () => {
+      setActiveResizer(null);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
+
+    return () => {
+      document.body.style.userSelect = prevUserSelect;
+      document.body.style.cursor = prevCursor;
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
+    };
+  }, [activeResizer, leftColWidth, rightColWidth, selectedConversation, showEmojiPicker]);
 
 
   const formatTime = (timestamp: string) => {
@@ -3845,13 +3924,14 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
         </AnimatePresence>
       </motion.div>
 
-      <div className="flex-1 flex overflow-hidden min-h-0">
-        {/* Conversations List — full screen until a profile is clicked */}
+      <div ref={columnsContainerRef} className="flex-1 flex overflow-hidden min-h-0">
+        {/* Conversations List — full screen on mobile until a profile is clicked; always left column on tablet/PC */}
         <div
-          className={`w-full flex flex-col overflow-hidden ${darkMode
+          style={{ ["--left-col-w" as string]: `${leftColWidth}px` }}
+          className={`w-full md:w-[var(--left-col-w)] md:shrink-0 flex flex-col overflow-hidden ${darkMode
             ? "bg-black/30 backdrop-blur-xl"
             : "bg-white"
-            } ${selectedConversation ? "hidden" : "flex"}`}
+            } ${selectedConversation ? "hidden md:flex" : "flex"}`}
         >
           {pendingForward && (
             <div className={`px-4 py-2.5 border-b flex items-center justify-between gap-3 ${darkMode
@@ -3889,7 +3969,17 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                 </p>
 
                 {freelancersLoading ? (
-                  <p className={`text-sm font-body ${darkMode ? "text-gray-400" : "text-gray-600"}`}>{isClient ? "Loading freelancers..." : "Loading clients..."}</p>
+                  <div className="space-y-2.5 text-left">
+                    {Array.from({ length: 4 }).map((_, idx) => (
+                      <div key={idx} className={`p-3 rounded-xl border flex items-center gap-3 ${darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-gray-200"}`}>
+                        <Skeleton darkMode={darkMode} className="w-10 h-10 rounded-full shrink-0" />
+                        <div className="flex-1 space-y-2">
+                          <Skeleton darkMode={darkMode} className="h-3.5 w-32" />
+                          <Skeleton darkMode={darkMode} className="h-3 w-20" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 ) : browseLoadError ? (
                   <div className="space-y-3">
                     <p className={`text-sm font-body ${darkMode ? (browseJobRequired.locked ? "text-amber-300" : "text-red-400") : (browseJobRequired.locked ? "text-amber-700" : "text-red-600")}`}>
@@ -4091,7 +4181,50 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
           </div>
         </div>
 
-        {/* Chat Area — opens when a profile is clicked */}
+        {/* Draggable Vertical Divider 1 (Left Profiles <-> Middle Chat, Desktop & Tablet only) */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize conversations panel"
+          title="Drag to resize"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            setActiveResizer("left");
+          }}
+          className="hidden md:flex w-1.5 cursor-col-resize items-center justify-center group shrink-0 select-none relative z-20 touch-none"
+        >
+          <div
+            className={`w-px h-full transition-colors ${activeResizer === "left"
+              ? "bg-cyan-400"
+              : darkMode
+                ? "bg-cyan-500/20 group-hover:bg-cyan-400/70"
+                : "bg-gray-200 group-hover:bg-cyan-500/70"
+              }`}
+          />
+          <div
+            className={`absolute w-1 h-8 rounded-full transition-all ${activeResizer === "left"
+              ? "bg-cyan-400 opacity-100 scale-y-110"
+              : darkMode
+                ? "bg-cyan-400/70 opacity-0 group-hover:opacity-100"
+                : "bg-cyan-500/70 opacity-0 group-hover:opacity-100"
+              }`}
+          />
+        </div>
+
+        {/* Chat Area — middle column on tablet/PC, full screen on mobile when a profile is clicked */}
+        {!selectedConversation && (
+          <div className={`hidden md:flex flex-1 min-w-0 flex-col items-center justify-center p-8 text-center ${darkMode ? "bg-black/20" : "bg-gray-50/60"}`}>
+            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 ${darkMode ? "bg-cyan-500/10 border border-cyan-500/30 text-cyan-400" : "bg-cyan-50 border border-cyan-200 text-cyan-600"}`}>
+              <MessageSquare className="w-8 h-8" />
+            </div>
+            <h3 className={`text-lg font-bold font-display mb-1 ${darkMode ? "text-white" : "text-gray-900"}`}>
+              Select a conversation
+            </h3>
+            <p className={`text-sm font-body max-w-xs ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+              Choose a profile from the left panel to start messaging.
+            </p>
+          </div>
+        )}
         <AnimatePresence>
           {selectedConversation && (
             <motion.div
@@ -4100,7 +4233,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: -30, scale: 0.95 }}
               transition={{ duration: 0.3, ease: "easeOut" }}
-              className="flex-1 flex flex-col relative rounded-2xl overflow-hidden"
+              className="flex-1 min-w-0 flex flex-col relative rounded-2xl overflow-hidden"
             >
               {/* Chat Header */}
               <motion.div
@@ -4112,9 +4245,9 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                   }`}
               >
                 <div className="flex items-center gap-2">
-                  {/* Back button — returns to profiles list */}
+                  {/* Back button — returns to profiles list on mobile */}
                   <motion.button
-                    className={`p-2 rounded-lg mr-0.5 glass-card ${darkMode ? "text-gray-300 hover:bg-white/10" : "text-gray-600 hover:bg-gray-100"}`}
+                    className={`md:hidden p-2 rounded-lg mr-0.5 glass-card ${darkMode ? "text-gray-300 hover:bg-white/10" : "text-gray-600 hover:bg-gray-100"}`}
                     onClick={() => setSelectedConversation(null)}
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
@@ -5609,7 +5742,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
 
                     {/* Emoji Picker Button */}
                     <motion.button
-                      onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                      onClick={() => setShowEmojiPicker((prev) => !prev)}
                       className={`p-2 rounded-lg transition-all glass-card ${showEmojiPicker
                         ? darkMode
                           ? "bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-md shadow-cyan-500/20"
@@ -5686,7 +5819,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                       )}
                     </motion.button>
 
-                    {/* Emoji Picker */}
+                    {/* Emoji Picker (mobile floating popover) */}
                     <AnimatePresence>
                       {showEmojiPicker && (
                         <motion.div
@@ -5694,16 +5827,16 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                           initial={{ opacity: 0, y: 20, scale: 0.9 }}
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 20, scale: 0.9 }}
-                          className="absolute bottom-full left-0 mb-3 z-50 max-w-[calc(100vw-2rem)]"
+                          className="md:hidden absolute bottom-full left-0 mb-3 z-50 max-w-[calc(100vw-2rem)]"
                         >
-                          <div className={`rounded-2xl overflow-hidden shadow-2xl glass-card ${darkMode
-                            ? "bg-gray-900/95 border-2 border-cyan-500/30 backdrop-blur-2xl"
-                            : "bg-white/95 border-2 border-cyan-200 backdrop-blur-2xl"
+                          <div className={`glass-emoji-picker rounded-2xl overflow-hidden shadow-2xl border backdrop-blur-2xl ${darkMode
+                            ? "bg-white/[0.04] border-white/15"
+                            : "bg-white/25 border-white/40"
                             }`}
                             style={{
                               boxShadow: darkMode
-                                ? "0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(6,242,242,0.1)"
-                                : "0 20px 60px rgba(0,0,0,0.12), 0 0 40px rgba(6,242,242,0.06)"
+                                ? "0 20px 60px rgba(0,0,0,0.45)"
+                                : "0 20px 60px rgba(0,0,0,0.12)"
                             }}
                           >
                             <EmojiPicker
@@ -5798,6 +5931,85 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                 )}
               </motion.div>
             </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Right 3rd Column: Docked Emoji Panel + Draggable Divider 2 (Desktop & Tablet only) */}
+        <AnimatePresence>
+          {selectedConversation && showEmojiPicker && (
+            <>
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize emoji panel"
+                title="Drag to resize"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  setActiveResizer("right");
+                }}
+                className="hidden md:flex w-1.5 cursor-col-resize items-center justify-center group shrink-0 select-none relative z-20 touch-none"
+              >
+                <div
+                  className={`w-px h-full transition-colors ${activeResizer === "right"
+                    ? "bg-cyan-400"
+                    : darkMode
+                      ? "bg-white/15 group-hover:bg-cyan-400/70"
+                      : "bg-gray-200 group-hover:bg-cyan-500/70"
+                    }`}
+                />
+                <div
+                  className={`absolute w-1 h-8 rounded-full transition-all ${activeResizer === "right"
+                    ? "bg-cyan-400 opacity-100 scale-y-110"
+                    : darkMode
+                      ? "bg-white/60 opacity-0 group-hover:opacity-100"
+                      : "bg-cyan-500/70 opacity-0 group-hover:opacity-100"
+                    }`}
+                />
+              </div>
+              <motion.div
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: rightColWidth, opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ duration: activeResizer === "right" ? 0 : 0.22, ease: "easeOut" }}
+                className={`hidden md:flex flex-col shrink-0 overflow-hidden backdrop-blur-2xl ${darkMode
+                  ? "bg-white/[0.03]"
+                  : "bg-white/20"
+                  }`}
+              >
+              <div
+                className={`px-4 py-3 border-b flex items-center justify-between shrink-0 bg-transparent ${darkMode
+                  ? "border-white/10"
+                  : "border-black/10"
+                  }`}
+              >
+                <div className="flex items-center gap-2">
+                  <Smile className={`w-4 h-4 ${darkMode ? "text-gray-200" : "text-gray-700"}`} />
+                  <span className={`text-sm font-bold font-display ${darkMode ? "text-white" : "text-gray-900"}`}>
+                    Emojis
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowEmojiPicker(false)}
+                  aria-label="Close emoji panel"
+                  className={`p-1 rounded-lg transition-colors ${darkMode
+                    ? "text-gray-400 hover:text-white hover:bg-white/10"
+                    : "text-gray-500 hover:text-gray-800 hover:bg-black/5"
+                    }`}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="glass-emoji-picker flex-1 min-h-0 overflow-hidden">
+                <EmojiPicker
+                  onEmojiClick={handleEmojiClick}
+                  theme={darkMode ? Theme.DARK : Theme.LIGHT}
+                  width="100%"
+                  height="100%"
+                />
+              </div>
+              </motion.div>
+            </>
           )}
         </AnimatePresence>
       </div>

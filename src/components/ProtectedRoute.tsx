@@ -5,6 +5,7 @@ import { useAppSelector } from '../store/hooks';
 import { getActiveRole, dashboardPathForRole } from '../utils/activeRole';
 import { isAdminAccount } from '../utils/admin';
 import { useTranslation } from '../hooks/useTranslation';
+import { CardListSkeleton, Skeleton } from './Skeleton';
 
 interface ProtectedRouteProps {
     children: React.ReactNode;
@@ -32,10 +33,16 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     // Show loading while checking authentication
     if (loading || isChecking) {
         return (
-            <div className={`min-h-screen flex items-center justify-center ${darkMode ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'}`}>
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-                    <p>{t.components?.loading || 'Loading...'}</p>
+            <div className={`min-h-screen px-4 sm:px-6 lg:px-8 py-8 ${darkMode ? 'bg-black text-white' : 'bg-gray-50 text-gray-900'}`}>
+                <div className="max-w-7xl mx-auto space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-2">
+                            <Skeleton darkMode={darkMode} className="h-8 w-56" />
+                            <Skeleton darkMode={darkMode} className="h-4 w-40" />
+                        </div>
+                        <Skeleton darkMode={darkMode} className="h-10 w-44 rounded-xl" />
+                    </div>
+                    <CardListSkeleton count={6} darkMode={darkMode} columns="grid-cols-1 md:grid-cols-2 lg:grid-cols-3" />
                 </div>
             </div>
         );

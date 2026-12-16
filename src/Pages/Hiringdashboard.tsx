@@ -5,6 +5,7 @@ import { useAppSelector } from "../store/hooks"; // Import to access theme state
 import { useAuth } from "../store/hooks";
 import apiService from "../services/api";
 import { computeCityLocationStats } from "../utils/cityMarketRates";
+import { CardListSkeleton, Skeleton } from "../components/Skeleton";
 import {
   Plus,
   Users,
@@ -563,18 +564,7 @@ const HiringDashboard: React.FC = () => {
 
                 {/* Loading State */}
                 {jobsLoading && (
-                  <div className="flex items-center justify-center py-12">
-                    <div
-                      className={`w-8 h-8 border-2 border-cyan-500/30 border-t-cyan-400 rounded-full animate-spin`}
-                    />
-                    <span
-                      className={`ml-3 font-body ${
-                        darkMode ? "text-gray-300" : "text-gray-600"
-                      }`}
-                    >
-                      Loading your jobs...
-                    </span>
-                  </div>
+                  <CardListSkeleton count={4} darkMode={darkMode} columns="grid-cols-1" showAvatar={false} />
                 )}
 
                 {/* Jobs Grid */}
@@ -813,8 +803,10 @@ const HiringDashboard: React.FC = () => {
                     {t.dashboards?.monthlyTrends || "Monthly Trends"}
                   </h3>
                   {analyticsLoading ? (
-                    <div className="flex items-center justify-center py-8">
-                      <div className="w-8 h-8 border-2 border-cyan-500/30 border-t-cyan-400 rounded-full animate-spin" />
+                    <div className="grid grid-cols-6 gap-2 sm:gap-3 items-end h-32 py-2">
+                      {[45, 70, 55, 85, 60, 75].map((h, idx) => (
+                        <Skeleton key={idx} darkMode={darkMode} className="w-full rounded-t-lg" />
+                      ))}
                     </div>
                   ) : (
                     <div className="grid grid-cols-6 gap-2 sm:gap-3">
@@ -855,8 +847,16 @@ const HiringDashboard: React.FC = () => {
                       {t.dashboards?.categoryPerformance || "Category Performance"}
                     </h3>
                     {analyticsLoading ? (
-                      <div className="flex items-center justify-center py-8">
-                        <div className="w-8 h-8 border-2 border-cyan-500/30 border-t-cyan-400 rounded-full animate-spin" />
+                      <div className="space-y-3 py-2">
+                        {Array.from({ length: 4 }).map((_, idx) => (
+                          <div key={idx} className="space-y-1.5">
+                            <div className="flex justify-between">
+                              <Skeleton darkMode={darkMode} className="h-3.5 w-28" />
+                              <Skeleton darkMode={darkMode} className="h-3.5 w-10" />
+                            </div>
+                            <Skeleton darkMode={darkMode} className="h-2.5 w-full rounded-full" />
+                          </div>
+                        ))}
                       </div>
                     ) : analyticsData.categoryPerformance.length === 0 ? (
                       <div className={`text-center py-8 text-sm font-body ${darkMode ? "text-gray-500" : "text-gray-400"}`}>No category data available yet</div>

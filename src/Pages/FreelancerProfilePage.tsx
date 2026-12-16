@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppSelector, useAuth } from "../store/hooks";
+import { ProfilePageSkeleton } from "../components/Skeleton";
 import {
   MapPin,
   Mail,
@@ -79,14 +80,7 @@ const FreelancerProfilePage: React.FC = () => {
   }, [slug]);
 
   if (loading) {
-    return (
-      <div className={`min-h-screen flex items-center justify-center ${darkMode ? "bg-gray-950 text-white" : "bg-gray-50 text-gray-900"}`}>
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-lg font-medium animate-pulse text-cyan-400">{t.profilesAndApps?.loadingProProfile || "Loading professional profile..."}</p>
-        </div>
-      </div>
-    );
+    return <ProfilePageSkeleton darkMode={darkMode} />;
   }
 
   if (error || !freelancer) {

@@ -8,6 +8,7 @@ import apiService from "../services/api";
 import { AchievementBadge, AchievementBadgesCard } from "../components/AchievementBadge";
 import FreelancerFeedbackList from "../components/FreelancerFeedbackList";
 import { useTranslation } from "../hooks/useTranslation";
+import { CardListSkeleton, Skeleton } from "../components/Skeleton";
 import {
   Briefcase,
   DollarSign,
@@ -262,10 +263,17 @@ const FreelancerDashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${darkMode ? "bg-black" : "bg-white"}`}>
-        <div className="text-center">
-          <div className={`w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4`} />
-          <p className={`${darkMode ? "text-gray-300" : "text-gray-600"}`}>{t.profilesAndApps?.loadingDashboard || "Loading your dashboard..."}</p>
+      <div className={`min-h-screen px-4 sm:px-6 lg:px-8 py-8 ${darkMode ? "bg-black" : "bg-white"}`}>
+        <div className="max-w-7xl mx-auto space-y-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <div key={idx} className={`rounded-2xl border p-4 space-y-3 ${darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-gray-200"}`}>
+                <Skeleton darkMode={darkMode} className="h-4 w-24" />
+                <Skeleton darkMode={darkMode} className="h-7 w-16" />
+              </div>
+            ))}
+          </div>
+          <CardListSkeleton count={4} darkMode={darkMode} columns="grid-cols-1 md:grid-cols-2" showAvatar={false} />
         </div>
       </div>
     );

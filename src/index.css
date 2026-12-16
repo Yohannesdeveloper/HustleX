@@ -139,3 +139,82 @@ body {
   caret-color: #ffffff !important;
   transition: background-color 5000s ease-in-out 0s;
 }
+
+/* Colorless transparent glassmorphism emoji picker with smaller emojis */
+.glass-emoji-picker .EmojiPickerReact {
+  --epr-bg-color: transparent !important;
+  --epr-dark-bg-color: transparent !important;
+  --epr-picker-border-color: transparent !important;
+  --epr-dark-picker-border-color: transparent !important;
+  --epr-category-label-bg-color: rgba(255, 255, 255, 0.22) !important;
+  --epr-dark-category-label-bg-color: rgba(255, 255, 255, 0.06) !important;
+  --epr-search-input-bg-color: rgba(255, 255, 255, 0.25) !important;
+  --epr-dark-search-input-bg-color: rgba(255, 255, 255, 0.07) !important;
+  --epr-hover-bg-color: rgba(255, 255, 255, 0.22) !important;
+  --epr-dark-hover-bg-color: rgba(255, 255, 255, 0.1) !important;
+  --epr-emoji-size: 22px !important;
+  --epr-emoji-padding: 4px !important;
+  --epr-header-padding: 10px 12px !important;
+  --epr-category-label-height: 26px !important;
+  --epr-preview-height: 44px !important;
+  background-color: transparent !important;
+  border: none !important;
+}
+
+.glass-emoji-picker .EmojiPickerReact .epr-emoji-category-label {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+}
+
+.glass-emoji-picker .EmojiPickerReact .epr-preview {
+  background-color: transparent !important;
+  border-top-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.glass-emoji-picker .EmojiPickerReact .epr-preview .epr-preview-text {
+  font-size: 12px !important;
+}
+
+/* Left-to-right shimmer skeleton animation */
+@keyframes shimmerLeftToRight {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  animation: shimmerLeftToRight 1.35s ease-in-out infinite;
+  pointer-events-none: none;
+}
+
+.dark .skeleton-shimmer::after,
+.skeleton-shimmer-dark::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.12) 50%,
+    transparent 100%
+  );
+}
