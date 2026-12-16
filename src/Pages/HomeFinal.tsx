@@ -1413,7 +1413,7 @@ const Home = () => {
                         }`}
                     >
                       <HelpCircle className={`w-4 h-4 ${darkMode ? "text-zinc-400" : "text-slate-500"}`} />
-                      <span>FAQ</span>
+                      <span>{t.nav.faq}</span>
                     </div>
                     <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
                       {(() => {
@@ -1707,6 +1707,11 @@ const Home = () => {
                             text: t.footer.community,
                             href: "https://t.me/HustleXeth",
                           },
+                          {
+                            text: t.footer.api,
+                            href: "/api",
+                            requireAuth: true,
+                          },
                         ],
                       },
                     ].map((section) => (
@@ -1782,6 +1787,7 @@ const Home = () => {
                             icon: <FaLinkedin />,
                             color: "hover:text-blue-500",
                             label: "LinkedIn",
+                            href: "https://www.linkedin.com/in/hustlex-ethio-hustle-359bb7452/",
                           },
                           {
                             icon: <FaInstagram />,

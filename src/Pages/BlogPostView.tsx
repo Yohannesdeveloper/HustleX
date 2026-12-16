@@ -5,6 +5,9 @@ import { useAuth } from "../store/hooks";
 import apiService from "../services/api";
 import SEO from "../components/SEO";
 import { useTranslation } from "../hooks/useTranslation";
+import { linkifyHtml } from "../utils/linkify";
+import { Skeleton } from "../components/Skeleton";
+import { Heart, Eye, Share2, Check } from "lucide-react";
 
 type Blog = {
   _id: string;
@@ -31,6 +34,9 @@ const BlogPostView: React.FC = () => {
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+  const [liked, setLiked] = useState(false);
+  const [likePending, setLikePending] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const isAdmin = (user?.roles?.includes('admin') ?? false);
 
@@ -42,6 +48,12 @@ const BlogPostView: React.FC = () => {
         setLoading(true);
         const blogData = await apiService.getBlog(id);
         setBlog(blogData);
+        try {
+          const likedIds: string[] = JSON.parse(localStorage.getItem("hustlex_liked_blogs") || "[]");
+          setLiked(likedIds.includes(blogData._id));
+        } catch {
+          setLiked(false);
+        }
       } catch (err: any) {
         setError(err?.message || "Failed to load blog post");
       } finally {
@@ -54,11 +66,66 @@ const BlogPostView: React.FC = () => {
 
   if (loading) {
     return (
-      <div className={`min-h-screen ${darkMode ? "bg-black text-white" : "bg-white text-black"} flex items-center justify-center`}>
-        <div>{t.secondaryPages?.loading || "Loading..."}</div>
+      <div className={`min-h-screen px-4 sm:px-6 lg:px-8 py-24 ${darkMode ? "bg-black text-white" : "bg-white text-black"}`}>
+        <div className="max-w-4xl mx-auto space-y-6">
+          <Skeleton darkMode={darkMode} className="h-10 w-3/4" />
+          <Skeleton darkMode={darkMode} className="h-5 w-48" />
+          <Skeleton darkMode={darkMode} className="h-72 w-full rounded-2xl" />
+          <Skeleton darkMode={darkMode} className="h-4 w-full" />
+          <Skeleton darkMode={darkMode} className="h-4 w-5/6" />
+        </div>
       </div>
     );
   }
+
+  const handleToggleLike = async () => {
+    if (!blog || likePending) return;
+    const nextLiked = !liked;
+    setLiked(nextLiked);
+    setLikePending(true);
+    setBlog((prev) =>
+      prev ? { ...prev, likes: Math.max(0, (prev.likes || 0) + (nextLiked ? 1 : -1)) } : prev
+    );
+    try {
+      const res = nextLiked
+        ? await apiService.likeBlog(blog._id)
+        : await apiService.unlikeBlog(blog._id);
+      if (typeof res?.likes === "number") {
+        setBlog((prev) => (prev ? { ...prev, likes: res.likes } : prev));
+      }
+      const likedIds: string[] = JSON.parse(localStorage.getItem("hustlex_liked_blogs") || "[]");
+      const updatedIds = nextLiked
+        ? Array.from(new Set([...likedIds, blog._id]))
+        : likedIds.filter((item) => item !== blog._id);
+      localStorage.setItem("hustlex_liked_blogs", JSON.stringify(updatedIds));
+    } catch {
+      setLiked(!nextLiked);
+      setBlog((prev) =>
+        prev ? { ...prev, likes: Math.max(0, (prev.likes || 0) + (nextLiked ? -1 : 1)) } : prev
+      );
+    } finally {
+      setLikePending(false);
+    }
+  };
+
+  const handleShare = async () => {
+    const shareUrl = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: blog?.title || "HustleX Blog", url: shareUrl });
+        return;
+      }
+    } catch {
+      // fall back to clipboard
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   if (error || !blog) {
     return (
@@ -286,22 +353,63 @@ const BlogPostView: React.FC = () => {
             <div
               className={`${darkMode ? "text-white/90" : "text-black/90"} leading-relaxed`}
               dangerouslySetInnerHTML={{
-                __html: blog.content.replace(/\n/g, '<br />')
+                __html: linkifyHtml(blog.content)
               }}
             />
           </div>
 
-          {/* Footer */}
-          <div className="mt-12 pt-8 border-t border-gray-200 dark:border-gray-700">
-            <div className="flex items-center justify-between">
-              <div className="text-sm opacity-70">
-                Published on HustleX Blog
+          {/* Interaction & Footer */}
+          <div className="mt-10 pt-6 border-t border-gray-200 dark:border-gray-800 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleToggleLike}
+                  disabled={likePending}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold transition-all cursor-pointer active:scale-95 ${
+                    liked
+                      ? "bg-rose-500/15 border-rose-500/40 text-rose-500"
+                      : darkMode
+                        ? "bg-white/5 border-white/15 text-gray-300 hover:bg-white/10"
+                        : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  <Heart className={`w-4 h-4 ${liked ? "fill-rose-500 text-rose-500" : ""}`} />
+                  <span>{blog.likes || 0}</span>
+                </button>
+
+                <div
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-medium ${
+                    darkMode
+                      ? "bg-white/5 border-white/10 text-gray-400"
+                      : "bg-slate-50 border-slate-200 text-slate-600"
+                  }`}
+                >
+                  <Eye className="w-4 h-4" />
+                  <span>{blog.views || 0}</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold transition-all cursor-pointer active:scale-95 ${
+                    copiedLink
+                      ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-500"
+                      : darkMode
+                        ? "bg-white/5 border-white/15 text-gray-300 hover:bg-white/10"
+                        : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  {copiedLink ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+                  <span>{copiedLink ? "Copied" : "Share"}</span>
+                </button>
               </div>
+
               <button
                 onClick={() => navigate("/blog")}
-                className="px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition-colors"
+                className="px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition-colors text-sm font-semibold"
               >
-                Read More Posts
+                {t.secondaryPages?.backToBlog || "Read More Posts"}
               </button>
             </div>
           </div>

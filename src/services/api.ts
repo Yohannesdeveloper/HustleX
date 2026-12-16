@@ -1853,6 +1853,33 @@ class ApiService {
     });
     return response.data;
   }
+
+  // API Key Management
+  async getApiKeys(): Promise<{ keys: any[] }> {
+    const token = localStorage.getItem("token");
+    const response = await axios.get(`${this.baseUrl}/api-keys`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    return response.data;
+  }
+
+  async createApiKey(label?: string): Promise<{ key: any }> {
+    const token = localStorage.getItem("token");
+    const response = await axios.post(
+      `${this.baseUrl}/api-keys`,
+      { label },
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+    );
+    return response.data;
+  }
+
+  async revokeApiKey(id: string): Promise<{ message: string; id: string }> {
+    const token = localStorage.getItem("token");
+    const response = await axios.delete(`${this.baseUrl}/api-keys/${id}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    return response.data;
+  }
 }
 
 // Use a Proxy for lazy initialization to prevent Vite/Rollup TDZ issues

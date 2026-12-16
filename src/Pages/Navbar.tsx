@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { FaSun, FaMoon, FaBars, FaTimes } from "react-icons/fa";
 import { useTranslation } from "../hooks/useTranslation";
+import FloatingDarkModeToggle from "../components/FloatingDarkModeToggle";
 
 type UserRole = "freelancer" | "client" | "guest";
 
@@ -40,6 +41,7 @@ const Navbar: React.FC = () => {
         </motion.h1>
 
         <div className="flex items-center gap-4">
+          <FloatingDarkModeToggle />
           {/* Hamburger Menu Button for Mobile */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}

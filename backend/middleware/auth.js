@@ -1,6 +1,27 @@
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
 const mongoose = require("mongoose");
 const User = require("../models/User");
+const ApiKey = require("../models/ApiKey");
+
+const resolveUserFromBearer = async (token) => {
+  if (token.startsWith("hx_live_")) {
+    const keyHash = crypto.createHash("sha256").update(token).digest("hex");
+    const keyDoc = await ApiKey.findOne({ keyHash, isActive: true });
+    if (!keyDoc) {
+      return null;
+    }
+    const user = await User.findById(keyDoc.user).select("-password");
+    if (!user) {
+      return null;
+    }
+    ApiKey.updateOne({ _id: keyDoc._id }, { $set: { lastUsedAt: new Date() } }).catch(() => {});
+    return user;
+  }
+
+  const decoded = jwt.verify(token, process.env.JWT_SECRET);
+  return User.findById(decoded.userId).select("-password");
+};
 
 const auth = async (req, res, next) => {
   try {
@@ -14,22 +35,16 @@ const auth = async (req, res, next) => {
         .json({ message: "No token, authorization denied" });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    console.log(
-      "Auth middleware - Token decoded successfully for user:",
-      decoded.userId
-    );
-
     if (mongoose.connection.readyState !== 1) {
       return res
         .status(503)
         .json({ message: "Database temporarily unavailable" });
     }
 
-    const user = await User.findById(decoded.userId).select("-password");
+    const user = await resolveUserFromBearer(token);
 
     if (!user) {
-      console.log("Auth middleware - User not found for ID:", decoded.userId);
+      console.log("Auth middleware - Invalid token or API key");
       return res.status(401).json({ message: "Token is not valid" });
     }
 
@@ -114,8 +129,7 @@ async function optionalAuth(req, res, next) {
   try {
     const token = req.header("Authorization")?.replace("Bearer ", "");
     if (!token) return next();
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.userId).select("-password");
+    const user = await resolveUserFromBearer(token);
     if (user) {
       if (!user.currentRole) {
         user.currentRole = Array.isArray(user.roles) && user.roles.length > 0 ? user.roles[0] : "freelancer";

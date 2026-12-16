@@ -12,6 +12,7 @@ import { categories } from "../constants/skills";
 import { isAdminAccount } from "../utils/admin";
 import { useTranslation } from "../hooks/useTranslation";
 import { CardListSkeleton } from "../components/Skeleton";
+import FloatingDarkModeToggle from "../components/FloatingDarkModeToggle";
 import {
   Share2,
   Copy,
@@ -784,7 +785,11 @@ const JobListings: React.FC = () => {
         />
       </div>
 
-      <div className="relative z-10 flex flex-col lg:flex-row pt-16 sm:pt-20 pb-4 px-1 sm:px-2 lg:px-4 gap-1 sm:gap-2 max-w-7xl mx-auto">
+      <div className="relative z-20 max-w-7xl mx-auto flex items-center justify-end pt-4 px-2 sm:px-4">
+        <FloatingDarkModeToggle />
+      </div>
+
+      <div className="relative z-10 flex flex-col lg:flex-row pt-4 sm:pt-6 pb-4 px-1 sm:px-2 lg:px-4 gap-1 sm:gap-2 max-w-7xl mx-auto">
         {/* Sidebar */}
         <motion.aside
           initial={false}

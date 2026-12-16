@@ -290,7 +290,16 @@ function AppContent() {
           <Route path="/pricing" element={<PageLayout><Pricing /></PageLayout>} />
 
           <Route path="/payment-wizard" element={<PaymentWizard />} />
-          <Route path="/api" element={<PageLayout><API /></PageLayout>} />
+          <Route
+            path="/api"
+            element={
+              <ProtectedRoute>
+                <PageLayout>
+                  <API />
+                </PageLayout>
+              </ProtectedRoute>
+            }
+          />
           <Route path="/freelancer-profile-setup" element={<FreelancerProfileWizard />} />
           <Route path="/profile-setup" element={<ProfileSetupRouter />} />
           <Route path="/company-profile" element={<PageLayout><CompanyProfile /></PageLayout>} />

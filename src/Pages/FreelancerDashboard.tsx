@@ -7,6 +7,7 @@ import { toggleTheme } from "../store/themeSlice";
 import apiService from "../services/api";
 import { AchievementBadge, AchievementBadgesCard } from "../components/AchievementBadge";
 import FreelancerFeedbackList from "../components/FreelancerFeedbackList";
+import FloatingDarkModeToggle from "../components/FloatingDarkModeToggle";
 import { useTranslation } from "../hooks/useTranslation";
 import { CardListSkeleton, Skeleton } from "../components/Skeleton";
 import {
@@ -1257,12 +1258,7 @@ const FreelancerDashboard: React.FC = () => {
               <h1 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Freelancer Dashboard</h1>
             </div>
             <div className="flex items-center space-x-4">
-              <button
-                onClick={() => dispatch(toggleTheme())}
-                className="p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200"
-              >
-                {darkMode ? '☀️' : '🌙'}
-              </button>
+              <FloatingDarkModeToggle />
               <button
                 onClick={() => { logout(); navigate('/login'); }}
                 className="px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors"

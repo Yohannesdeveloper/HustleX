@@ -61,7 +61,7 @@ const Footer: React.FC = () => {
               links: [
                 { text: t.footer.helpCenter, href: "/help-center" },
                 { text: t.footer.blog, href: "/blog" },
-                { text: "Site map", href: "/sitemap.html" },
+                { text: t.footer.siteMap, href: "/sitemap.html" },
                 { text: t.footer.community, href: "https://t.me/HustleXeth" },
                 { text: t.footer.api, href: "/api", isInternal: true },
               ],
@@ -119,7 +119,7 @@ const Footer: React.FC = () => {
         >
           <div className="text-gray-500 order-2 lg:order-1 text-center lg:text-left">
             <p className="mb-1 sm:mb-2 text-sm sm:text-base">
-              © 2025 HustleX. All rights reserved.
+              © {new Date().getFullYear()} HustleX. {t.footer.allRightsReserved}
             </p>
             <p className="text-xs sm:text-sm">
               {t.footer.madeWith} <FaHeart className="inline text-red-500 mx-1" />{" "}
@@ -143,16 +143,19 @@ const Footer: React.FC = () => {
                   icon: <FaXTwitter />,
                   color: "hover:text-cyan-400",
                   label: "X",
+                  href: "https://x.com/HustleX123",
                 },
                 {
                   icon: <FaLinkedin />,
                   color: "hover:text-blue-500",
                   label: "LinkedIn",
+                  href: "https://www.linkedin.com/in/hustlex-ethio-hustle-359bb7452/",
                 },
                 {
                   icon: <FaInstagram />,
                   color: "hover:text-pink-400",
                   label: "Instagram",
+                  href: "https://www.instagram.com/hustlex123?igsh=cWdiYm8wbzF4ZTFk",
                 },
                 {
                   icon: <FaYoutube />,

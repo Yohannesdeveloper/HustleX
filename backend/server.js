@@ -213,6 +213,7 @@ app.use("/api/statistics", statisticsRoutes);
 app.use("/api/pricing", pricingRoutes);
 app.use("/api/recommendations", require("./routes/recommendations"));
 app.use("/api/gateway", require("./routes/gateway"));
+app.use("/api/api-keys", require("./routes/apiKeys"));
 app.use("/", seoRoutes);
 
 // Prometheus metrics (K8s / monitoring)

@@ -131,7 +131,11 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
     };
   }, [menuOpen]);
 
-  const hideOnPages = ["/job-listings", "/job-details", "/preview-job"];
+  const isThemeOnlyPage =
+    location.pathname.startsWith("/job-listings") ||
+    location.pathname.startsWith("/post-job");
+
+  const hideOnPages = ["/job-details", "/preview-job"];
   const shouldHide = hideOnPages.some(
     (p) => location.pathname === p || location.pathname.startsWith("/job-details")
   );
@@ -173,7 +177,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
               }`}
           >
             {/* Current role badge */}
-            {isAuthenticated && userRole && (
+            {!isThemeOnlyPage && isAuthenticated && userRole && (
               <div className={`px-6 py-3 flex items-center gap-3 ${darkMode ? "border-b border-white/5" : "border-b border-black/5"}`}>
                 <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold ${isFreelancer
                   ? darkMode ? "bg-cyan-500/20 text-cyan-400" : "bg-cyan-50 text-cyan-700"
@@ -186,7 +190,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
             )}
 
             {/* Switch Role button */}
-            {canSwitch && (
+            {!isThemeOnlyPage && canSwitch && (
               <button
                 onClick={handleSwitchRole}
                 className={`w-full flex items-center gap-4 px-6 py-4 text-sm font-semibold transition-all duration-200 ${darkMode
@@ -213,7 +217,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
               </button>
             )}
 
-            {isAuthenticated && isAdmin && (
+            {!isThemeOnlyPage && isAuthenticated && isAdmin && (
               <>
                 <button
                   onClick={() => {
@@ -244,7 +248,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
               </>
             )}
 
-            {isAuthenticated && showProfileOption && (
+            {!isThemeOnlyPage && isAuthenticated && showProfileOption && (
               <button
                 onClick={handleProfileClick}
                 className={`w-full flex items-center gap-4 px-6 py-4 text-sm font-semibold transition-colors ${darkMode
@@ -262,8 +266,8 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
                 setMenuOpen(false);
               }}
               className={`w-full flex items-center gap-4 px-6 py-4 text-sm font-semibold transition-colors ${darkMode
-                ? "text-white hover:bg-white/5 border-t border-white/5"
-                : "text-gray-800 hover:bg-black/5 border-t border-black/5"
+                ? `text-white hover:bg-white/5 ${!isThemeOnlyPage ? "border-t border-white/5" : ""}`
+                : `text-gray-800 hover:bg-black/5 ${!isThemeOnlyPage ? "border-t border-black/5" : ""}`
                 }`}
             >
               {darkMode ? (
@@ -278,7 +282,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
                 </>
               )}
             </button>
-            {isAuthenticated && (
+            {!isThemeOnlyPage && isAuthenticated && (
               <button
                 onClick={handleLogout}
                 className={`w-full flex items-center gap-4 px-6 py-4 text-sm font-semibold transition-colors ${darkMode

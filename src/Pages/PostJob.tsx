@@ -7,6 +7,7 @@ import apiService from "../services/api";
 import { useTranslation } from "../hooks/useTranslation";
 import { Job as JobTypeFromAPI, User, Application, EmailData } from "../types";
 import { HireSEO } from "../components/SEO";
+import FloatingDarkModeToggle from "../components/FloatingDarkModeToggle";
 import { ALL_SKILLS_WITH_TECH, POPULAR_SKILLS, getSkillGroup, getSkillsForJobCategory, searchSkillsByAcronym } from "../constants/skills";
 import { JOB_CATEGORIES } from "../constants/jobCategories";
 
@@ -1141,6 +1142,10 @@ const loadPostJobDraft = () => {
             animation: "blob3 18s infinite ease-in-out",
           }}
         />
+      </div>
+
+      <div className="w-full max-w-5xl flex items-center justify-end mb-4 relative z-20">
+        <FloatingDarkModeToggle />
       </div>
 
       <motion.div

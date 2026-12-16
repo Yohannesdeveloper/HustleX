@@ -831,11 +831,11 @@ const ApplicationsManagementMongo: React.FC = () => {
   }, [messagingReceiverId, applications]);
 
   const tabs = [
-    { id: "all", label: "All Applications", count: 0, icon: Users },
-    { id: "pending", label: "Pending", count: 0, icon: Clock },
-    { id: "in_review", label: "In Review", count: 0, icon: Eye },
-    { id: "hired", label: "Hired", count: 0, icon: CheckCircle },
-    { id: "rejected", label: "Rejected", count: 0, icon: XCircle },
+    { id: "all", label: t.profilesAndApps?.allApplications || "All Applications", count: 0, icon: Users },
+    { id: "pending", label: t.profilesAndApps?.pending || "Pending", count: 0, icon: Clock },
+    { id: "in_review", label: t.profilesAndApps?.inReview || "In Review", count: 0, icon: Eye },
+    { id: "hired", label: t.profilesAndApps?.hired || "Hired", count: 0, icon: CheckCircle },
+    { id: "rejected", label: t.profilesAndApps?.rejected || "Rejected", count: 0, icon: XCircle },
   ];
 
   // Optimized data fetching - single API call instead of N+1 queries
@@ -1346,7 +1346,7 @@ const ApplicationsManagementMongo: React.FC = () => {
                 </h1>
                 <p className={`font-body ${darkMode ? "text-gray-400" : "text-gray-600"
                   } text-base sm:text-lg`}>
-                  Manage and review job applications from freelancers
+                  {t.profilesAndApps?.manageApplicationsSubtitle || "Review and manage job applications submitted by freelancers."}
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto lg:min-w-[440px]">
@@ -1354,7 +1354,7 @@ const ApplicationsManagementMongo: React.FC = () => {
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-cyan-400" />
                   <input
                     type="text"
-                    placeholder="Search by job title, email, or cover letter..."
+                    placeholder={t.profilesAndApps?.searchAppsPlaceholder || "Search by job title, email, or cover letter..."}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm font-body backdrop-blur-xl transition-all ${darkMode
@@ -1374,7 +1374,7 @@ const ApplicationsManagementMongo: React.FC = () => {
                   whileTap={{ scale: 0.95 }}
                 >
                   <Filter className="w-5 h-5" />
-                  Filters
+                  {t.profilesAndApps?.filters || "Filters"}
                   {showFilters ? (
                     <ChevronUp className="w-4 h-4" />
                   ) : (
@@ -1493,15 +1493,15 @@ const ApplicationsManagementMongo: React.FC = () => {
                       : "from-blue-400 to-blue-600"
                       } bg-clip-text text-transparent mb-2 font-inter tracking-tight`}
                   >
-                    No applications found
+                    {t.profilesAndApps?.noApplicationsFound || "No applications found"}
                   </h3>
                   <p
                     className={`${darkMode ? "text-gray-400" : "text-gray-500"
                       }`}
                   >
                     {searchTerm || selectedJob !== "all"
-                      ? "Try adjusting your search or filters"
-                      : "Applications will appear here when freelancers apply to your jobs"}
+                      ? (t.profilesAndApps?.tryAdjustingSearchFilters || "No matching results. Please adjust your search or filters.")
+                      : (t.profilesAndApps?.applicationsWillAppear || "Applications will appear here once freelancers apply to your job postings.")}
                   </p>
                 </motion.div>
               ) : (

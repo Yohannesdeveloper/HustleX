@@ -103,10 +103,10 @@ const ContactUs: React.FC = () => {
   ];
 
   const socialLinks = [
-    { icon: <FaFacebook />, name: "Facebook", color: "hover:text-blue-500", href: "#" },
-    { icon: <FaXTwitter />, name: "X", color: "hover:text-cyan-500", href: "#" },
-    { icon: <FaLinkedin />, name: "LinkedIn", color: "hover:text-blue-600", href: "#" },
-    { icon: <FaInstagram />, name: "Instagram", color: "hover:text-pink-500", href: "#" },
+    { icon: <FaFacebook />, name: "Facebook", color: "hover:text-blue-500", href: "https://www.facebook.com/share/14YUagDZDNE/" },
+    { icon: <FaXTwitter />, name: "X", color: "hover:text-cyan-500", href: "https://x.com/HustleX123" },
+    { icon: <FaLinkedin />, name: "LinkedIn", color: "hover:text-blue-600", href: "https://www.linkedin.com/in/hustlex-ethio-hustle-359bb7452/" },
+    { icon: <FaInstagram />, name: "Instagram", color: "hover:text-pink-500", href: "https://www.instagram.com/hustlex123?igsh=cWdiYm8wbzF4ZTFk" },
     { icon: <FaYoutube />, name: "YouTube", color: "hover:text-red-600", href: "https://youtube.com/@HustleXet" },
     { icon: <FaTelegramPlane />, name: "Telegram", color: "hover:text-sky-500", href: "https://t.me/HustleXeth" },
     { icon: <FaTiktok />, name: "TikTok", color: "hover:text-pink-500", href: "https://www.tiktok.com/@hustlex90" }

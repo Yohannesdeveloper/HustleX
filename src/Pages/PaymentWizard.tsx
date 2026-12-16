@@ -390,17 +390,6 @@ const PaymentWizard: React.FC = () => {
         </button>
 
         <div className="flex items-center gap-4">
-          <div
-            className={`flex items-center gap-2 text-xs px-3 py-1 rounded-full font-medium border ${
-              darkMode
-                ? "text-emerald-400 bg-emerald-950/60 border-emerald-800/60"
-                : "text-emerald-700 bg-emerald-50 border-emerald-200"
-            }`}
-          >
-            <FaLock className="text-xs" />
-            <span>{t.encryptedCheckout}</span>
-          </div>
-
           <div className="flex items-center gap-2">
             <FaGlobe className={darkMode ? "text-gray-400" : "text-gray-500"} />
             <select
@@ -572,13 +561,6 @@ const PaymentWizard: React.FC = () => {
                     >
                       {planDetails.price.toLocaleString()} {planDetails.currency}
                     </div>
-                    <p
-                      className={`text-xs ${
-                        darkMode ? "text-gray-400" : "text-gray-500"
-                      }`}
-                    >
-                      {t.billedMonthly}
-                    </p>
                   </div>
                 </div>
               </div>
@@ -1596,7 +1578,7 @@ const PaymentWizard: React.FC = () => {
                           darkMode ? "text-cyan-400" : "text-cyan-800"
                         }`}
                       >
-                        Official HustleX Merchant Account
+                        {t.officialMerchantAccount}
                       </p>
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-xl sm:text-2xl font-mono font-black tracking-wider text-cyan-500">
@@ -1792,7 +1774,7 @@ const PaymentWizard: React.FC = () => {
                   ) : (
                     <>
                       <FaCloudUploadAlt className="text-base" />
-                      Upload Receipt Above to Submit
+                      {t.uploadReceiptAbove}
                     </>
                   )}
                 </button>

@@ -506,7 +506,7 @@ const HiringDashboard: React.FC = () => {
                   <h1
                     className={`text-3xl sm:text-4xl md:text-5xl font-bold font-display tracking-tight mb-2`}
                   >
-                    <span className="cyan-gradient-text animate-shimmer">My Jobs</span>
+                    <span className="cyan-gradient-text animate-shimmer">{t.dashboards?.myJobs || "My Jobs"}</span>
                     <Briefcase className="inline-block w-6 h-6 sm:w-8 sm:h-8 ml-2 md:ml-3 text-cyan-400 animate-float" />
                   </h1>
                   <p
@@ -514,7 +514,7 @@ const HiringDashboard: React.FC = () => {
                       darkMode ? "text-gray-400" : "text-gray-500"
                     }`}
                   >
-                    Manage and track all your posted job listings
+                    {t.dashboards?.myJobsSubtitle || "Manage and track your posted job listings."}
                   </p>
                 </div>
 
@@ -527,7 +527,7 @@ const HiringDashboard: React.FC = () => {
                     whileTap={{ scale: 0.97 }}
                   >
                     <Plus className="inline w-5 h-5 mr-2" />
-                    Post New Job
+                    {t.dashboards?.postNewJob || "Post New Job"}
                   </motion.button>
 
                   {userJobs.length > 0 && (
@@ -702,14 +702,14 @@ const HiringDashboard: React.FC = () => {
                             darkMode ? "text-white" : "text-gray-900"
                           }`}
                         >
-                          No jobs posted yet
+                          {t.dashboards?.noJobsPostedYet || "No jobs posted yet"}
                         </h4>
                         <p
                           className={`mb-6 font-body ${
                             darkMode ? "text-gray-400" : "text-gray-500"
                           }`}
                         >
-                          Start by posting your first job to find great talent
+                          {t.dashboards?.startByPostingFirstJob || "Publish your first job listing to begin receiving applications."}
                         </p>
                         <motion.button
                           onClick={() => navigate("/post-job")}
@@ -718,7 +718,7 @@ const HiringDashboard: React.FC = () => {
                           whileTap={{ scale: 0.97 }}
                         >
                           <Plus className="inline w-5 h-5 mr-2" />
-                          Post Your First Job
+                          {t.dashboards?.postYourFirstJob || "Post Your First Job"}
                         </motion.button>
                       </div>
                     )}
