@@ -93,6 +93,7 @@ import {
   FaFacebook,
   FaLinkedin,
   FaInstagram,
+  FaPinterest,
   FaYoutube,
   FaTelegramPlane,
 } from "react-icons/fa";
@@ -1775,25 +1776,25 @@ const Home = () => {
                             icon: <FaFacebook />,
                             color: "hover:text-blue-400",
                             label: "Facebook",
-                            href: "https://www.facebook.com/share/14YUagDZDNE/",
+                            href: "https://www.facebook.com/HustleXeth",
                           },
                           {
                             icon: <FaXTwitter />,
                             color: "hover:text-cyan-400",
                             label: "X",
-                            href: "https://x.com/HustleX123",
+                            href: "https://www.twitter.com/HustleX123",
                           },
                           {
                             icon: <FaLinkedin />,
                             color: "hover:text-blue-500",
                             label: "LinkedIn",
-                            href: "https://www.linkedin.com/in/hustlex-ethio-hustle-359bb7452/",
+                            href: "https://www.linkedin.com/in/hustlex-ethio-hustle-359bb7452",
                           },
                           {
                             icon: <FaInstagram />,
                             color: "hover:text-pink-400",
                             label: "Instagram",
-                            href: "https://www.instagram.com/hustlex123?igsh=cWdiYm8wbzF4ZTFk",
+                            href: "https://www.instagram.com/hustlexeth",
                           },
                           {
                             icon: <FaYoutube />,
@@ -1812,6 +1813,12 @@ const Home = () => {
                             color: "hover:text-pink-500",
                             label: "TikTok",
                             href: "https://www.tiktok.com/@hustlex90",
+                          },
+                          {
+                            icon: <FaPinterest />,
+                            color: "hover:text-red-500",
+                            label: "Pinterest",
+                            href: "https://www.pinterest.com/hustlexet/",
                           },
                         ].map((social) => (
                           <a

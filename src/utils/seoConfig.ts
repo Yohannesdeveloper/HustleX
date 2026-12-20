@@ -156,11 +156,13 @@ export const structuredData = {
       "https://github.com/Yohannesdeveloper/HustleX",
       "https://maps.app.goo.gl/KRBwmbeUmN4fJeZe7",
       "https://www.tiktok.com/@hustlex90",
-      "https://www.facebook.com/share/14YUagDZDNE/",
-      "https://x.com/HustleX123",
-      "https://www.instagram.com/hustlex123",
+      "https://www.pinterest.com/hustlexet/",
+      "https://www.facebook.com/HustleXeth",
+      "https://www.twitter.com/HustleX123",
+      "https://www.instagram.com/hustlexeth",
       "https://youtube.com/@HustleXet",
-      "https://t.me/HustleXeth"
+      "https://t.me/HustleXeth",
+      "https://www.linkedin.com/in/hustlex-ethio-hustle-359bb7452"
     ],
     contactPoint: {
       "@type": "ContactPoint",
@@ -241,11 +243,13 @@ export const structuredData = {
       "https://github.com/Yohannesdeveloper/HustleX",
       "https://maps.app.goo.gl/KRBwmbeUmN4fJeZe7",
       "https://www.tiktok.com/@hustlex90",
-      "https://www.facebook.com/share/14YUagDZDNE/",
-      "https://x.com/HustleX123",
-      "https://www.instagram.com/hustlex123",
+      "https://www.pinterest.com/hustlexet/",
+      "https://www.facebook.com/HustleXeth",
+      "https://www.twitter.com/HustleX123",
+      "https://www.instagram.com/hustlexeth",
       "https://youtube.com/@HustleXet",
-      "https://t.me/HustleXeth"
+      "https://t.me/HustleXeth",
+      "https://www.linkedin.com/in/hustlex-ethio-hustle-359bb7452"
     ],
     priceRange: "$$",
     address: {
