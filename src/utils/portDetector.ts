@@ -72,10 +72,20 @@ async function fetchJson<T>(url: string, timeout = 1000): Promise<T | null> {
   return null;
 }
 
+function isLocalHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+}
+
 /**
- * Detect backend port using multiple methods
+ * Detect backend port using multiple methods (local development only)
  */
 export async function detectBackendPort(basePort = 5000): Promise<number> {
+  if (import.meta.env.VITE_API_URL || !isLocalHost()) {
+    return basePort;
+  }
+
   // 1️⃣ Check cache first
   const cachedPort = getCachedPort();
   if (cachedPort) {
@@ -146,6 +156,11 @@ export async function getBackendUrl(): Promise<string> {
   if (typeof window !== 'undefined' && window.location.hostname.includes('devtunnels')) {
     return `https://${window.location.hostname}`;
   }
+
+  if (!isLocalHost()) {
+    return typeof window !== 'undefined' ? window.location.origin : '';
+  }
+
   const port = await detectBackendPort();
   return `http://localhost:${port}`;
 }
@@ -177,6 +192,11 @@ export function getBackendUrlSync(): string {
   if (typeof window !== 'undefined' && window.location.hostname.includes('devtunnels')) {
     return `https://${window.location.hostname}`;
   }
+
+  if (!isLocalHost()) {
+    return typeof window !== 'undefined' ? window.location.origin : '';
+  }
+
   const port = getBackendPortSync();
   return `http://localhost:${port}`;
 }
@@ -190,8 +210,8 @@ export function getBackendApiUrlSync(): string {
   return `${getBackendUrlSync()}/api`;
 }
 
-// Automatically detect and cache the port on client load
-if (typeof window !== 'undefined') {
+// Automatically detect and cache the port only during local development
+if (typeof window !== 'undefined' && isLocalHost() && !import.meta.env.VITE_API_URL) {
   detectBackendPort().catch(() => {});
 }
 
