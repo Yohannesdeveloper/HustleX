@@ -333,73 +333,76 @@ const JobListings: React.FC = () => {
     const maxRetries = 3;
     let attempt = 0;
 
-    while (attempt <= retryCount && attempt < maxRetries) {
-      try {
-        setLoading(true);
-        setError(null);
-        console.log(`Fetching jobs (attempt ${attempt + 1}/${maxRetries})`);
+    setLoading(true);
+    setError(null);
 
-        // Jobs are public, no authentication required
-        const response = await apiService.getJobs({ page: 1, limit: 200 });
-        console.log("API response:", response);
+    try {
+      while (attempt < maxRetries) {
+        try {
+          console.log(`Fetching jobs (attempt ${attempt + 1}/${maxRetries})`);
 
-        const jobList: JobType[] = response.jobs.map((job: any) => ({
-          id: job._id || `temp-id-${Math.random()}`,
-          jobId: job._id || `temp-id-${Math.random()}`,
-          title: job.title || "Untitled Job",
-          description: job.description || "No description provided",
-          company: job.company || undefined,
-          companyVerified: Boolean(job.companyVerified),
-          budget: Number(job.budget || job.salary || job.compensationAmount || 0),
-          duration: job.duration || "Less than 1 month",
-          category: job.category || "Other",
-          jobType: job.jobType || "Full-time",
-          workLocation: job.workLocation || job.city || "Remote",
-          experience: job.experience || undefined,
-          education: job.education || undefined,
-          gender: job.gender || undefined,
-          vacancies: job.vacancies || undefined,
-          skills: Array.isArray(job.skills) ? job.skills : [],
-          createdAt: job.createdAt
-            ? typeof job.createdAt === "string"
-              ? {
-                seconds: Math.floor(new Date(job.createdAt).getTime() / 1000),
-              }
-              : job.createdAt
-            : { seconds: Math.floor(Date.now() / 1000) },
-          userId: job.postedBy?._id || job.postedBy || "",
-          jobLink: job.jobLink || null,
-          visibility: job.visibility || "Public",
-          compensationAmount: job.compensationAmount,
-          currency: job.currency,
-          jobSite: job.jobSite,
-          jobSector: job.jobSector,
-          compensationType: job.compensationType,
-          translations: job.translations,
-        }));
+          // Jobs are public, no authentication required
+          const response = await apiService.getJobs({ page: 1, limit: 200 });
+          console.log("API response:", response);
 
-        console.log("Mapped jobs:", jobList);
-        setJobs(jobList);
-        setFilteredJobs(jobList);
-        setPage(1);
-        setRetryCount(0); // Reset retry count on success
-        return; // Exit on success
-      } catch (error: any) {
-        console.error(`Error fetching jobs (attempt ${attempt + 1}):`, error);
-        attempt++;
-        if (attempt >= maxRetries) {
-          console.warn("Max retries reached, using mock data as fallback");
-          setJobs(mockJobs);
-          setFilteredJobs(mockJobs);
+          const jobList: JobType[] = (response.jobs || []).map((job: any) => ({
+            id: job._id || `temp-id-${Math.random()}`,
+            jobId: job._id || `temp-id-${Math.random()}`,
+            title: job.title || "Untitled Job",
+            description: job.description || "No description provided",
+            company: job.company || undefined,
+            companyVerified: Boolean(job.companyVerified),
+            budget: Number(job.budget || job.salary || job.compensationAmount || 0),
+            duration: job.duration || "Less than 1 month",
+            category: job.category || "Other",
+            jobType: job.jobType || "Full-time",
+            workLocation: job.workLocation || job.city || "Remote",
+            experience: job.experience || undefined,
+            education: job.education || undefined,
+            gender: job.gender || undefined,
+            vacancies: job.vacancies || undefined,
+            skills: Array.isArray(job.skills) ? job.skills : [],
+            createdAt: job.createdAt
+              ? typeof job.createdAt === "string"
+                ? {
+                  seconds: Math.floor(new Date(job.createdAt).getTime() / 1000),
+                }
+                : job.createdAt
+              : { seconds: Math.floor(Date.now() / 1000) },
+            userId: job.postedBy?._id || job.postedBy || "",
+            jobLink: job.jobLink || null,
+            visibility: job.visibility || "Public",
+            compensationAmount: job.compensationAmount,
+            currency: job.currency,
+            jobSite: job.jobSite,
+            jobSector: job.jobSector,
+            compensationType: job.compensationType,
+            translations: job.translations,
+          }));
+
+          console.log("Mapped jobs:", jobList);
+          setJobs(jobList);
+          setFilteredJobs(jobList);
           setPage(1);
-          setError("Unable to connect to server. Showing sample jobs.");
-        } else {
+          setRetryCount(0);
+          return;
+        } catch (error: any) {
+          console.error(`Error fetching jobs (attempt ${attempt + 1}):`, error);
+          attempt++;
+          if (attempt >= maxRetries) {
+            console.warn("Max retries reached, using mock data as fallback");
+            setJobs(mockJobs);
+            setFilteredJobs(mockJobs);
+            setPage(1);
+            setError("Unable to connect to server. Showing sample jobs.");
+            return;
+          }
           setRetryCount(attempt);
-          await new Promise((resolve) => setTimeout(resolve, 1000 * attempt)); // Exponential backoff
+          await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
         }
-      } finally {
-        setLoading(false);
       }
+    } finally {
+      setLoading(false);
     }
   };
 
