@@ -15,6 +15,7 @@ const routes = [
     path: "post-job",
     title: "Post a Job | HustleX",
     description: "Post a project and hire verified freelancers on HustleX.",
+    noindex: true,
   },
   {
     path: "how-it-works",
@@ -92,6 +93,18 @@ for (const route of routes) {
       /<!-- Structured Data: WebSite[\s\S]*?<\/script>\s*/i,
       ""
     );
+
+  if (route.noindex) {
+    html = html
+      .replace(
+        /<meta name="robots" content="[^"]*"/,
+        `<meta name="robots" content="noindex, nofollow"`
+      )
+      .replace(
+        /<meta name="googlebot" content="[^"]*"/,
+        `<meta name="googlebot" content="noindex, nofollow"`
+      );
+  }
 
   const outFile = join(root, "dist", route.path, "index.html");
   mkdirSync(dirname(outFile), { recursive: true });
