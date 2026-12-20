@@ -5,7 +5,7 @@ import { useAppSelector } from "../store/hooks"; // Import to access theme state
 import { useAuth } from "../store/hooks";
 import apiService from "../services/api";
 import { computeCityLocationStats } from "../utils/cityMarketRates";
-import { CardListSkeleton, Skeleton } from "../components/Skeleton";
+import { JobRowSkeleton, Skeleton } from "../components/Skeleton";
 import {
   Plus,
   Users,
@@ -64,7 +64,7 @@ const HiringDashboard: React.FC = () => {
     | "jobs"
     | "freelancers"
     | "profile"
-  >("freelancers");
+  >("overview");
 
   // Analytics state
   const [analyticsData, setAnalyticsData] = useState({
@@ -565,7 +565,7 @@ const HiringDashboard: React.FC = () => {
 
                 {/* Loading State */}
                 {jobsLoading && (
-                  <CardListSkeleton count={4} darkMode={darkMode} columns="grid-cols-1" showAvatar={false} />
+                  <JobRowSkeleton count={4} darkMode={darkMode} showActions={2} />
                 )}
 
                 {/* Jobs Grid */}
@@ -804,9 +804,19 @@ const HiringDashboard: React.FC = () => {
                     {t.dashboards?.monthlyTrends || "Monthly Trends"}
                   </h3>
                   {analyticsLoading ? (
-                    <div className="grid grid-cols-6 gap-2 sm:gap-3 items-end h-32 py-2">
+                    <div className="grid grid-cols-6 gap-2 sm:gap-3">
                       {[45, 70, 55, 85, 60, 75].map((h, idx) => (
-                        <Skeleton key={idx} darkMode={darkMode} className="w-full rounded-t-lg" />
+                        <div key={idx} className="text-center">
+                          <div className="flex flex-col items-center justify-end h-28 sm:h-32 gap-1">
+                            <Skeleton
+                              darkMode={darkMode}
+                              className="w-full rounded-t-lg"
+                              style={{ height: `${h}%` }}
+                            />
+                          </div>
+                          <Skeleton darkMode={darkMode} className="h-3 w-8 mx-auto mt-1.5" />
+                          <Skeleton darkMode={darkMode} className="h-2.5 w-5 mx-auto mt-1" />
+                        </div>
                       ))}
                     </div>
                   ) : (

@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
 import { useTranslation } from "../hooks/useTranslation";
-import { CardListSkeleton, Skeleton } from "../components/Skeleton";
+import { JobRowSkeleton, Skeleton } from "../components/Skeleton";
 import {
     Briefcase,
     CheckCircle,
@@ -339,16 +339,21 @@ const FreelancerApplicationsManagement: React.FC = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen px-4 sm:px-6 lg:px-8 py-8" style={{ background: darkMode ? "#000" : "#fff" }}>
-                <div className="max-w-6xl mx-auto space-y-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="min-h-screen px-4 sm:px-6 py-6 sm:py-8" style={{ background: darkMode ? "#000" : "#fff" }}>
+                <div className="max-w-5xl mx-auto space-y-6">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="space-y-2">
                             <Skeleton darkMode={darkMode} className="h-8 w-56" />
-                            <Skeleton darkMode={darkMode} className="h-4 w-40" />
+                            <Skeleton darkMode={darkMode} className="h-4 w-72 max-w-full" />
                         </div>
-                        <Skeleton darkMode={darkMode} className="h-10 w-64 rounded-xl" />
+                        <Skeleton darkMode={darkMode} className="h-11 w-full md:w-80 rounded-xl" />
                     </div>
-                    <CardListSkeleton count={6} darkMode={darkMode} columns="grid-cols-1 md:grid-cols-2" showAvatar={false} />
+                    <div className="flex items-center gap-2 overflow-hidden pb-2">
+                        {Array.from({ length: 5 }).map((_, idx) => (
+                            <Skeleton key={idx} darkMode={darkMode} className="h-11 w-28 rounded-xl shrink-0" />
+                        ))}
+                    </div>
+                    <JobRowSkeleton count={5} darkMode={darkMode} showActions={1} />
                 </div>
             </div>
         );

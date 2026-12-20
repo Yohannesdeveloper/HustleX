@@ -141,13 +141,37 @@ const InviteToJobModal: React.FC<InviteToJobModalProps> = ({
         </div>
 
         {loading ? (
-          <div className="py-4 space-y-3">
-            {Array.from({ length: 3 }).map((_, idx) => (
-              <div key={idx} className={`rounded-xl border p-3.5 space-y-2 ${darkMode ? "bg-white/[0.03] border-white/10" : "bg-gray-50 border-gray-200"}`}>
-                <Skeleton darkMode={darkMode} className="h-4 w-3/4" />
-                <Skeleton darkMode={darkMode} className="h-3 w-1/2" />
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Skeleton darkMode={darkMode} className="h-3 w-20" />
+              <div className="space-y-2">
+                {Array.from({ length: 3 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex items-start justify-between gap-3 p-3 rounded-xl border ${
+                      darkMode ? "bg-white/[0.03] border-white/10" : "bg-slate-50 border-slate-200"
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                      <Skeleton darkMode={darkMode} className="w-4 h-4 rounded-full mt-0.5 shrink-0" />
+                      <div className="flex-1 space-y-1.5 min-w-0">
+                        <Skeleton darkMode={darkMode} className="h-4 w-3/4" />
+                        <Skeleton darkMode={darkMode} className="h-3 w-1/2" />
+                      </div>
+                    </div>
+                    <Skeleton darkMode={darkMode} className="h-5 w-14 rounded-full shrink-0" />
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+            <div className="space-y-2">
+              <Skeleton darkMode={darkMode} className="h-3 w-28" />
+              <Skeleton darkMode={darkMode} className="h-24 w-full rounded-xl" />
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <Skeleton darkMode={darkMode} className="h-10 w-20 rounded-xl" />
+              <Skeleton darkMode={darkMode} className="h-10 w-36 rounded-xl" />
+            </div>
           </div>
         ) : successMsg ? (
           <div className="space-y-4 py-2">

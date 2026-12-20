@@ -51,18 +51,12 @@ const RoleSelection: React.FC = () => {
           navigate(`/job-details/${pendingJobId}`, { replace: true });
           return;
         }
-        // Otherwise go to profile setup
-        navigate("/profile-setup?role=freelancer", { replace: true });
+        navigate(redirectPath || "/dashboard/freelancer", { replace: true });
         return;
       }
 
       if (role === "client") {
-        // If they already have a complete company profile, go to dashboard
-        if (updatedUser.hasCompanyProfile) {
-          navigate(redirectPath || "/dashboard/hiring", { replace: true });
-        } else {
-          navigate("/profile-setup?role=client", { replace: true });
-        }
+        navigate(redirectPath || "/dashboard/hiring", { replace: true });
         return;
       }
     } catch (err: any) {

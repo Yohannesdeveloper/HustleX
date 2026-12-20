@@ -215,8 +215,7 @@ export const structuredData = {
     description: "Find and hire top freelancers in Ethiopia and worldwide on HustleX.",
     inLanguage: "en-US",
     hasPart: [
-      { "@type": "WebPage", name: "Find Jobs", url: "https://hustlexet.com/job-listings" },
-      { "@type": "WebPage", name: "Post a Job", url: "https://hustlexet.com/post-job" },
+      { "@type": "WebPage", name: "Job Listings", url: "https://hustlexet.com/job-listings" },
       { "@type": "WebPage", name: "How It Works", url: "https://hustlexet.com/how-it-works" },
       { "@type": "WebPage", name: "Pricing", url: "https://hustlexet.com/pricing" },
       { "@type": "WebPage", name: "About", url: "https://hustlexet.com/about-us" },

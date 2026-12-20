@@ -235,8 +235,11 @@ const API: React.FC = () => {
         }`}
       >
         <div className="max-w-4xl mx-auto space-y-6">
-          <Skeleton darkMode={darkMode} className="h-10 w-80 mx-auto" />
-          <Skeleton darkMode={darkMode} className="h-5 w-2/3 mx-auto" />
+          <div className="flex flex-col items-center space-y-4 pb-4">
+            <Skeleton darkMode={darkMode} className="h-7 w-40 rounded-full" />
+            <Skeleton darkMode={darkMode} className="h-11 w-80 max-w-full" />
+            <Skeleton darkMode={darkMode} className="h-5 w-2/3" />
+          </div>
           <Skeleton darkMode={darkMode} className="h-56 w-full rounded-2xl" />
           <Skeleton darkMode={darkMode} className="h-64 w-full rounded-2xl" />
         </div>
@@ -397,9 +400,27 @@ const API: React.FC = () => {
               )}
 
               {loading ? (
-                <div className="space-y-4 py-4">
-                  <Skeleton darkMode={darkMode} className="h-12 w-full rounded-xl" />
-                  <Skeleton darkMode={darkMode} className="h-16 w-full rounded-xl" />
+                <div className="space-y-4 py-2">
+                  <div className="space-y-2">
+                    {Array.from({ length: 2 }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
+                          darkMode ? "bg-black/40 border-white/10" : "bg-slate-50 border-slate-200"
+                        }`}
+                      >
+                        <div className="space-y-1.5 flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <Skeleton darkMode={darkMode} className="h-4 w-32" />
+                            <Skeleton darkMode={darkMode} className="h-4 w-14 rounded-full" />
+                          </div>
+                          <Skeleton darkMode={darkMode} className="h-3 w-52 max-w-full" />
+                        </div>
+                        <Skeleton darkMode={darkMode} className="w-8 h-8 rounded-lg shrink-0" />
+                      </div>
+                    ))}
+                  </div>
+                  <Skeleton darkMode={darkMode} className="h-24 w-full rounded-xl" />
                 </div>
               ) : (
                 <div className="space-y-6">

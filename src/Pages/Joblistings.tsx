@@ -11,7 +11,7 @@ import { JobListingsSEO } from "../components/SEO";
 import { categories } from "../constants/skills";
 import { isAdminAccount } from "../utils/admin";
 import { useTranslation } from "../hooks/useTranslation";
-import { CardListSkeleton } from "../components/Skeleton";
+import { JobRowSkeleton } from "../components/Skeleton";
 import FloatingDarkModeToggle from "../components/FloatingDarkModeToggle";
 import {
   Share2,
@@ -1193,7 +1193,7 @@ const JobListings: React.FC = () => {
           <div className="space-y-2 sm:space-y-3">
             {loading ? (
               <div className="py-4">
-                <CardListSkeleton count={6} darkMode={darkMode} columns="grid-cols-1" showAvatar={false} />
+                <JobRowSkeleton count={6} darkMode={darkMode} showActions={2} />
               </div>
             ) : error ? (
               <motion.div

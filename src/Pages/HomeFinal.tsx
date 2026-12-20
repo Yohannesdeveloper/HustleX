@@ -21,7 +21,7 @@ import FoldText from "../components/FoldText";
 import { AchievementBadge } from "../components/AchievementBadge";
 import StarRating from "../components/StarRating";
 import apiService from "../services/api";
-import { CardListSkeleton } from "../components/Skeleton";
+import { FreelancerCardGridSkeleton } from "../components/Skeleton";
 
 // Images
 import heroBackground from "../Images/Herobg.png";
@@ -953,7 +953,7 @@ const Home = () => {
                         </div>
 
                         {categoryLoading ? (
-                          <CardListSkeleton count={4} darkMode={darkMode} columns="grid-cols-1 sm:grid-cols-2" />
+                          <FreelancerCardGridSkeleton count={4} darkMode={darkMode} columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" />
                         ) : categoryError ? (
                           <p className="text-center py-10 text-sm text-red-400">{categoryError}</p>
                         ) : activeFreelancers.length === 0 ? (

@@ -450,7 +450,7 @@ const CompanyProfile: React.FC = () => {
   };
 
   if (loading) {
-    return <ProfilePageSkeleton darkMode={darkMode} />;
+    return <ProfilePageSkeleton darkMode={darkMode} variant="company" />;
   }
 
   return (

@@ -13,7 +13,7 @@ import FreelancerProfileModal from "./FreelancerProfileModal";
 import InviteToJobModal from "./InviteToJobModal";
 import { AchievementBadge } from "./AchievementBadge";
 import Pagination from "./Pagination";
-import { CardListSkeleton } from "./Skeleton";
+import { FreelancerCardGridSkeleton } from "./Skeleton";
 import { searchSkillsByAcronym } from "../constants/skills";
 
 const CACHE_KEY = "freelancers_cache";
@@ -565,7 +565,7 @@ const FindFreelancersTab: React.FC<FindFreelancersTabProps> = ({
       {/* Freelancers Grid */}
       <div ref={listContainerRef} className="flex-1 overflow-y-auto p-4 custom-scrollbar">
         {loading ? (
-          <CardListSkeleton count={6} darkMode={darkMode} columns="grid-cols-1 md:grid-cols-2 lg:grid-cols-3" />
+          <FreelancerCardGridSkeleton count={6} darkMode={darkMode} columns="grid-cols-1 md:grid-cols-2 lg:grid-cols-3" compact />
         ) : jobGate.locked ? (
           <motion.div
             className="flex items-center justify-center h-full px-6"

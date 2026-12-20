@@ -258,6 +258,8 @@ export const HireSEO: React.FC = () => {
       twitterTitle={twitterCard.hire.title}
       twitterDescription={twitterCard.hire.description}
       twitterImage={twitterCard.hire.image}
+      noindex={true}
+      nofollow={true}
       structuredData={structuredData.organization}
     />
   );

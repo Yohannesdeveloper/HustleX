@@ -64,6 +64,7 @@ const staticPageSEO = {
     keywords: ["post a job", "hire freelancers", "freelance project", "hire developers"],
     canonicalUrl: "https://hustlexet.com/post-job",
     ogImage: "https://hustlexet.com/og-image-hire.jpg",
+    noindex: true,
   },
   jobListings: {
     title: "Browse Freelance Jobs | Remote Opportunities — HustleX",
@@ -130,6 +131,7 @@ const injectMetadata = (html, meta, bodyHtml = "") => {
     .replace(/<meta name="title"[\s\S]*?>/gi, "")
     .replace(/<meta name="description"[\s\S]*?>/gi, "")
     .replace(/<meta name="keywords"[\s\S]*?>/gi, "")
+    .replace(/<meta name="robots"[\s\S]*?>/gi, "")
     .replace(/<link rel="canonical"[\s\S]*?>/gi, "")
     .replace(/<meta property="og:[\s\S]*?>/gi, "")
     .replace(/<meta name="twitter:[\s\S]*?>/gi, "")
@@ -146,6 +148,7 @@ const injectMetadata = (html, meta, bodyHtml = "") => {
   <title>${title}</title>
   <meta name="title" content="${title}" />
   <meta name="description" content="${desc}" />
+  ${meta.noindex ? `<meta name="robots" content="noindex, nofollow" />` : ""}
   ${keywords ? `<meta name="keywords" content="${keywords}" />` : ""}
   <link rel="canonical" href="${canonical}" />
   

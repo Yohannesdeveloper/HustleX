@@ -55,7 +55,7 @@ const ClientProfilePage: React.FC = () => {
   }, [slug]);
 
   if (loading) {
-    return <ProfilePageSkeleton darkMode={darkMode} />;
+    return <ProfilePageSkeleton darkMode={darkMode} variant="client" />;
   }
 
   if (error || !client) {

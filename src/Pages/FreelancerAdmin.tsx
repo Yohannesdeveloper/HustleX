@@ -299,7 +299,7 @@ const FreelancerAdmin: React.FC = () => {
         }`}
       >
         {loading ? (
-          <TableSkeleton rows={6} darkMode={darkMode} />
+          <TableSkeleton rows={6} darkMode={darkMode} variant="freelancers" />
         ) : error ? (
           <div className="py-14 px-6 text-center">
             <XCircle className="w-8 h-8 text-red-500 mx-auto mb-3" />

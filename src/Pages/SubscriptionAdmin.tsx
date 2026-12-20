@@ -312,7 +312,7 @@ const SubscriptionAdmin: React.FC = () => {
             }`}
           >
             {loading ? (
-              <TableSkeleton rows={6} darkMode={darkMode} />
+              <TableSkeleton rows={6} darkMode={darkMode} variant="subscriptions" />
             ) : activeTab === "pending" ? (
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-cyan-500/15">

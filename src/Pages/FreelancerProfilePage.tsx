@@ -88,7 +88,7 @@ const FreelancerProfilePage: React.FC = () => {
   }, [slug]);
 
   if (loading) {
-    return <ProfilePageSkeleton darkMode={darkMode} />;
+    return <ProfilePageSkeleton darkMode={darkMode} variant="freelancer" />;
   }
 
   if (error || !freelancer) {

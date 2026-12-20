@@ -230,7 +230,7 @@ function AppContent() {
           <Route
             path="/dashboard/hiring"
             element={
-              <ProtectedRoute requireRole="client" requireProfileComplete={true}>
+              <ProtectedRoute requireRole="client">
                 <Hiringdashboard />
               </ProtectedRoute>
             }
@@ -238,7 +238,7 @@ function AppContent() {
           <Route
             path="/dashboard/freelancer"
             element={
-              <ProtectedRoute requireRole="freelancer" requireProfileComplete={true}>
+              <ProtectedRoute requireRole="freelancer">
                 <FreelancingDashboard />
               </ProtectedRoute>
             }

@@ -5,7 +5,7 @@ import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import apiService from "../services/api";
 import { computeCityLocationStats } from "../utils/cityMarketRates";
-import { CardListSkeleton } from "../components/Skeleton";
+import { JobRowSkeleton } from "../components/Skeleton";
 import {
   Briefcase,
   Users,
@@ -847,7 +847,7 @@ const FreelancingDashboard: React.FC = () => {
               {t.dashboards?.browseJobs || "Browse Jobs"}
             </h2>
             {jobsLoading ? (
-              <CardListSkeleton count={4} darkMode={darkMode} columns="grid-cols-1" showAvatar={false} />
+              <JobRowSkeleton count={4} darkMode={darkMode} showActions={2} />
             ) : jobs.length === 0 ? (
               <div className={`text-center py-8 ${darkMode ? "text-gray-500" : "text-gray-400"}`}>
                 {t.dashboards?.noJobsFound || "No jobs found. Check back later for new opportunities!"}

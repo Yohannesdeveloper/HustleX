@@ -3969,14 +3969,15 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                 </p>
 
                 {freelancersLoading ? (
-                  <div className="space-y-2.5 text-left">
+                  <div className="space-y-2 text-left">
                     {Array.from({ length: 4 }).map((_, idx) => (
-                      <div key={idx} className={`p-3 rounded-xl border flex items-center gap-3 ${darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-gray-200"}`}>
+                      <div key={idx} className={`p-3 rounded-xl border flex items-center gap-3 ${darkMode ? "bg-gray-800/50 border-gray-700" : "bg-white border-gray-200"}`}>
                         <Skeleton darkMode={darkMode} className="w-10 h-10 rounded-full shrink-0" />
-                        <div className="flex-1 space-y-2">
+                        <div className="flex-1 min-w-0 space-y-1.5">
                           <Skeleton darkMode={darkMode} className="h-3.5 w-32" />
                           <Skeleton darkMode={darkMode} className="h-3 w-20" />
                         </div>
+                        <Skeleton darkMode={darkMode} className="h-3 w-12 shrink-0" />
                       </div>
                     ))}
                   </div>

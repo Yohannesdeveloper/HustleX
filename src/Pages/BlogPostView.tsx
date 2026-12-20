@@ -66,14 +66,36 @@ const BlogPostView: React.FC = () => {
 
   if (loading) {
     return (
-      <div className={`min-h-screen px-4 sm:px-6 lg:px-8 py-24 ${darkMode ? "bg-black text-white" : "bg-white text-black"}`}>
-        <div className="max-w-4xl mx-auto space-y-6">
-          <Skeleton darkMode={darkMode} className="h-10 w-3/4" />
-          <Skeleton darkMode={darkMode} className="h-5 w-48" />
-          <Skeleton darkMode={darkMode} className="h-72 w-full rounded-2xl" />
-          <Skeleton darkMode={darkMode} className="h-4 w-full" />
-          <Skeleton darkMode={darkMode} className="h-4 w-5/6" />
-        </div>
+      <div className={`min-h-screen ${darkMode ? "bg-black text-white" : "bg-white text-black"}`}>
+        <header
+          className={`${
+            darkMode ? "bg-black/60 border-white/10" : "bg-white/60 border-black/10"
+          } sticky top-0 z-10 backdrop-blur-md border-b`}
+        >
+          <div className="max-w-4xl mx-auto px-6 py-5 flex items-center justify-between">
+            <Skeleton darkMode={darkMode} className="h-9 w-32 rounded-lg" />
+            <Skeleton darkMode={darkMode} className="h-4 w-36" />
+          </div>
+        </header>
+        <main className="max-w-4xl mx-auto px-6 py-8 space-y-6">
+          <div className="space-y-3">
+            <Skeleton darkMode={darkMode} className="h-9 w-11/12" />
+            <Skeleton darkMode={darkMode} className="h-9 w-2/3" />
+          </div>
+          <div className="flex items-center gap-4">
+            <Skeleton darkMode={darkMode} className="h-4 w-28" />
+            <Skeleton darkMode={darkMode} className="h-4 w-24" />
+            <Skeleton darkMode={darkMode} className="h-4 w-16" />
+          </div>
+          <Skeleton darkMode={darkMode} className="h-80 w-full rounded-2xl" />
+          <div className="space-y-3 pt-2">
+            <Skeleton darkMode={darkMode} className="h-4 w-full" />
+            <Skeleton darkMode={darkMode} className="h-4 w-11/12" />
+            <Skeleton darkMode={darkMode} className="h-4 w-5/6" />
+            <Skeleton darkMode={darkMode} className="h-4 w-full" />
+            <Skeleton darkMode={darkMode} className="h-4 w-3/4" />
+          </div>
+        </main>
       </div>
     );
   }

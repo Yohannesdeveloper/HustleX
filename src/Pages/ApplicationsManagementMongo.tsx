@@ -5,7 +5,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
 import { useWebSocket } from "../context/WebSocketContext";
 import { useTranslation } from "../hooks/useTranslation";
-import { CardListSkeleton, Skeleton } from "../components/Skeleton";
+import { JobRowSkeleton, Skeleton } from "../components/Skeleton";
 // import Messaging from "../components/Messaging";
 import {
   Users,
@@ -1262,12 +1262,12 @@ const ApplicationsManagementMongo: React.FC = () => {
                 <Skeleton darkMode={darkMode} className="h-8 w-64" />
                 <Skeleton darkMode={darkMode} className="h-4 w-44" />
               </div>
-              <div className="flex gap-2">
-                <Skeleton darkMode={darkMode} className="h-10 w-32 rounded-xl" />
-                <Skeleton darkMode={darkMode} className="h-10 w-28 rounded-xl" />
+              <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+                <Skeleton darkMode={darkMode} className="h-11 w-full sm:w-72 rounded-xl" />
+                <Skeleton darkMode={darkMode} className="h-11 w-28 rounded-xl shrink-0" />
               </div>
             </div>
-            <CardListSkeleton count={6} darkMode={darkMode} columns="grid-cols-1 md:grid-cols-2" />
+            <JobRowSkeleton count={5} darkMode={darkMode} showActions={2} />
           </div>
         </div>
       </ErrorBoundary>

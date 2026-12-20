@@ -6,7 +6,7 @@ import { SearchCheck, CheckCircle2, XCircle, ChevronDown, ChevronUp } from "luci
 import api from "../services/api";
 import { Job } from "../types";
 import AdminLayout from "../components/AdminLayout";
-import { CardListSkeleton } from "../components/Skeleton";
+import { JobRowSkeleton } from "../components/Skeleton";
 
 const JobModeration: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
@@ -99,7 +99,7 @@ const JobModeration: React.FC = () => {
       )}
 
       {loading ? (
-        <CardListSkeleton count={4} darkMode={darkMode} columns="grid-cols-1 md:grid-cols-2" showAvatar={false} />
+        <JobRowSkeleton count={4} darkMode={darkMode} showActions={3} />
       ) : error ? (
         <div className="rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 px-4 py-3 text-sm font-medium mb-4">{error}</div>
       ) : jobs.length === 0 ? (

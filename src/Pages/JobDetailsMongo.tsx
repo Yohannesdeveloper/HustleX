@@ -565,16 +565,45 @@ const JobDetailsMongo: React.FC = () => {
     return (
       <div className={`min-h-screen ${darkMode ? "bg-black" : "bg-white"} p-6`}>
         <div className="max-w-6xl mx-auto">
-          {/* Skeleton header */}
-          <div className={`h-10 w-32 rounded-xl mb-8 animate-pulse ${darkMode ? "bg-gray-800" : "bg-gray-200"}`} />
+          <Skeleton darkMode={darkMode} className="h-10 w-32 rounded-xl mb-8" />
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2 space-y-4">
-              <div className={`h-64 rounded-3xl animate-pulse ${darkMode ? "bg-gray-800" : "bg-gray-200"}`} />
-              <div className={`h-48 rounded-3xl animate-pulse ${darkMode ? "bg-gray-800" : "bg-gray-200"}`} />
+            <div className="lg:col-span-2 space-y-6">
+              <div className={`rounded-3xl border p-6 space-y-4 ${darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-gray-200"}`}>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-2 flex-1">
+                    <Skeleton darkMode={darkMode} className="h-7 w-3/4" />
+                    <Skeleton darkMode={darkMode} className="h-4 w-1/2" />
+                  </div>
+                  <Skeleton darkMode={darkMode} className="h-7 w-20 rounded-full shrink-0" />
+                </div>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <Skeleton darkMode={darkMode} className="h-6 w-24 rounded-full" />
+                  <Skeleton darkMode={darkMode} className="h-6 w-28 rounded-full" />
+                  <Skeleton darkMode={darkMode} className="h-6 w-20 rounded-full" />
+                </div>
+              </div>
+              <div className={`rounded-3xl border p-6 space-y-3 ${darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-gray-200"}`}>
+                <Skeleton darkMode={darkMode} className="h-6 w-40" />
+                <Skeleton darkMode={darkMode} className="h-3.5 w-full" />
+                <Skeleton darkMode={darkMode} className="h-3.5 w-11/12" />
+                <Skeleton darkMode={darkMode} className="h-3.5 w-4/5" />
+                <Skeleton darkMode={darkMode} className="h-3.5 w-3/4" />
+              </div>
             </div>
-            <div className="space-y-4">
-              <div className={`h-40 rounded-3xl animate-pulse ${darkMode ? "bg-gray-800" : "bg-gray-200"}`} />
-              <div className={`h-56 rounded-3xl animate-pulse ${darkMode ? "bg-gray-800" : "bg-gray-200"}`} />
+            <div className="space-y-6">
+              <div className={`rounded-3xl border p-6 space-y-4 ${darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-gray-200"}`}>
+                <Skeleton darkMode={darkMode} className="h-6 w-36" />
+                <Skeleton darkMode={darkMode} className="h-12 w-full rounded-xl" />
+                <Skeleton darkMode={darkMode} className="h-4 w-3/4" />
+              </div>
+              <div className={`rounded-3xl border p-6 space-y-3 ${darkMode ? "bg-white/[0.03] border-white/10" : "bg-white border-gray-200"}`}>
+                <Skeleton darkMode={darkMode} className="h-5 w-32" />
+                <Skeleton darkMode={darkMode} className="h-2.5 w-full rounded-full" />
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Skeleton darkMode={darkMode} className="h-6 w-16 rounded-full" />
+                  <Skeleton darkMode={darkMode} className="h-6 w-20 rounded-full" />
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1504,10 +1533,19 @@ const JobDetailsMongo: React.FC = () => {
                   </div>
 
                   {loadingAiMatch ? (
-                    <div className="py-4 space-y-3">
-                      <Skeleton darkMode={darkMode} className="h-3 w-full rounded-full" />
-                      <Skeleton darkMode={darkMode} className="h-3 w-4/5" />
-                      <Skeleton darkMode={darkMode} className="h-3 w-3/5" />
+                    <div className="py-2 space-y-3.5">
+                      <div className="space-y-1.5">
+                        <div className="flex justify-between">
+                          <Skeleton darkMode={darkMode} className="h-3.5 w-44" />
+                          <Skeleton darkMode={darkMode} className="h-3.5 w-10" />
+                        </div>
+                        <Skeleton darkMode={darkMode} className="h-2.5 w-full rounded-full" />
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Skeleton darkMode={darkMode} className="h-5 w-16 rounded-full" />
+                        <Skeleton darkMode={darkMode} className="h-5 w-20 rounded-full" />
+                        <Skeleton darkMode={darkMode} className="h-5 w-14 rounded-full" />
+                      </div>
                     </div>
                   ) : aiMatch ? (
                     <div className="space-y-3.5">

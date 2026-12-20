@@ -21,24 +21,13 @@
 
   <!-- Core Service Pages - High Priority -->
   <url>
-    <loc>https://hustlexet.com/post-job</loc>
-    <lastmod>2026-10-21</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.95</priority>
-    <image:image>
-      <image:loc>https://hustlexet.com/Logo.png</image:loc>
-      <image:title>Hire Elite Freelancers on HustleX</image:title>
-    </image:image>
-  </url>
-
-  <url>
     <loc>https://hustlexet.com/job-listings</loc>
     <lastmod>2026-10-21</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.95</priority>
     <image:image>
       <image:loc>https://hustlexet.com/Logo.png</image:loc>
-      <image:title>Browse Freelance Jobs on HustleX</image:title>
+      <image:title>Job Listings on HustleX</image:title>
     </image:image>
   </url>
 

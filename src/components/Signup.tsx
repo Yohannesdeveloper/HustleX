@@ -132,6 +132,31 @@ const Signup: React.FC = () => {
     setError(null);
   };
 
+  const navigateAfterAuth = (loggedInUser: any, targetRole: string) => {
+    if ((!loggedInUser?.roles || loggedInUser.roles.length === 0) && !selectedRoleForLogin) {
+      navigate('/select-role', { replace: true, state: { redirectPath, pendingJobId } });
+      return;
+    }
+
+    if (isAdminAccount(loggedInUser)) {
+      navigate('/admin/dashboard', { replace: true });
+      return;
+    }
+
+    if (redirectPath && redirectPath !== "/job-listings") {
+      navigate(redirectPath, { replace: true });
+      return;
+    }
+
+    if (targetRole === 'freelancer') {
+      navigate('/dashboard/freelancer', { replace: true });
+    } else if (targetRole === 'client') {
+      navigate('/dashboard/hiring', { replace: true });
+    } else {
+      navigate("/job-listings", { replace: true });
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -165,40 +190,7 @@ const Signup: React.FC = () => {
         }
       }
 
-      // Navigate based on role and profile completion status
-      // Priority 0: If user has no roles, send to role selection
-      if (!loggedInUser?.roles || loggedInUser.roles.length === 0) {
-        navigate('/select-role', { replace: true, state: { redirectPath, pendingJobId } });
-        return;
-      }
-
-      // Priority 1: Admin users always go to admin panel
-      console.log("Login redirect check:", {
-        user: loggedInUser,
-        isAdmin: isAdminAccount(loggedInUser),
-        email: loggedInUser?.email,
-        roles: loggedInUser?.roles,
-        redirectPath
-      });
-      if (isAdminAccount(loggedInUser)) {
-        navigate('/admin/dashboard', { replace: true });
-        return;
-      }
-
-      // Priority 2: Use explicit redirect path if provided (e.g. from pricing/payment)
-      if (redirectPath && redirectPath !== "/job-listings") {
-        navigate(redirectPath, { replace: true });
-        return;
-      }
-
-      // Priority 3: Fallback to role-specific dashboard
-      if (targetRole === 'freelancer') {
-        navigate('/dashboard/freelancer', { replace: true });
-      } else if (targetRole === 'client') {
-        navigate('/dashboard/hiring', { replace: true });
-      } else {
-        navigate("/job-listings", { replace: true });
-      }
+      navigateAfterAuth(loggedInUser, targetRole);
     } catch (err: any) {
       console.error('Login error:', err);
       let errorMessage = "Invalid email or password. Please try again.";
@@ -264,7 +256,8 @@ const Signup: React.FC = () => {
         }
       }
 
-      // Let ProfileSetupRouter/RoleRouteGuard handle navigation
+      const targetRole = selectedRoleForLogin || loggedInUser?.currentRole || 'freelancer';
+      navigateAfterAuth(loggedInUser, targetRole);
     } catch (err: any) {
       console.error('Set password error:', err);
       let errorMessage = "Failed to set password. Please try again.";

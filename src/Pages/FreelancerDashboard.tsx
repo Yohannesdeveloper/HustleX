@@ -9,7 +9,7 @@ import { AchievementBadge, AchievementBadgesCard } from "../components/Achieveme
 import FreelancerFeedbackList from "../components/FreelancerFeedbackList";
 import FloatingDarkModeToggle from "../components/FloatingDarkModeToggle";
 import { useTranslation } from "../hooks/useTranslation";
-import { CardListSkeleton, Skeleton } from "../components/Skeleton";
+import { JobRowSkeleton, Skeleton } from "../components/Skeleton";
 import {
   Briefcase,
   DollarSign,
@@ -275,7 +275,7 @@ const FreelancerDashboard: React.FC = () => {
               </div>
             ))}
           </div>
-          <CardListSkeleton count={4} darkMode={darkMode} columns="grid-cols-1 md:grid-cols-2" showAvatar={false} />
+          <JobRowSkeleton count={4} darkMode={darkMode} showActions={1} />
         </div>
       </div>
     );
