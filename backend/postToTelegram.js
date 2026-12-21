@@ -1,5 +1,6 @@
 const axios = require("axios");
 const Company = require("./models/Company");
+const Job = require("./models/Job");
 const User = require("./models/User");
 
 function normalizeChatId(chatId) {
@@ -114,28 +115,41 @@ async function postJobToTelegram(job) {
   console.log("  Job title:", job?.title);
   console.log("  Job link:", jobLink);
 
-  // Check if company has valid tax ID and name
+  // Check if company has valid tax ID, name, and total jobs posted by client
   let hasValidTaxId = false;
   let companyName = job?.company ? String(job.company).trim() : "";
+  let jobsPostedCount = 1;
   try {
-    const company = await Company.findOne({ userId: job?.postedBy });
+    const [company, count] = await Promise.all([
+      Company.findOne({ userId: job?.postedBy }),
+      job?.postedBy ? Job.countDocuments({ postedBy: job.postedBy }) : Promise.resolve(1),
+    ]);
     hasValidTaxId = !!(company?.taxId && String(company.taxId).trim());
     if (!companyName && company?.companyName) {
       companyName = String(company.companyName).trim();
     }
+    if (typeof count === "number" && count > 0) {
+      jobsPostedCount = count;
+    }
   } catch (err) {
-    console.warn("Telegram: could not check company taxId:", err?.message);
+    console.warn("Telegram: could not check company/job count:", err?.message);
   }
 
   const taxBadge = hasValidTaxId ? " ✅ (Verified Tax ID)" : "";
 
-  const descPreview = job?.description
-    ? String(job.description).replace(/\s+/g, " ").trim().slice(0, 350) + (job.description.length > 350 ? "…" : "")
-    : "";
+  const rawDesc = job?.description ? String(job.description).replace(/\s+/g, " ").trim() : "";
+  const isTruncated = rawDesc.length > 350;
+  const descPreview = rawDesc ? rawDesc.slice(0, 350) : "Not specified";
+  const descLine = isTruncated && jobLink
+    ? `${escapeHtml(descPreview)} ... <a href="${escapeHtml(jobLink)}">[view details below]</a>`
+    : isTruncated
+      ? `${escapeHtml(descPreview)}…`
+      : escapeHtml(descPreview);
 
   const locationParts = [job?.city, job?.country].filter((v) => v && String(v).trim());
   const locationText = locationParts.length > 0 ? locationParts.join(", ") : "Not specified";
   const workMode = job?.workLocation || job?.jobSite || "";
+  const jobTypeDisplay = [workMode, job?.jobType].filter(Boolean).join(" - ") || "Not specified";
 
   const budgetText = [
     job?.budget || job?.compensationAmount || "Not specified",
@@ -144,11 +158,6 @@ async function postJobToTelegram(job) {
   ]
     .filter(Boolean)
     .join(" ");
-
-  const skillsText =
-    Array.isArray(job?.skills) && job.skills.length > 0
-      ? job.skills.slice(0, 6).map((s) => escapeHtml(s)).join(", ")
-      : "";
 
   const hashtags = Array.from(
     new Set(
@@ -168,34 +177,32 @@ async function postJobToTelegram(job) {
     )
   ).join(" ");
 
+  const clientLabel = companyName ? escapeHtml(companyName) : "Private Client";
+  const jobsPostedLabel = `${jobsPostedCount} ${jobsPostedCount === 1 ? "Job Posted" : "Jobs Posted"}`;
+
   const lines = [
-    `🚀 <b>New Job Approved on HustleX!</b>`,
-    `✨ <i>A new opportunity is now open for applications. Review the details below and apply directly!</i>`,
+    `<b>Job Title:</b> ${escapeHtml(job?.title || "Not specified")}${taxBadge}`,
     "",
-    `💼 <b>Job Title:</b> ${escapeHtml(job?.title || "Not specified")}${taxBadge}`,
-    companyName ? `🏢 <b>Company:</b> ${escapeHtml(companyName)}` : null,
-    job?.category ? `📂 <b>Category:</b> ${escapeHtml(job.category)}` : null,
-    `📌 <b>Job Type:</b> ${escapeHtml(job?.jobType || "Not specified")}${workMode ? ` • ${escapeHtml(workMode)}` : ""}`,
-    job?.jobSector ? `🏭 <b>Job Sector:</b> ${escapeHtml(job.jobSector)}` : null,
-    job?.experience ? `🎯 <b>Experience:</b> ${escapeHtml(job.experience)}` : null,
-    job?.education && job.education !== "Not specified" ? `🎓 <b>Education:</b> ${escapeHtml(job.education)}` : null,
-    job?.vacancies && Number(job.vacancies) > 1 ? `👥 <b>Vacancies:</b> ${escapeHtml(job.vacancies)}` : null,
-    skillsText ? `🛠 <b>Skills:</b> ${skillsText}` : null,
+    `<b>Job Type:</b> ${escapeHtml(jobTypeDisplay)}`,
     "",
-    `📝 <b>Short Description:</b>`,
-    `${descPreview ? escapeHtml(descPreview) : "Not specified"}`,
+    `<b>Work Location:</b> ${escapeHtml(locationText)}`,
     "",
-    `📍 <b>Location:</b> ${escapeHtml(locationText)}`,
-    `💰 <b>Budget / Salary:</b> ${escapeHtml(budgetText)}`,
-    job?.duration ? `⏳ <b>Duration:</b> ${escapeHtml(job.duration)}` : null,
-    job?.deadline ? `📅 <b>Deadline:</b> ${escapeHtml(job.deadline)}` : null,
-    jobLink ? `🌐 <b>Job Page:</b> <a href="${escapeHtml(jobLink)}">View Full Details</a>` : null,
-    job?.jobLink ? `🔗 <b>External Link:</b> <a href="${escapeHtml(job.jobLink)}">${escapeHtml(job.jobLink)}</a>` : null,
+    `<b>Salary/Compensation:</b> ${escapeHtml(budgetText)}`,
+    job?.deadline ? "" : null,
+    job?.deadline ? `<b>Deadline:</b> ${escapeHtml(job.deadline)}` : null,
     "",
-    "—",
-    `📢 <b>From HustleX — Ethiopia's #1 Freelance Marketplace</b>`,
-    `🌐 <a href="https://hustlexet.com">hustlexet.com</a> | 💼 <a href="https://hustlexet.com/job-listings">Job Listings</a> | 🤖 <a href="https://t.me/HustleXet_bot">@HustleXet_bot</a>`,
-    `📣 <a href="https://t.me/HustleXet">Channel</a> | 💬 <a href="https://t.me/HustleXsupport">Support</a> | 📘 <a href="https://www.facebook.com/HustleXeth">Facebook</a> | 📸 <a href="https://www.instagram.com/hustlexeth">Instagram</a> | 💼 <a href="https://www.linkedin.com/in/hustlex-ethio-hustle-359bb7452">LinkedIn</a> | 🐦 <a href="https://www.twitter.com/HustleX123">X</a> | 🎵 <a href="https://www.tiktok.com/@hustlex90">TikTok</a> | 📌 <a href="https://www.pinterest.com/hustlexet/">Pinterest</a>`,
+    `<b>Description:</b>`,
+    descLine,
+    job?.jobLink ? "" : null,
+    job?.jobLink ? `<b>External Link:</b> <a href="${escapeHtml(job.jobLink)}">${escapeHtml(job.jobLink)}</a>` : null,
+    "__________________",
+    "",
+    clientLabel,
+    jobsPostedLabel,
+    "__________________",
+    "",
+    `<b>From:</b> <a href="https://hustlexet.com">hustlexet.com</a> | <a href="https://t.me/HustleXet_bot">@HustleXet_bot</a> | <a href="https://t.me/HustleXet">@HustleXet</a> | <a href="https://t.me/HustleXsupport">@HustleXsupport</a>`,
+    `📘 <a href="https://www.facebook.com/HustleXeth">Facebook</a> | 📸 <a href="https://www.instagram.com/hustlexeth">Instagram</a> | 💼 <a href="https://www.linkedin.com/in/hustlex-ethio-hustle-359bb7452">LinkedIn</a> | 🐦 <a href="https://www.twitter.com/HustleX123">X</a> | 🎵 <a href="https://www.tiktok.com/@hustlex90">TikTok</a> | 📌 <a href="https://www.pinterest.com/hustlexet/">Pinterest</a>`,
     "",
     hashtags,
   ].flat().filter((x) => x != null);
