@@ -41,6 +41,7 @@ export default defineConfig({
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
           'redux-vendor': ['@reduxjs/toolkit', 'react-redux'],
           'motion-vendor': ['framer-motion'],
+          'gsap-vendor': ['gsap'],
           'icons-vendor': ['lucide-react', 'react-icons'],
           'i18n-vendor': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
           'network-vendor': ['axios', 'socket.io-client'],

@@ -377,7 +377,7 @@ const Home = () => {
                         </span>
                         <FoldText
                           text={t.hero.title}
-                          splitBy="char"
+                          splitBy="word"
                           trigger="mount"
                           duration={0.48}
                           stagger={0.018}
@@ -392,7 +392,7 @@ const Home = () => {
                         />{" "}
                         <FoldText
                           text={t.hero.titleHighlight}
-                          splitBy="char"
+                          splitBy="word"
                           trigger="mount"
                           duration={0.48}
                           stagger={0.018}
@@ -513,7 +513,7 @@ const Home = () => {
                     <h2 className="text-lg sm:text-2xl font-bold tracking-tight">
                       <FoldText
                         text={t.companies.trustedBy}
-                        splitBy="char"
+                        splitBy="word"
                         trigger="scroll"
                         duration={0.45}
                         stagger={0.016}
@@ -529,7 +529,7 @@ const Home = () => {
                       />{" "}
                       <FoldText
                         text={t.companies.companies}
-                        splitBy="char"
+                        splitBy="word"
                         trigger="scroll"
                         duration={0.45}
                         stagger={0.016}
@@ -608,7 +608,7 @@ const Home = () => {
                     <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
                       <FoldText
                         text={t.howItWorks.title.split(" ")[0]}
-                        splitBy="char"
+                        splitBy="word"
                         trigger="scroll"
                         duration={0.45}
                         stagger={0.018}
@@ -624,7 +624,7 @@ const Home = () => {
                       />{" "}
                       <FoldText
                         text={t.howItWorks.title.split(" ").slice(1).join(" ")}
-                        splitBy="char"
+                        splitBy="word"
                         trigger="scroll"
                         duration={0.45}
                         stagger={0.018}
@@ -824,7 +824,7 @@ const Home = () => {
                     <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
                       <FoldText
                         text={`${t.categories.popularCategories.split(" ")[0]} ${t.categories.popularCategories.split(" ")[1]}`}
-                        splitBy="char"
+                        splitBy="word"
                         trigger="scroll"
                         duration={0.45}
                         stagger={0.018}
@@ -840,7 +840,7 @@ const Home = () => {
                       />{" "}
                       <FoldText
                         text={t.categories.popularCategories.split(" ").slice(2).join(" ")}
-                        splitBy="char"
+                        splitBy="word"
                         trigger="scroll"
                         duration={0.45}
                         stagger={0.018}
@@ -1119,7 +1119,7 @@ const Home = () => {
                     <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
                       <FoldText
                         text={t.categories.eliteFreelancers.split(" ")[0]}
-                        splitBy="char"
+                        splitBy="word"
                         trigger="scroll"
                         duration={0.45}
                         stagger={0.018}
@@ -1135,7 +1135,7 @@ const Home = () => {
                       />{" "}
                       <FoldText
                         text={t.categories.eliteFreelancers.split(" ").slice(1).join(" ")}
-                        splitBy="char"
+                        splitBy="word"
                         trigger="scroll"
                         duration={0.45}
                         stagger={0.018}
@@ -1268,7 +1268,7 @@ const Home = () => {
                         <>
                           <FoldText
                             text={firstPart}
-                            splitBy="char"
+                            splitBy="word"
                             trigger="scroll"
                             duration={0.45}
                             stagger={0.018}
@@ -1287,7 +1287,7 @@ const Home = () => {
                               {" "}
                               <FoldText
                                 text={secondPart}
-                                splitBy="char"
+                                splitBy="word"
                                 trigger="scroll"
                                 duration={0.45}
                                 stagger={0.018}
@@ -1467,7 +1467,7 @@ const Home = () => {
                           <>
                             <FoldText
                               text={firstPart}
-                              splitBy="char"
+                              splitBy="word"
                               trigger="scroll"
                               duration={0.45}
                               stagger={0.018}
@@ -1486,7 +1486,7 @@ const Home = () => {
                                 {" "}
                                 <FoldText
                                   text={secondPart}
-                                  splitBy="char"
+                                  splitBy="word"
                                   trigger="scroll"
                                   duration={0.45}
                                   stagger={0.018}
@@ -1607,7 +1607,7 @@ const Home = () => {
                     <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-5">
                       <FoldText
                         text={t.cta.title}
-                        splitBy="char"
+                        splitBy="word"
                         trigger="scroll"
                         duration={0.45}
                         stagger={0.018}
