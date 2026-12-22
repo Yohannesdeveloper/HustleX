@@ -56,14 +56,21 @@ const TextLoop: React.FC<TextLoopProps> = ({
   const maskId = `textloop-mask-${uid}`;
 
   const [isHovered, setIsHovered] = useState(false);
-  const [offset, setOffset] = useState(0);
   const offsetRef = useRef(0);
+  const textPathARef = useRef<SVGTextPathElement | null>(null);
+  const textPathBRef = useRef<SVGTextPathElement | null>(null);
   const dragRef = useRef<{ active: boolean; startX: number; lastX: number }>({
     active: false,
     startX: 0,
     lastX: 0,
   });
   const scrollBoostRef = useRef(0);
+
+  const applyOffset = (val: number) => {
+    const str = `${val}%`;
+    if (textPathARef.current) textPathARef.current.setAttribute("startOffset", str);
+    if (textPathBRef.current) textPathBRef.current.setAttribute("startOffset", str);
+  };
 
   const displayText = useMemo(() => {
     const base = uppercase ? text.toUpperCase() : text;
@@ -124,7 +131,7 @@ const TextLoop: React.FC<TextLoopProps> = ({
         const sign = direction === "reverse" ? 1 : -1;
         offsetRef.current = (offsetRef.current + sign * effectiveSpeed * dt * 10) % 50;
         if (offsetRef.current > 0) offsetRef.current -= 50;
-        setOffset(offsetRef.current);
+        applyOffset(offsetRef.current);
       }
 
       rafId = requestAnimationFrame(tick);
@@ -146,14 +153,18 @@ const TextLoop: React.FC<TextLoopProps> = ({
     dragRef.current.lastX = e.clientX;
     offsetRef.current = (offsetRef.current + dx * 0.05) % 50;
     if (offsetRef.current > 0) offsetRef.current -= 50;
-    setOffset(offsetRef.current);
+    applyOffset(offsetRef.current);
   };
 
   const handlePointerUp = () => {
     dragRef.current.active = false;
   };
 
-  const renderRibbonSvg = (angleOffset = 0, keySuffix = "") => (
+  const renderRibbonSvg = (
+    angleOffset = 0,
+    keySuffix = "",
+    tpRef?: React.RefObject<SVGTextPathElement | null>
+  ) => (
     <svg
       key={keySuffix}
       viewBox={`0 0 ${svgWidth} ${svgHeight}`}
@@ -202,8 +213,9 @@ const TextLoop: React.FC<TextLoopProps> = ({
           className="font-sans"
         >
           <textPath
+            ref={tpRef}
             href={`#${pathId}${keySuffix}`}
-            startOffset={`${offset}%`}
+            startOffset="0%"
           >
             {displayText}
           </textPath>
@@ -224,13 +236,13 @@ const TextLoop: React.FC<TextLoopProps> = ({
     >
       {cross ? (
         <div className="relative">
-          {renderRibbonSvg(crossAngle, "-a")}
+          {renderRibbonSvg(crossAngle, "-a", textPathARef)}
           <div className="absolute inset-0 flex items-center">
-            {renderRibbonSvg(-crossAngle, "-b")}
+            {renderRibbonSvg(-crossAngle, "-b", textPathBRef)}
           </div>
         </div>
       ) : (
-        renderRibbonSvg(0, "")
+        renderRibbonSvg(0, "", textPathARef)
       )}
     </div>
   );

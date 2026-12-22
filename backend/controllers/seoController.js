@@ -749,6 +749,7 @@ Allow: /api/jobs$
 Allow: /api/jobs?
 
 Sitemap: https://hustlexet.com/sitemap.xml
+Agentmap: https://hustlexet.com/.well-known/ard.json
 `;
   res.header("Content-Type", "text/plain");
   res.send(robots);

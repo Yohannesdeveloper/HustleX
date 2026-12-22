@@ -1,43 +1,33 @@
 {
-  "schema_version": "1.0",
-  "name": "HustleX",
-  "description": "Ethiopia's freelance marketplace connecting businesses with vetted web developers, UI/UX designers, AI specialists, and digital professionals.",
-  "url": "https://hustlexet.com",
-  "documentation": "https://hustlexet.com/llms.txt",
-  "contact": {
-    "email": "support@hustlexet.com",
-    "url": "https://hustlexet.com/contact-us"
-  },
-  "resources": [
+  "@context": "https://schema.org",
+  "@type": "AgentCatalog",
+  "specVersion": "1.0",
+  "entries": [
     {
-      "name": "Job Listings",
-      "description": "Browse and search public freelance job postings.",
+      "@type": "AgenticResource",
+      "identifier": "urn:air:hustlexet:web:job-listings",
+      "displayName": "HustleX Job Listings",
+      "type": "webpage",
+      "description": "Browse and search public freelance job listings across software development, design, marketing, and AI in Ethiopia and worldwide.",
       "url": "https://hustlexet.com/job-listings",
-      "type": "webpage"
+      "representativeQueries": [
+        "Find freelance jobs in Ethiopia on HustleX",
+        "Browse remote developer and designer job listings",
+        "Search active freelance projects on HustleX"
+      ]
     },
     {
-      "name": "How It Works",
-      "description": "Overview of the HustleX hiring and freelancing workflow.",
+      "@type": "AgenticResource",
+      "identifier": "urn:air:hustlexet:web:documentation",
+      "displayName": "HustleX Platform Guide",
+      "type": "webpage",
+      "description": "Learn how HustleX connects businesses with vetted freelancers, pricing plans, and frequently asked questions.",
       "url": "https://hustlexet.com/how-it-works",
-      "type": "webpage"
-    },
-    {
-      "name": "Pricing",
-      "description": "Subscription plans and fees for clients.",
-      "url": "https://hustlexet.com/pricing",
-      "type": "webpage"
-    },
-    {
-      "name": "Blog",
-      "description": "Articles and guides on freelancing and remote hiring in Ethiopia.",
-      "url": "https://hustlexet.com/blog",
-      "type": "webpage"
-    },
-    {
-      "name": "FAQ",
-      "description": "Frequently asked questions about HustleX.",
-      "url": "https://hustlexet.com/faq",
-      "type": "webpage"
+      "representativeQueries": [
+        "How does HustleX work for clients and freelancers?",
+        "What are the fees and pricing plans on HustleX?",
+        "How to hire Ethiopian freelancers on HustleX"
+      ]
     }
   ]
 }
