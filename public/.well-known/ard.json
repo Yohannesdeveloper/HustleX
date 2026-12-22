@@ -7,7 +7,7 @@
       "@type": "AgenticResource",
       "identifier": "urn:air:hustlexet:web:job-listings",
       "displayName": "HustleX Job Listings",
-      "type": "webpage",
+      "type": "text/html",
       "description": "Browse and search public freelance job listings across software development, design, marketing, and AI in Ethiopia and worldwide.",
       "url": "https://hustlexet.com/job-listings",
       "representativeQueries": [
@@ -20,7 +20,7 @@
       "@type": "AgenticResource",
       "identifier": "urn:air:hustlexet:web:documentation",
       "displayName": "HustleX Platform Guide",
-      "type": "webpage",
+      "type": "text/html",
       "description": "Learn how HustleX connects businesses with vetted freelancers, pricing plans, and frequently asked questions.",
       "url": "https://hustlexet.com/how-it-works",
       "representativeQueries": [
