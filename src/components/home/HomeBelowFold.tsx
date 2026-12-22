@@ -1,0 +1,1403 @@
+import React, { Suspense, lazy, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Link } from "react-router-dom";
+import { useTranslation } from "../../hooks/useTranslation";
+import { getLocalizedCategory, getLocalizedExtraTestimonials, getLocalizedEliteFreelancers } from "../../utils/homeLocalization";
+import { SpotlightCard } from "../ui/SpotlightCard";
+import { AnimatedCounter } from "../ui/AnimatedCounter";
+import { MagneticButton } from "../ui/MagneticButton";
+import { AchievementBadge } from "../AchievementBadge";
+import StarRating from "../StarRating";
+import apiService from "../../services/api";
+import { FreelancerCardGridSkeleton } from "../Skeleton";
+
+import avatar2 from "../../Images/Freelancers/Samuel.webp";
+import avatar3 from "../../Images/Freelancers/messie.webp";
+import avatar4 from "../../Images/Teams/Dagi.webp";
+import beuLogo from "../../assets/logos/beu.webp";
+
+import {
+  Search, ArrowRight, Zap, CheckCircle2, Star, Users, Briefcase,
+  TrendingUp, Award, HelpCircle, ChevronDown, ChevronUp, Code2, PenTool,
+  Megaphone, FileText, Languages, Building2, UserCheck, Globe2, Layers,
+  Bot, Video, ShoppingCart, Headphones, HeartPulse, Scale, Compass,
+  Shield, GraduationCap, Camera, Wallet, FileCheck2, MessageSquare,
+  Heart, Rocket, Quote, Lock, MapPin, X, Calculator, HardHat, Hotel,
+  Utensils, Truck, Factory, Sprout, Wrench, Sparkles, Scissors,
+  HandHeart, Landmark, Dumbbell,
+} from "lucide-react";
+
+import {
+  FaFacebook, FaLinkedin, FaInstagram, FaPinterest, FaYoutube, FaTelegramPlane,
+} from "react-icons/fa";
+import { FaXTwitter, FaTiktok } from "react-icons/fa6";
+
+const TextLoop = lazy(() => import("../TextLoop"));
+
+interface HomeBelowFoldProps {
+  darkMode: boolean;
+  language: string;
+  isAuthenticated: boolean;
+  mountChatBot: boolean;
+  navigate: (to: string) => void;
+  navigateWithAuth: (targetPath: string) => void;
+  handleGetStarted: () => void;
+}
+
+const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
+  darkMode,
+  language,
+  isAuthenticated,
+  mountChatBot,
+  navigate,
+  navigateWithAuth,
+  handleGetStarted,
+}) => {
+  const t = useTranslation();
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [categoryFreelancersCache, setCategoryFreelancersCache] = useState<Record<string, any[]>>({});
+  const [categoryLoading, setCategoryLoading] = useState(false);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [categorySearch, setCategorySearch] = useState("");
+  const [showAllCategories, setShowAllCategories] = useState(false);
+  const [openFaqIndices, setOpenFaqIndices] = useState<number[]>([0]);
+
+  const handleToggleCategory = async (categoryTitle: string) => {
+    if (activeCategory === categoryTitle) {
+      setActiveCategory(null);
+      setCategorySearch("");
+      return;
+    }
+
+    setActiveCategory(categoryTitle);
+    setCategoryError(null);
+    setCategorySearch("");
+
+    if (categoryFreelancersCache[categoryTitle]) {
+      return;
+    }
+
+    try {
+      setCategoryLoading(true);
+      const data = await apiService.getPublicFreelancers(categoryTitle, 30);
+      const list = Array.isArray(data?.freelancers) ? data.freelancers : [];
+      setCategoryFreelancersCache((prev) => ({
+        ...prev,
+        [categoryTitle]: list,
+      }));
+    } catch (err) {
+      console.error(`Error loading ${categoryTitle} freelancers:`, err);
+      setCategoryError("Unable to load freelancers right now. Please try again.");
+    } finally {
+      setCategoryLoading(false);
+    }
+  };
+
+  const activeFreelancers = activeCategory ? categoryFreelancersCache[activeCategory] || [] : [];
+  const filteredCategoryFreelancers = activeFreelancers.filter((freelancer) => {
+    const q = categorySearch.trim().toLowerCase();
+    if (!q) return true;
+    const profile = freelancer.profile || {};
+    const fullName = `${profile.firstName || ""} ${profile.lastName || ""}`.toLowerCase();
+    const primarySkill = String(profile.primarySkill || "").toLowerCase();
+    const location = String(profile.location || "").toLowerCase();
+    const skills = Array.isArray(profile.skills) ? profile.skills.join(" ").toLowerCase() : "";
+    return (
+      fullName.includes(q) ||
+      primarySkill.includes(q) ||
+      location.includes(q) ||
+      skills.includes(q)
+    );
+  });
+
+  const toggleFaq = (index: number) => {
+    setOpenFaqIndices((prev) =>
+      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]
+    );
+  };
+
+  const homeFaqs = [
+    { question: t.faq.whatIsHustleX, answer: t.faq.whatIsHustleXAnswer },
+    { question: t.faq.howDoIGetStartedAsFreelancer, answer: t.faq.howDoIGetStartedAsFreelancerAnswer },
+    { question: t.faq.howDoIPostJobAsClient, answer: t.faq.howDoIPostJobAsClientAnswer },
+    { question: t.faq.whatAreTheFees, answer: t.faq.whatAreTheFeesAnswer },
+    { question: t.faq.howDoICommunicate, answer: t.faq.howDoICommunicateAnswer },
+    { question: t.faq.isCustomerSupportAvailable, answer: t.faq.isCustomerSupportAvailableAnswer },
+  ];
+
+  const logos: { src: string; alt: string; w: number; h: number }[] = [
+    { src: "/logos/Airlines.webp", alt: "Ethiopian Airlines", w: 72, h: 64 },
+    { src: "/logos/etc.webp", alt: "Ethio Telecom", w: 150, h: 46 },
+    { src: "/logos/cbe.webp", alt: "Commercial Bank of Ethiopia", w: 128, h: 64 },
+    { src: "/logos/telebirr.webp", alt: "Telebirr", w: 64, h: 64 },
+    { src: "/logos/Awash.webp", alt: "Awash Bank", w: 64, h: 64 },
+    { src: "/logos/chapa.svg", alt: "Chapa", w: 120, h: 120 },
+    { src: "/logos/CBE-Birr-01.webp", alt: "CBE Birr", w: 63, h: 64 },
+    { src: "/logos/AAU.webp", alt: "Addis Ababa University", w: 64, h: 64 },
+    { src: beuLogo, alt: "BeU Delivery", w: 64, h: 64 },
+    { src: "/logos/gift.webp", alt: "Gift Real Estate", w: 61, h: 64 },
+    { src: "/logos/dashen-bank.webp", alt: "Dashen Bank", w: 62, h: 64 },
+    { src: "/logos/bank-of-abyssinia.webp", alt: "Bank of Abyssinia", w: 98, h: 64 },
+    { src: "/logos/safaricom-ethiopia.svg", alt: "Safaricom Ethiopia", w: 320, h: 320 },
+    { src: "/logos/ride-ethiopia.svg", alt: "RIDE", w: 112, h: 112 },
+    { src: "/logos/hibret-bank.svg", alt: "Hibret Bank", w: 512, h: 150 },
+    { src: "/logos/zemen-bank.webp", alt: "Zemen Bank", w: 112, h: 64 },
+    { src: "/logos/coop-bank-oromia.svg", alt: "Cooperative Bank of Oromia", w: 112, h: 112 },
+    { src: "/logos/nib-bank.webp", alt: "Nib International Bank", w: 64, h: 64 },
+    { src: "/logos/wegagen-bank.webp", alt: "Wegagen Bank", w: 80, h: 64 },
+    { src: "/logos/bunna-bank.webp", alt: "Bunna Bank", w: 150, h: 60 },
+    { src: "/logos/enat-bank.webp", alt: "Enat Bank", w: 129, h: 56 },
+    { src: "/logos/amhara-bank.svg", alt: "Amhara Bank", w: 512, h: 512 },
+    { src: "/logos/ethiopian-insurance.webp", alt: "Ethiopian Insurance Corporation", w: 64, h: 64 },
+  ];
+
+  const categories = [
+    { icon: Code2, title: "Technology & Software", count: "Developer, IT Support, DevOps", accent: "from-cyan-500 to-blue-600" },
+    { icon: Bot, title: "Artificial Intelligence & Data Science", count: "AI Engineer, Data Analyst", accent: "from-cyan-400 to-blue-600" },
+    { icon: PenTool, title: "Design & Creative", count: "Graphic Designer, UI/UX Designer", accent: "from-sky-500 to-indigo-600" },
+    { icon: Megaphone, title: "Marketing & Advertising", count: "Digital Marketer, SEO Specialist", accent: "from-cyan-400 to-teal-600" },
+    { icon: TrendingUp, title: "Sales & Business Development", count: "Sales Agent, Account Manager", accent: "from-emerald-500 to-cyan-600" },
+    { icon: Calculator, title: "Accounting & Finance", count: "Accountant, Auditor, Banker", accent: "from-slate-500 to-blue-600" },
+    { icon: Building2, title: "Business & Management", count: "Manager, Business Analyst", accent: "from-slate-500 to-cyan-600" },
+    { icon: Users, title: "Human Resources & Recruitment", count: "HR Officer, Recruiter", accent: "from-indigo-500 to-cyan-500" },
+    { icon: Layers, title: "Administration & Office Support", count: "Receptionist, Secretary", accent: "from-sky-500 to-blue-600" },
+    { icon: Headphones, title: "Customer Service & Support", count: "Call Center Agent, Support Rep", accent: "from-teal-500 to-emerald-600" },
+    { icon: HeartPulse, title: "Healthcare & Medical", count: "Doctor, Nurse, Pharmacist", accent: "from-cyan-500 to-rose-500" },
+    { icon: GraduationCap, title: "Education & Training", count: "Teacher, Tutor, Lecturer", accent: "from-indigo-500 to-blue-600" },
+    { icon: Compass, title: "Engineering", count: "Civil, Mechanical, Electrical", accent: "from-sky-600 to-cyan-600" },
+    { icon: HardHat, title: "Construction & Architecture", count: "Architect, Contractor, Mason", accent: "from-amber-500 to-orange-600" },
+    { icon: Scale, title: "Legal & Compliance", count: "Lawyer, Legal Advisor", accent: "from-slate-600 to-blue-700" },
+    { icon: Video, title: "Media & Entertainment", count: "Photographer, Actor, Video Editor", accent: "from-blue-500 to-indigo-600" },
+    { icon: Languages, title: "Writing & Translation", count: "Copywriter, Translator, Editor", accent: "from-blue-500 to-cyan-500" },
+    { icon: Hotel, title: "Hospitality & Tourism", count: "Hotel Staff, Tour Guide", accent: "from-teal-500 to-cyan-600" },
+    { icon: Utensils, title: "Food & Beverage", count: "Chef, Waiter, Barista", accent: "from-orange-500 to-amber-500" },
+    { icon: Truck, title: "Transportation & Logistics", count: "Driver, Courier, Dispatcher", accent: "from-cyan-600 to-slate-600" },
+    { icon: Factory, title: "Manufacturing & Production", count: "Machine Operator, Factory Worker", accent: "from-slate-500 to-cyan-700" },
+    { icon: Sprout, title: "Agriculture & Livestock", count: "Farmer, Agronomist, Vet", accent: "from-emerald-500 to-green-600" },
+    { icon: ShoppingCart, title: "Retail & E-commerce", count: "Cashier, Store Manager", accent: "from-cyan-500 to-emerald-500" },
+    { icon: Wrench, title: "Skilled Trades & Maintenance", count: "Electrician, Plumber, Mechanic", accent: "from-amber-600 to-cyan-600" },
+    { icon: Sparkles, title: "Domestic & Personal Services", count: "Cleaner, Babysitter, Housekeeper", accent: "from-sky-400 to-indigo-500" },
+    { icon: Scissors, title: "Beauty, Fashion & Wellness", count: "Barber, Makeup Artist, Tailor", accent: "from-pink-500 to-purple-500" },
+    { icon: Shield, title: "Security & Safety", count: "Security Guard, Safety Officer", accent: "from-cyan-600 to-slate-700" },
+    { icon: HandHeart, title: "NGO & Humanitarian Services", count: "Project Officer, Social Worker", accent: "from-teal-500 to-emerald-500" },
+    { icon: Landmark, title: "Government & Public Services", count: "Civil Servant, Policy Officer", accent: "from-blue-600 to-slate-600" },
+    { icon: Dumbbell, title: "Sports & Fitness", count: "Coach, Personal Trainer", accent: "from-emerald-500 to-cyan-500" },
+  ];
+
+  return (
+    <>
+                {/* ================= TRUSTED COMPANIES MARQUEE ================= */}
+                <section
+                  className={`relative z-10 py-12 sm:py-16 overflow-hidden ${darkMode
+                    ? "bg-[#000000]"
+                    : "bg-slate-50"
+                    }`}
+                >
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex items-center justify-center gap-2.5 mb-8 text-center">
+                      <Award className={`w-5 h-5 shrink-0 ${darkMode ? "text-zinc-400" : "text-slate-500"}`} />
+                      <h2 className="text-lg sm:text-2xl font-bold tracking-tight">
+                        <span className={darkMode ? "text-white" : "text-slate-900"}>
+                          {t.companies.trustedBy}
+                        </span>{" "}
+                        <span className="fold-text-cyan-gradient">
+                          {t.companies.companies}
+                        </span>
+                      </h2>
+                    </div>
+
+                    <div className="space-y-6 overflow-hidden select-none [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+                      {/* Marquee 1: Right to Left */}
+                      <div className="flex w-max company-marquee-track hover:[animation-play-state:paused]">
+                        {[0, 1].map((copy) => (
+                          <div
+                            key={`logo-track-rtl-${copy}`}
+                            className="flex shrink-0 items-center gap-12 sm:gap-16 pr-12 sm:pr-16"
+                            aria-hidden={copy === 1}
+                          >
+                            {logos.map((logo, i) => (
+                              <img
+                                key={`logo-rtl-${copy}-${i}`}
+                                src={logo.src}
+                                alt={copy === 0 ? logo.alt : ""}
+                                width={logo.w}
+                                height={logo.h}
+                                loading="lazy"
+                                decoding="async"
+                                className={`h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain rounded-xl opacity-75 hover:opacity-100 transition-opacity duration-200 ${darkMode && logo.src === "/logos/etc.webp" ? "bg-white/95 px-2.5 py-1 opacity-90" : ""}`}
+                              />
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Marquee 2: Left to Right */}
+                      <div className="flex w-max company-marquee-track-reverse hover:[animation-play-state:paused]">
+                        {[0, 1].map((copy) => (
+                          <div
+                            key={`logo-track-ltr-${copy}`}
+                            className="flex shrink-0 items-center gap-12 sm:gap-16 pr-12 sm:pr-16"
+                            aria-hidden={copy === 1}
+                          >
+                            {[...logos].reverse().map((logo, i) => (
+                              <img
+                                key={`logo-ltr-${copy}-${i}`}
+                                src={logo.src}
+                                alt={copy === 0 ? logo.alt : ""}
+                                width={logo.w}
+                                height={logo.h}
+                                loading="lazy"
+                                decoding="async"
+                                className={`h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain rounded-xl opacity-75 hover:opacity-100 transition-opacity duration-200 ${darkMode && logo.src === "/logos/etc.webp" ? "bg-white/95 px-2.5 py-1 opacity-90" : ""}`}
+                              />
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* ================= HOW IT WORKS (CONNECTED BENTO STEPPER) ================= */}
+                <section
+                  style={{ contentVisibility: "auto", containIntrinsicSize: "auto 600px" }}
+                  className={`relative z-10 py-20 sm:py-24 overflow-hidden ${darkMode ? "bg-[#000000]" : "bg-slate-50"
+                    }`}
+                >
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                    <div className="text-center max-w-3xl mx-auto mb-14 sm:mb-16">
+                      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
+                        <span className={darkMode ? "text-white" : "text-slate-900"}>
+                          {t.howItWorks.title.split(" ")[0]}
+                        </span>{" "}
+                        <span className="fold-text-cyan-gradient">
+                          {t.howItWorks.title.split(" ").slice(1).join(" ")}
+                        </span>
+                      </h2>
+                      <p
+                        className={`text-base sm:text-lg leading-relaxed ${darkMode ? "text-slate-300" : "text-slate-600"
+                          }`}
+                      >
+                        {t.howItWorks.subtitle.split(t.howItWorks.videoSubtitle)[0]}
+                        <span className={`font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
+                          {t.howItWorks.videoSubtitle}
+                        </span>
+                        {t.howItWorks.subtitle.split(t.howItWorks.videoSubtitle)[1]}
+                      </p>
+                    </div>
+
+                    {/* Connected Stepper */}
+                    <div className="relative">
+                      <div
+                        aria-hidden="true"
+                        className={`hidden lg:block absolute top-12 left-[12%] right-[12%] h-px ${darkMode
+                          ? "bg-gradient-to-r from-transparent via-white/15 to-transparent"
+                          : "bg-gradient-to-r from-transparent via-slate-300 to-transparent"
+                          }`}
+                      />
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        {[
+                          {
+                            step: "01",
+                            title: t.howItWorks.steps.step1.title,
+                            description: t.howItWorks.steps.step1.desc,
+                            Icon: Search,
+                          },
+                          {
+                            step: "02",
+                            title: t.howItWorks.steps.step2.title,
+                            description: t.howItWorks.steps.step2.desc,
+                            Icon: FileCheck2,
+                          },
+                          {
+                            step: "03",
+                            title: t.howItWorks.steps.step3.title,
+                            description: t.howItWorks.steps.step3.desc,
+                            Icon: MessageSquare,
+                          },
+                          {
+                            step: "04",
+                            title: t.howItWorks.steps.step4.title,
+                            description: t.howItWorks.steps.step4.desc,
+                            Icon: Wallet,
+                          },
+                        ].map((item, idx) => {
+                          const StepIcon = item.Icon;
+                          return (
+                            <motion.div
+                              key={item.step}
+                              initial={{ opacity: 0, y: 20 }}
+                              whileInView={{ opacity: 1, y: 0 }}
+                              viewport={{ once: true, amount: 0.2 }}
+                              transition={{ duration: 0.45, delay: idx * 0.08 }}
+                            >
+                              <SpotlightCard darkMode={darkMode} className="p-6 sm:p-7 h-full">
+                                <div className="flex items-center justify-between mb-6">
+                                  <div className={`flex h-12 w-12 items-center justify-center rounded-xl border ${darkMode
+                                    ? "bg-white/10 border-white/15 text-white"
+                                    : "bg-slate-900 border-slate-800 text-white"
+                                    }`}>
+                                    <StepIcon className="w-5 h-5" />
+                                  </div>
+                                  <span
+                                    className={`font-mono text-sm font-bold px-3 py-1 rounded-full border ${darkMode
+                                      ? "border-white/15 bg-white/5 text-zinc-300"
+                                      : "border-slate-200 bg-slate-100 text-slate-700"
+                                      }`}
+                                  >
+                                    Step {item.step}
+                                  </span>
+                                </div>
+                                <h3
+                                  className={`text-lg sm:text-xl font-bold mb-2.5 ${darkMode ? "text-white" : "text-slate-900"
+                                    }`}
+                                >
+                                  {item.title}
+                                </h3>
+                                <p
+                                  className={`text-sm leading-relaxed ${darkMode ? "text-slate-300" : "text-slate-600"
+                                    }`}
+                                >
+                                  {item.description}
+                                </p>
+                              </SpotlightCard>
+                            </motion.div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Section CTA */}
+                    <div className="text-center mt-12">
+                      <MagneticButton>
+                        <button
+                          type="button"
+                          onClick={handleGetStarted}
+                          className="cursor-pointer inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 px-8 py-4 text-base sm:text-lg font-bold text-white shadow-xl shadow-cyan-500/25 transition-all duration-200"
+                        >
+                          <span>{t.hero.getStarted}</span>
+                          <ArrowRight className="w-5 h-5" />
+                        </button>
+                      </MagneticButton>
+                      <p
+                        className={`mt-4 text-sm sm:text-base ${darkMode ? "text-slate-400" : "text-slate-600"
+                          }`}
+                      >
+                        {t.testimonials.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                {/* ================= LIVE IMPACT STATS ================= */}
+                <section
+                  className={`relative z-10 py-16 sm:py-20 ${darkMode
+                    ? "bg-[#000000]"
+                    : "bg-slate-50"
+                    }`}
+                >
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                      {[
+                        {
+                          number: "500+",
+                          label: t.categories.eliteFreelancers,
+                          Icon: Users,
+                        },
+                        {
+                          number: "150+",
+                          label: t.stats.happyClients,
+                          Icon: Briefcase,
+                        },
+                        {
+                          number: "350+",
+                          label: t.stats.successProjects,
+                          Icon: CheckCircle2,
+                        },
+                        {
+                          number: "94%",
+                          label: t.stats.successRate,
+                          Icon: TrendingUp,
+                        },
+                      ].map((stat, idx) => {
+                        const StatIcon = stat.Icon;
+                        return (
+                          <SpotlightCard
+                            key={idx}
+                            darkMode={darkMode}
+                            className="p-5 sm:p-7 text-center"
+                          >
+                            <div className={`mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${darkMode ? "bg-white/10 text-zinc-200" : "bg-slate-100 text-slate-700"
+                              }`}>
+                              <StatIcon className="w-5 h-5" />
+                            </div>
+                            <div className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-1.5 ${darkMode ? "text-white" : "text-slate-900"
+                              }`}>
+                              <AnimatedCounter value={stat.number} />
+                            </div>
+                            <p
+                              className={`text-xs sm:text-sm md:text-base font-semibold ${darkMode ? "text-slate-300" : "text-slate-600"
+                                }`}
+                            >
+                              {stat.label}
+                            </p>
+                          </SpotlightCard>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </section>
+
+                {/* ================= POPULAR CATEGORIES ================= */}
+                <section
+                  className={`relative z-10 py-20 sm:py-24 ${darkMode ? "bg-[#000000]" : "bg-slate-50"
+                    }`}
+                >
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-14">
+                      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
+                        <span className={darkMode ? "text-white" : "text-slate-900"}>
+                          {`${t.categories.popularCategories.split(" ")[0]} ${t.categories.popularCategories.split(" ")[1]}`}
+                        </span>{" "}
+                        <span className="fold-text-cyan-gradient">
+                          {t.categories.popularCategories.split(" ").slice(2).join(" ")}
+                        </span>
+                      </h2>
+                      <p
+                        className={`text-sm sm:text-base ${darkMode ? "text-slate-400" : "text-slate-600"
+                          }`}
+                      >
+                        {t.categories.exploreSubtitle}
+                      </p>
+                    </div>
+
+                    <div className="grid gap-4 sm:gap-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                      {(showAllCategories ? categories : categories.slice(0, 15)).map((category, idx) => {
+                        const CatIcon = category.icon;
+                        const isActive = activeCategory === category.title;
+                        const localizedCat = getLocalizedCategory(category.title, category.count, language);
+                        return (
+                          <SpotlightCard
+                            key={idx}
+                            darkMode={darkMode}
+                            onClick={() => handleToggleCategory(category.title)}
+                            className={`p-5 flex flex-col justify-between ${isActive
+                              ? darkMode
+                                ? "ring-2 ring-cyan-400/70"
+                                : "ring-2 ring-cyan-500/70"
+                              : ""
+                              }`}
+                          >
+                            <div>
+                              <div
+                                className={`mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors duration-200 ${darkMode
+                                  ? "bg-white/5 text-zinc-200 group-hover:bg-white/15 group-hover:text-white"
+                                  : "bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white"
+                                  }`}
+                              >
+                                <CatIcon className="w-5 h-5" />
+                              </div>
+                              <h3
+                                className={`font-bold text-sm sm:text-base mb-1.5 leading-snug ${darkMode ? "text-white" : "text-slate-900"
+                                  }`}
+                              >
+                                {localizedCat.title}
+                              </h3>
+                            </div>
+                            <p
+                              className={`text-xs font-medium ${darkMode ? "text-zinc-400" : "text-slate-500"
+                                }`}
+                            >
+                              {localizedCat.count}
+                            </p>
+                          </SpotlightCard>
+                        );
+                      })}
+                    </div>
+
+                    {categories.length > 15 && (
+                      <div className="mt-8 text-center">
+                        <MagneticButton>
+                          <button
+                            type="button"
+                            onClick={() => setShowAllCategories((prev) => !prev)}
+                            className={`cursor-pointer inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold border transition-all duration-200 ${darkMode
+                              ? "border-white/15 bg-white/5 text-white hover:bg-white/10 hover:border-white/25"
+                              : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100 hover:border-slate-400"
+                              }`}
+                          >
+                            <span>{showAllCategories ? t.categories.showLess : t.categories.viewMore}</span>
+                            {showAllCategories ? (
+                              <ChevronUp className="w-4 h-4" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4" />
+                            )}
+                          </button>
+                        </MagneticButton>
+                      </div>
+                    )}
+
+                    {/* Inline Category Freelancers Panel */}
+                    <AnimatePresence>
+                      {activeCategory && (
+                        <motion.div
+                          key={activeCategory}
+                          initial={{ opacity: 0, y: 16 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -12 }}
+                          transition={{ duration: 0.25 }}
+                          className={`mt-8 rounded-3xl border p-6 sm:p-8 ${darkMode
+                            ? "bg-[#111114]/85 border-cyan-500/25"
+                            : "bg-white border-cyan-200 shadow-lg shadow-cyan-500/5"
+                            }`}
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                            <div>
+                              <h3 className={`text-xl sm:text-2xl font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
+                                {getLocalizedCategory(activeCategory, "", language).title} {t.categories.freelancersSuffix}
+                              </h3>
+                              <p className={`text-sm mt-0.5 ${darkMode ? "text-slate-400" : "text-slate-600"}`}>
+                                {isAuthenticated
+                                  ? t.categories.clickViewProfile
+                                  : t.categories.signInToViewFull}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                              <div className="relative flex-1 sm:w-64">
+                                <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
+                                <input
+                                  type="text"
+                                  placeholder={t.categories.searchFreelancersPlaceholder}
+                                  value={categorySearch}
+                                  onChange={(e) => setCategorySearch(e.target.value)}
+                                  className={`w-full pl-9 pr-3 py-2 rounded-xl border text-sm backdrop-blur-xl transition-all ${darkMode
+                                    ? "bg-white/[0.04] border-cyan-500/30 text-white placeholder-slate-500 focus:border-cyan-400 focus:bg-white/[0.08]"
+                                    : "bg-white border-cyan-200 text-slate-900 placeholder-slate-400 focus:border-cyan-400"
+                                    } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveCategory(null);
+                                  setCategorySearch("");
+                                }}
+                                aria-label="Close freelancers list"
+                                className={`p-2 rounded-xl border transition-colors shrink-0 ${darkMode
+                                  ? "border-white/10 text-slate-300 hover:bg-white/10"
+                                  : "border-slate-200 text-slate-600 hover:bg-slate-100"
+                                  }`}
+                              >
+                                <X className="w-5 h-5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {categoryLoading ? (
+                            <FreelancerCardGridSkeleton count={4} darkMode={darkMode} columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" />
+                          ) : categoryError ? (
+                            <p className="text-center py-10 text-sm text-red-400">{categoryError}</p>
+                          ) : activeFreelancers.length === 0 ? (
+                            <p className={`text-center py-10 text-sm ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
+                              {t.categories.noFreelancersIn.replace("{category}", activeCategory)}
+                            </p>
+                          ) : filteredCategoryFreelancers.length === 0 ? (
+                            <p className={`text-center py-10 text-sm ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
+                              {t.categories.noFreelancersMatching
+                                .replace("{query}", categorySearch)
+                                .replace("{category}", activeCategory)}
+                            </p>
+                          ) : (
+                            <div className="grid gap-4 sm:gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                              {filteredCategoryFreelancers.map((freelancer) => {
+                                const profile = freelancer.profile || {};
+                                const fullName =
+                                  `${profile.firstName || ""} ${profile.lastName || ""}`.trim() ||
+                                  "Freelancer";
+                                const avatarUrl = profile.avatar
+                                  ? apiService.getFileUrl(profile.avatar)
+                                  : null;
+                                const primarySkill = profile.primarySkill || "Developer";
+                                const location = profile.location || "Ethiopia";
+                                const skills: string[] = Array.isArray(profile.skills)
+                                  ? profile.skills
+                                  : [];
+                                const profilePath = `/freelancers/${freelancer.slug || freelancer._id}`;
+
+                                // Compute average rating from feedbacks - only count those with numeric ratings
+                                const feedbacks = Array.isArray(profile.feedbacks) ? profile.feedbacks : [];
+                                const ratedFeedbacks = feedbacks.filter((f: any) => typeof f.rating === 'number' && f.rating > 0);
+                                const averageRating = profile.averageRating ||
+                                  (ratedFeedbacks.length > 0
+                                    ? ratedFeedbacks.reduce((sum: number, f: any) => sum + f.rating, 0) / ratedFeedbacks.length
+                                    : 5); // Default to 5 stars for new freelancers without ratings
+
+                                return (
+                                  <div
+                                    key={freelancer._id}
+                                    className={`rounded-2xl border p-5 flex flex-col items-center text-center transition-all ${darkMode
+                                      ? "bg-[#000000]/80 border-white/10"
+                                      : "bg-slate-50/80 border-slate-200"
+                                      }`}
+                                  >
+                                    <div className="flex flex-col items-center gap-1.5 mb-3">
+                                      {avatarUrl ? (
+                                        <img
+                                          src={avatarUrl}
+                                          alt={fullName}
+                                          className="w-16 h-16 rounded-2xl object-cover border-2 border-cyan-500/30"
+                                        />
+                                      ) : (
+                                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-500/20 border-2 border-cyan-500/30 flex items-center justify-center text-2xl font-bold text-cyan-400">
+                                          {fullName.charAt(0).toUpperCase()}
+                                        </div>
+                                      )}
+                                      <AchievementBadge
+                                        completedWorks={Number(profile.completedWorks || 0)}
+                                        specialBadge={profile.specialBadge}
+                                        fullName={fullName}
+                                        darkMode={darkMode}
+                                        size="md"
+                                      />
+                                    </div>
+
+                                    <div className="flex items-center justify-center gap-1.5">
+                                      <h4 className={`font-bold text-base truncate max-w-full ${darkMode ? "text-white" : "text-slate-900"}`}>
+                                        {fullName}
+                                      </h4>
+                                    </div>
+                                    <p className={`text-xs font-semibold mt-0.5 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`}>
+                                      {primarySkill}
+                                    </p>
+                                    <div className="mt-1 mb-2">
+                                      <StarRating
+                                        rating={averageRating}
+                                        size={12}
+                                      />
+                                    </div>
+                                    <p className={`text-xs flex items-center gap-1 mt-1 mb-3 ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
+                                      <MapPin className="w-3 h-3" />
+                                      <span className="truncate">{location}</span>
+                                    </p>
+
+                                    {skills.length > 0 && (
+                                      <div className="flex flex-wrap justify-center gap-1 mb-4">
+                                        {skills.slice(0, 3).map((skill) => (
+                                          <span
+                                            key={skill}
+                                            className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${darkMode
+                                              ? "bg-cyan-500/10 text-cyan-300 border-cyan-500/20"
+                                              : "bg-cyan-50 text-cyan-700 border-cyan-200"
+                                              }`}
+                                          >
+                                            {skill}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
+
+                                    <button
+                                      type="button"
+                                      onClick={() => navigateWithAuth(profilePath)}
+                                      className="mt-auto w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-md shadow-cyan-500/20 transition-all"
+                                    >
+                                      {!isAuthenticated && <Lock className="w-3.5 h-3.5" />}
+                                      <span>{isAuthenticated ? t.categories.viewProfile : t.categories.signInToViewProfile}</span>
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </section>
+
+                {/* ================= ELITE FREELANCERS (AUTH-GATED HIRING) ================= */}
+                <section
+                  className={`relative z-10 py-20 sm:py-24 ${darkMode
+                    ? "bg-[#000000]"
+                    : "bg-slate-50"
+                    }`}
+                >
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-14">
+                      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
+                        <span className={darkMode ? "text-white" : "text-slate-900"}>
+                          {t.categories.eliteFreelancers.split(" ")[0]}
+                        </span>{" "}
+                        <span className="fold-text-cyan-gradient">
+                          {t.categories.eliteFreelancers.split(" ").slice(1).join(" ")}
+                        </span>
+                      </h2>
+                    </div>
+
+                    <div className="flex flex-wrap justify-center items-stretch gap-6 sm:gap-8">
+                      {(() => {
+                        const localizedElites = getLocalizedEliteFreelancers(language);
+                        return [
+                          {
+                            name: localizedElites[0]?.name || "Samuel T.",
+                            title: localizedElites[0]?.title || "Full-Stack Software Engineer",
+                            skills: ["React", "Laravel", "TypeScript"],
+                            image: avatar2,
+                            rating: "5.0",
+                          },
+                          {
+                            name: localizedElites[1]?.name || "Messie A.",
+                            title: localizedElites[1]?.title || "Frontend & UI Developer",
+                            skills: ["React", "HTML5", "CSS3", "JavaScript"],
+                            image: avatar3,
+                            rating: "4.9",
+                          },
+                          {
+                            name: localizedElites[2]?.name || "Dagim D.",
+                            title: localizedElites[2]?.title || "Frontend Specialist",
+                            skills: ["React", "JavaScript", "Tailwind CSS"],
+                            image: avatar4,
+                            rating: "4.9",
+                          },
+                        ];
+                      })().map((freelancer, idx) => (
+                        <SpotlightCard
+                          key={idx}
+                          darkMode={darkMode}
+                          onClick={() => navigateWithAuth("/dashboard/hiring")}
+                          className="w-full sm:w-[calc(50%-1rem)] md:w-auto md:flex-1 min-w-[260px] p-6 sm:p-8 flex flex-col items-center text-center"
+                        >
+                          <div className="relative mb-5">
+                            <img
+                              src={freelancer.image}
+                              alt={freelancer.name}
+                              width={96}
+                              height={96}
+                              loading="lazy"
+                              decoding="async"
+                              className={`w-24 h-24 rounded-full object-cover ring-4 shadow-xl ${darkMode ? "ring-white/15" : "ring-slate-200"
+                                }`}
+                            />
+                            <span
+                              title="Verified Top Rated"
+                              className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-cyan-600 text-white shadow-md ring-2 ring-white dark:ring-[#000000]"
+                            >
+                              <CheckCircle2 className="w-4 h-4" />
+                            </span>
+                          </div>
+
+                          <div className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-3 py-0.5 text-xs font-semibold text-amber-500 mb-3">
+                            <Star className="w-3.5 h-3.5 fill-amber-500" />
+                            <span>{freelancer.rating} {t.categories.topRated}</span>
+                          </div>
+
+                          <h3
+                            className={`text-xl font-bold mb-1 ${darkMode ? "text-white" : "text-slate-900"
+                              }`}
+                          >
+                            {freelancer.name}
+                          </h3>
+                          <p
+                            className={`text-sm font-medium mb-5 ${darkMode ? "text-slate-300" : "text-slate-600"
+                              }`}
+                          >
+                            {freelancer.title}
+                          </p>
+
+                          <div className="flex flex-wrap justify-center gap-2 mb-5">
+                            {freelancer.skills.map((skill, i) => (
+                              <span
+                                key={i}
+                                className={`px-3 py-1 text-xs rounded-full font-semibold border ${darkMode
+                                  ? "bg-white/5 text-zinc-300 border-white/10"
+                                  : "bg-slate-100 text-slate-700 border-slate-200"
+                                  }`}
+                              >
+                                {skill}
+                              </span>
+                            ))}
+                          </div>
+
+                          <span
+                            className={`mt-auto inline-flex items-center gap-1.5 text-xs font-semibold ${darkMode ? "text-zinc-300" : "text-slate-700"
+                              }`}
+                          >
+                            {!isAuthenticated && <Lock className="w-3.5 h-3.5" />}
+                            <span>
+                              {isAuthenticated ? t.categories.viewAndHireTalent : t.categories.signInToHire}
+                            </span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </span>
+                        </SpotlightCard>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+
+                {/* ================= TESTIMONIALS MARQUEE ================= */}
+                <section
+                  className={`relative z-10 py-20 sm:py-24 overflow-hidden ${darkMode ? "bg-[#000000]" : "bg-slate-50"
+                    }`}
+                >
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-12 sm:mb-14 text-center">
+                      {(() => {
+                        const words = t.testimonials.title.trim().split(/\s+/);
+                        const splitAt = words.length > 2 ? 2 : 1;
+                        const firstPart = words.slice(0, splitAt).join(" ");
+                        const secondPart = words.slice(splitAt).join(" ");
+                        return (
+                          <>
+                            <span className={darkMode ? "text-white" : "text-slate-900"}>
+                              {firstPart}
+                            </span>
+                            {secondPart && (
+                              <>
+                                {" "}
+                                <span className="fold-text-cyan-gradient">
+                                  {secondPart}
+                                </span>
+                              </>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </h2>
+
+                    {(() => {
+                      const testimonialsList = [
+                        ...[
+                          t.testimonials.user1,
+                          t.testimonials.user2,
+                          t.testimonials.user3,
+                        ]
+                          .filter((item): item is NonNullable<typeof item> =>
+                            Boolean(item)
+                          )
+                          .map((item, idx) => ({
+                            name: item.name,
+                            role: item.role,
+                            quote: item.quote,
+                            rating: [5, 4.5, 4][idx] ?? 4.5,
+                            bg: [
+                              "linear-gradient(135deg, #06b6d4, #2563eb)",
+                              "linear-gradient(135deg, #0891b2, #0284c7)",
+                              "linear-gradient(135deg, #10b981, #0d9488)",
+                            ][idx],
+                          })),
+                        ...getLocalizedExtraTestimonials(language),
+                      ].slice(0, 12);
+
+                      const getInitials = (name: string) =>
+                        name
+                          .split(" ")
+                          .map((part) => part[0])
+                          .join("")
+                          .slice(0, 2)
+                          .toUpperCase();
+
+                      return (
+                        <div className="overflow-hidden select-none [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+                          <div className="flex w-max testimonial-marquee-track hover:[animation-play-state:paused]">
+                            {[0, 1].map((copy) => (
+                              <div
+                                key={`testimonial-track-${copy}`}
+                                className="flex shrink-0 items-stretch gap-6 pr-6"
+                                aria-hidden={copy === 1}
+                              >
+                                {testimonialsList.map((testimonial, idx) => (
+                                  <SpotlightCard
+                                    key={`testimonial-${copy}-${idx}`}
+                                    darkMode={darkMode}
+                                    className="w-[300px] sm:w-[350px] md:w-[380px] shrink-0 p-6 sm:p-7 flex flex-col justify-between"
+                                  >
+                                    <div>
+                                      <div className="flex items-center justify-between mb-4">
+                                        <div
+                                          className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md"
+                                          style={{ background: testimonial.bg }}
+                                        >
+                                          <Quote className="w-4 h-4" />
+                                        </div>
+                                        <div role="img" className="flex items-center gap-0.5 text-amber-400" aria-label={`${testimonial.rating} out of 5 stars`}>
+                                          {Array.from({ length: 5 }).map((_, s) => {
+                                            if (s + 1 <= testimonial.rating) {
+                                              return (
+                                                <Star
+                                                  key={s}
+                                                  className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
+                                                />
+                                              );
+                                            }
+                                            if (s < testimonial.rating) {
+                                              return (
+                                                <span key={s} className="relative inline-block w-3.5 h-3.5">
+                                                  <Star className="w-3.5 h-3.5 text-amber-400/30" />
+                                                  <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
+                                                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                                                  </span>
+                                                </span>
+                                              );
+                                            }
+                                            return (
+                                              <Star
+                                                key={s}
+                                                className="w-3.5 h-3.5 text-amber-400/30"
+                                              />
+                                            );
+                                          })}
+                                        </div>
+                                      </div>
+                                      <p
+                                        className={`mb-6 text-sm sm:text-base leading-relaxed ${darkMode ? "text-slate-300" : "text-slate-600"
+                                          }`}
+                                      >
+                                        &ldquo;{testimonial.quote}&rdquo;
+                                      </p>
+                                    </div>
+
+                                    <div className="flex items-center gap-3.5 pt-4 border-t border-slate-200/60 dark:border-white/10">
+                                      <div
+                                        className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-md shrink-0"
+                                        style={{ background: testimonial.bg }}
+                                      >
+                                        {getInitials(testimonial.name)}
+                                      </div>
+                                      <div className="min-w-0">
+                                        <div
+                                          className={`font-bold text-sm sm:text-base truncate ${darkMode ? "text-white" : "text-slate-900"
+                                            }`}
+                                        >
+                                          {testimonial.name}
+                                        </div>
+                                        <div
+                                          className={`text-xs sm:text-sm truncate ${darkMode ? "text-slate-400" : "text-slate-500"
+                                            }`}
+                                        >
+                                          {testimonial.role}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </SpotlightCard>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </section>
+
+                {/* ================= FAQ SECTION ================= */}
+                <section
+                  id="faq"
+                  className={`relative z-10 py-20 sm:py-24 ${darkMode
+                    ? "bg-[#000000]"
+                    : "bg-slate-50"
+                    }`}
+                >
+                  <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="text-center mb-12">
+                      <div
+                        className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-xs sm:text-sm font-semibold mb-4 ${darkMode
+                          ? "bg-white/5 border-white/15 text-zinc-300"
+                          : "bg-slate-100 border-slate-200 text-slate-700"
+                          }`}
+                      >
+                        <HelpCircle className={`w-4 h-4 ${darkMode ? "text-zinc-400" : "text-slate-500"}`} />
+                        <span>{t.nav.faq}</span>
+                      </div>
+                      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">
+                        {(() => {
+                          const qIdx = t.aboutUs.gotQuestions.indexOf("?");
+                          const firstPart =
+                            qIdx !== -1
+                              ? t.aboutUs.gotQuestions.slice(0, qIdx + 1)
+                              : t.aboutUs.gotQuestions;
+                          const secondPart =
+                            qIdx !== -1
+                              ? t.aboutUs.gotQuestions.slice(qIdx + 1).trim()
+                              : "";
+                          return (
+                            <>
+                              <span className={darkMode ? "text-white" : "text-slate-900"}>
+                                {firstPart}
+                              </span>
+                              {secondPart && (
+                                <>
+                                  {" "}
+                                  <span className="fold-text-cyan-gradient">
+                                    {secondPart}
+                                  </span>
+                                </>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </h2>
+                      <p
+                        className={`text-sm sm:text-base md:text-lg max-w-2xl mx-auto ${darkMode ? "text-slate-300" : "text-slate-600"
+                          }`}
+                      >
+                        {t.aboutUs.gotQuestionsDesc}
+                      </p>
+                    </div>
+
+                    <div className="space-y-3.5">
+                      {homeFaqs.map((item, idx) => {
+                        const isOpen = openFaqIndices.includes(idx);
+                        return (
+                          <div
+                            key={idx}
+                            className={`rounded-2xl border transition-all duration-200 overflow-hidden ${darkMode
+                              ? isOpen
+                                ? "bg-[#111114]/95 border-white/25"
+                                : "bg-white/[0.03] border-white/10 hover:border-white/20"
+                              : isOpen
+                                ? "bg-white border-slate-300 shadow-md shadow-slate-900/5"
+                                : "bg-slate-50/70 border-slate-200 hover:border-slate-300"
+                              }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => toggleFaq(idx)}
+                              className="cursor-pointer w-full px-5 sm:px-6 py-4 sm:py-5 text-left flex items-center justify-between gap-4"
+                              aria-expanded={isOpen}
+                            >
+                              <span
+                                className={`text-sm sm:text-base md:text-lg font-semibold ${darkMode ? "text-white" : "text-slate-900"
+                                  }`}
+                              >
+                                {item.question}
+                              </span>
+                              <span className={`shrink-0 ${darkMode ? "text-zinc-400" : "text-slate-600"}`}>
+                                {isOpen ? (
+                                  <ChevronUp className="w-5 h-5" />
+                                ) : (
+                                  <ChevronDown className="w-5 h-5" />
+                                )}
+                              </span>
+                            </button>
+
+                            <AnimatePresence initial={false}>
+                              {isOpen && (
+                                <motion.div
+                                  initial={{ height: 0, opacity: 0 }}
+                                  animate={{ height: "auto", opacity: 1 }}
+                                  exit={{ height: 0, opacity: 0 }}
+                                  transition={{ duration: 0.22 }}
+                                  className="overflow-hidden"
+                                >
+                                  <div
+                                    className={`px-5 sm:px-6 pb-5 pt-2 text-xs sm:text-sm md:text-base leading-relaxed border-t ${darkMode
+                                      ? "text-slate-300 border-white/10"
+                                      : "text-slate-600 border-slate-200/80"
+                                      }`}
+                                  >
+                                    {item.answer}
+                                  </div>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-9 text-center">
+                      <MagneticButton>
+                        <Link
+                          to="/faq"
+                          className="cursor-pointer inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold border border-cyan-500 text-cyan-500 hover:bg-cyan-500 hover:text-white transition-all duration-200"
+                        >
+                          <span>{t.faq.viewAllFaqs}</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </Link>
+                      </MagneticButton>
+                    </div>
+                  </div>
+                </section>
+
+                {/* ================= FINAL CTA BANNER ================= */}
+                <section className="relative z-10 py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
+                  <div
+                    className={`max-w-6xl mx-auto rounded-3xl border p-8 sm:p-14 text-center relative overflow-hidden ${darkMode
+                      ? "bg-gradient-to-br from-[#111114] via-[#0c0c0f] to-[#000000] border-white/15 shadow-[0_20px_70px_rgba(0,0,0,0.5)]"
+                      : "bg-gradient-to-br from-slate-100 via-white to-slate-50 border-slate-200 shadow-[0_20px_70px_rgba(15,23,42,0.08)]"
+                      }`}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-96 rounded-full blur-[100px] ${darkMode ? "bg-white/[0.04]" : "bg-slate-300/25"
+                        }`}
+                    />
+
+                    <div className="relative z-10">
+                      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-5">
+                        <span className="fold-text-cyan-gradient">
+                          {t.cta.title}
+                        </span>
+                      </h2>
+                      <p
+                        className={`mb-9 text-base sm:text-lg md:text-xl leading-relaxed max-w-3xl mx-auto ${darkMode ? "text-slate-300" : "text-slate-600"
+                          }`}
+                      >
+                        {t.cta.subtitle}{" "}
+                        <span
+                          className={`font-bold ${darkMode ? "text-cyan-400" : "text-cyan-600"
+                            }`}
+                        >
+                          {t.cta.subtitleHighlight}
+                        </span>
+                      </p>
+
+                      <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
+                        <MagneticButton className="w-full sm:w-auto">
+                          <button
+                            type="button"
+                            onClick={handleGetStarted}
+                            className="cursor-pointer inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 text-white font-bold text-base sm:text-lg shadow-xl shadow-cyan-500/25 transition-all duration-200 w-full sm:w-auto"
+                          >
+                            <Rocket className="w-5 h-5" />
+                            <span>{t.hero.getStarted}</span>
+                          </button>
+                        </MagneticButton>
+
+                        <MagneticButton className="w-full sm:w-auto">
+                          <a
+                            href="https://t.me/HustleXeth"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`cursor-pointer inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full border-2 font-bold text-base sm:text-lg transition-all duration-200 w-full sm:w-auto ${darkMode
+                              ? "border-cyan-400/60 text-cyan-300 hover:bg-cyan-500 hover:text-white hover:border-cyan-500"
+                              : "border-cyan-600 text-cyan-700 hover:bg-cyan-600 hover:text-white"
+                              }`}
+                          >
+                            <Search className="w-5 h-5" />
+                            <span>{t.cta.findDreamWork}</span>
+                          </a>
+                        </MagneticButton>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* ================= WAVE TEXT LOOP ================= */}
+                {mountChatBot && (
+                  <section
+                    style={{ contentVisibility: "auto", containIntrinsicSize: "auto 160px" }}
+                    className={`relative z-10 py-6 sm:py-8 overflow-hidden ${darkMode ? "bg-[#000000]" : "bg-slate-50"
+                      }`}
+                  >
+                    <Suspense fallback={null}>
+                      <TextLoop
+                        text="HustleX ✦ Freelance Marketplace"
+                        shape="wave"
+                        speed={90}
+                        direction="forward"
+                        separator="✦"
+                        curviness={90}
+                        tilt={0}
+                        fontSize={46}
+                        fontWeight={800}
+                        letterSpacing={2}
+                        uppercase
+                        ribbon
+                        ribbonColor={darkMode ? "#111114" : "#ffffff"}
+                        ribbonWidth={86}
+                        textColor={darkMode ? "#22d3ee" : "#0891b2"}
+                        edgeFade={0}
+                        cross={false}
+                        crossAngle={16}
+                        draggable={false}
+                        scrollBoost={0}
+                        outline={false}
+                        pauseOnHover
+                      />
+                    </Suspense>
+                  </section>
+                )}
+
+              {/* ================= FOOTER ================= */}
+              <footer
+                className={`relative z-10 pt-16 sm:pt-20 pb-20 lg:pb-10 rounded-t-3xl overflow-hidden ${darkMode
+                  ? "bg-[#000000] text-white"
+                  : "bg-[#000000] text-white"
+                  }`}
+              >
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-12 sm:mb-16">
+                    {[
+                      {
+                        title: t.footer.forClients,
+                        links: [
+                          { text: t.footer.howToHire, href: "/how-it-works" },
+                          {
+                            text: t.postJob.postAJob,
+                            href: "/post-job",
+                            requireAuth: true,
+                          },
+                        ],
+                      },
+                      {
+                        title: t.footer.forFreelancers,
+                        links: [
+                          { text: t.footer.howToFindWork, href: "/how-it-works" },
+                          { text: t.footer.freelanceJobs, href: "/job-listings" },
+                        ],
+                      },
+                      {
+                        title: t.footer.company,
+                        links: [
+                          { text: t.footer.aboutUs, href: "/about-us" },
+                          { text: t.footer.contactUs, href: "/contact-us" },
+                          { text: t.nav.pricing, href: "/pricing" },
+                          { text: t.nav.faq, href: "/faq" },
+                        ],
+                      },
+                      {
+                        title: t.footer.resources,
+                        links: [
+                          { text: t.footer.helpCenter, href: "/help-center" },
+                          { text: t.footer.blog, href: "/blog" },
+                          { text: t.footer.siteMap || "Site map", href: "/sitemap.html" },
+                          {
+                            text: t.footer.community,
+                            href: "https://t.me/HustleXeth",
+                          },
+                          {
+                            text: t.footer.api,
+                            href: "/api",
+                            requireAuth: true,
+                          },
+                        ],
+                      },
+                    ].map((section) => (
+                      <div key={section.title}>
+                        <h3 className="text-lg font-semibold mb-4 text-white">
+                          {section.title}
+                        </h3>
+                        <ul className="space-y-2.5">
+                          {section.links.map((link, linkIdx) => (
+                            <li key={linkIdx}>
+                              {(link as { requireAuth?: boolean }).requireAuth ? (
+                                <button
+                                  type="button"
+                                  onClick={() => navigateWithAuth(link.href)}
+                                  className="cursor-pointer text-slate-400 hover:text-cyan-300 transition-colors duration-200 inline-flex items-center gap-1.5 text-sm sm:text-base"
+                                >
+                                  <span>{link.text}</span>
+                                  {!isAuthenticated && (
+                                    <Lock className="w-3 h-3 opacity-75" />
+                                  )}
+                                </button>
+                              ) : (
+                                <a
+                                  href={link.href}
+                                  className="text-slate-400 hover:text-cyan-300 transition-colors duration-200 inline-block text-sm sm:text-base"
+                                >
+                                  {link.text}
+                                </a>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Google Preferred Sources button */}
+                  <div className="flex justify-center mb-8 sm:mb-10">
+                    <div google-add-preferred-source-btn="" data-theme="dark" />
+                  </div>
+
+                  <div className="border-t border-slate-800 pt-8 flex flex-col lg:flex-row justify-between items-center gap-6">
+                    <div className="text-slate-400 order-2 lg:order-1 text-center lg:text-left">
+                      <p className="mb-1 text-sm sm:text-base">
+                        © {new Date().getFullYear()} HustleX. {t.footer.allRightsReserved}
+                      </p>
+                      <p className="text-xs sm:text-sm flex items-center justify-center lg:justify-start gap-1">
+                        <span>{t.footer.madeWith}</span>
+                        <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 mx-0.5" />
+                        <span>{t.footer.inEthiopia}</span>
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 order-1 lg:order-2 lg:pr-20">
+                      <span className="text-slate-400 text-sm sm:text-base">
+                        {t.footer.followUs}:
+                      </span>
+                      <div className="flex gap-3">
+                        {[
+                          {
+                            icon: <FaFacebook />,
+                            color: "hover:text-blue-400",
+                            label: "Facebook",
+                            href: "https://www.facebook.com/HustleXeth",
+                          },
+                          {
+                            icon: <FaXTwitter />,
+                            color: "hover:text-cyan-400",
+                            label: "X",
+                            href: "https://www.twitter.com/HustleX123",
+                          },
+                          {
+                            icon: <FaLinkedin />,
+                            color: "hover:text-blue-500",
+                            label: "LinkedIn",
+                            href: "https://www.linkedin.com/in/hustlex-ethio-hustle-359bb7452",
+                          },
+                          {
+                            icon: <FaInstagram />,
+                            color: "hover:text-pink-400",
+                            label: "Instagram",
+                            href: "https://www.instagram.com/hustlexeth",
+                          },
+                          {
+                            icon: <FaYoutube />,
+                            color: "hover:text-red-400",
+                            label: "YouTube",
+                            href: "https://youtube.com/@HustleXet",
+                          },
+                          {
+                            icon: <FaTelegramPlane />,
+                            color: "hover:text-sky-400",
+                            label: "Telegram",
+                            href: "https://t.me/HustleXeth",
+                          },
+                          {
+                            icon: <FaTiktok />,
+                            color: "hover:text-pink-500",
+                            label: "TikTok",
+                            href: "https://www.tiktok.com/@hustlex90",
+                          },
+                          {
+                            icon: <FaPinterest />,
+                            color: "hover:text-red-500",
+                            label: "Pinterest",
+                            href: "https://www.pinterest.com/hustlexet/",
+                          },
+                        ].map((social) => (
+                          <a
+                            key={social.label}
+                            href={social.href || "#"}
+                            target={social.href ? "_blank" : undefined}
+                            rel={social.href ? "noopener noreferrer" : undefined}
+                            className={`text-slate-400 ${social.color} transition-colors duration-200 p-2 rounded-full hover:bg-white/5 text-lg`}
+                            aria-label={social.label}
+                          >
+                            {social.icon}
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </footer>
+    </>
+  );
+};
+
+export default HomeBelowFold;
