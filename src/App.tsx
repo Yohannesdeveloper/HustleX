@@ -167,6 +167,7 @@ function AppContent() {
     if (location.pathname.includes("ApplyRedirect")) return;
     if (location.pathname.startsWith("/job-details/")) return;
     if (location.pathname === "/Register" || location.pathname === "/register") return;
+    if (!localStorage.getItem("token")) return;
     dispatch(checkAuth());
   }, [dispatch, location.pathname, appReady]);
 

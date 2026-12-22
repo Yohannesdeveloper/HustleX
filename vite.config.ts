@@ -43,6 +43,7 @@ export default defineConfig({
           'motion-vendor': ['framer-motion'],
           'icons-vendor': ['lucide-react', 'react-icons'],
           'i18n-vendor': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
+          'network-vendor': ['axios', 'socket.io-client'],
         },
       },
     },

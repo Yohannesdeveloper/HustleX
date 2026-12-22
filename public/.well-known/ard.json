@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "name": "HustleX",
+  "description": "Ethiopia's freelance marketplace connecting businesses with vetted web developers, UI/UX designers, AI specialists, and digital professionals.",
+  "url": "https://hustlexet.com",
+  "documentation": "https://hustlexet.com/llms.txt",
+  "contact": {
+    "email": "support@hustlexet.com",
+    "url": "https://hustlexet.com/contact-us"
+  },
+  "resources": [
+    {
+      "name": "Job Listings",
+      "description": "Browse and search public freelance job postings.",
+      "url": "https://hustlexet.com/job-listings",
+      "type": "webpage"
+    },
+    {
+      "name": "How It Works",
+      "description": "Overview of the HustleX hiring and freelancing workflow.",
+      "url": "https://hustlexet.com/how-it-works",
+      "type": "webpage"
+    },
+    {
+      "name": "Pricing",
+      "description": "Subscription plans and fees for clients.",
+      "url": "https://hustlexet.com/pricing",
+      "type": "webpage"
+    },
+    {
+      "name": "Blog",
+      "description": "Articles and guides on freelancing and remote hiring in Ethiopia.",
+      "url": "https://hustlexet.com/blog",
+      "type": "webpage"
+    },
+    {
+      "name": "FAQ",
+      "description": "Frequently asked questions about HustleX.",
+      "url": "https://hustlexet.com/faq",
+      "type": "webpage"
+    }
+  ]
+}

@@ -162,6 +162,20 @@ const Home = () => {
     );
   });
   const [openFaqIndices, setOpenFaqIndices] = useState<number[]>([0]);
+  const [mountChatBot, setMountChatBot] = useState(false);
+
+  useEffect(() => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === "function") {
+      const id = win.requestIdleCallback(() => setMountChatBot(true), { timeout: 2000 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => setMountChatBot(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     setIsLoaded(true);
@@ -1864,10 +1878,12 @@ const Home = () => {
           )}
         </AnimatePresence>
 
-        {/* Floating Chat Bot */}
-        <Suspense fallback={null}>
-          <FloatingChatBot />
-        </Suspense>
+        {/* Floating Chat Bot (deferred until idle to keep TBT low) */}
+        {mountChatBot && (
+          <Suspense fallback={null}>
+            <FloatingChatBot />
+          </Suspense>
+        )}
       </div>
     </MotionConfig>
   );
