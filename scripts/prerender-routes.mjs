@@ -1,6 +1,11 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import postcss from "postcss";
+import tailwindcss from "tailwindcss";
+import autoprefixer from "autoprefixer";
+import { transform as esbuildTransform } from "esbuild";
+import tailwindConfig from "../tailwind.config.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const distIndex = join(root, "dist", "index.html");
@@ -61,22 +66,68 @@ const routes = [
 
 const rawIndexHtml = readFileSync(distIndex, "utf8");
 let indexHtml = rawIndexHtml;
+let fullRouteHtml = rawIndexHtml;
 
 // Inline the main Vite-generated stylesheet to eliminate render-blocking CSS requests
 const stylesheetMatch = rawIndexHtml.match(
   /<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/
 );
 if (stylesheetMatch) {
-  const cssRelPath = stylesheetMatch[1].replace(/^\//, "");
+  const cssHref = stylesheetMatch[1];
+  const cssRelPath = cssHref.replace(/^\//, "");
   const cssFullPath = join(root, "dist", cssRelPath);
   const cssContent = readFileSync(cssFullPath, "utf8");
+
+  // Full CSS for prerendered sub-routes
   if (!/<\/style/i.test(cssContent) && !/url\(\s*['"]?\.\.?\//i.test(cssContent)) {
+    fullRouteHtml = rawIndexHtml.replace(
+      stylesheetMatch[0],
+      () => `<style data-inlined="${cssHref}">${cssContent}</style>`
+    );
+  }
+
+  // Homepage-only critical CSS to eliminate unused CSS from dashboards/modals/other routes
+  const homeCssInput = readFileSync(join(root, "src", "index.css"), "utf8");
+  const homeConfig = {
+    ...tailwindConfig,
+    content: [
+      join(root, "index.html"),
+      join(root, "src", "main.tsx"),
+      join(root, "src", "App.tsx"),
+      join(root, "src", "Pages", "HomeFinal.tsx"),
+      join(root, "src", "components", "HomeNavbar.tsx"),
+      join(root, "src", "components", "FloatingDarkModeToggle.tsx"),
+      join(root, "src", "components", "FloatingChatBot.tsx"),
+      join(root, "src", "components", "home", "HeroSearchBar.tsx"),
+      join(root, "src", "components", "ui", "SpotlightCard.tsx"),
+      join(root, "src", "components", "ui", "AnimatedCounter.tsx"),
+      join(root, "src", "components", "ui", "MagneticButton.tsx"),
+      join(root, "src", "components", "ui", "CyanCursorGlow.tsx"),
+      join(root, "src", "components", "TextLoop.tsx"),
+      join(root, "src", "components", "FoldText.tsx"),
+      join(root, "src", "components", "AchievementBadge.tsx"),
+      join(root, "src", "components", "StarRating.tsx"),
+      join(root, "src", "components", "Skeleton.tsx"),
+    ],
+  };
+  const processed = await postcss([tailwindcss(homeConfig), autoprefixer()]).process(
+    homeCssInput,
+    { from: join(root, "src", "index.css") }
+  );
+  const minifiedHomeCss = (
+    await esbuildTransform(processed.css, { loader: "css", minify: true })
+  ).code.trim();
+
+  if (!/<\/style/i.test(minifiedHomeCss) && !/url\(\s*['"]?\.\.?\//i.test(minifiedHomeCss)) {
+    const fullCssLoader = `<script>window.__FULL_CSS_URL__=${JSON.stringify(cssHref)};if(location.pathname!=="/"&&location.pathname!=="/index.html"){var l=document.createElement("link");l.rel="stylesheet";l.href=${JSON.stringify(cssHref)};document.head.appendChild(l);}</script>`;
     indexHtml = rawIndexHtml.replace(
       stylesheetMatch[0],
-      () => `<style data-inlined="${stylesheetMatch[1]}">${cssContent}</style>`
+      () => `<style data-inlined-home="${cssHref}">${minifiedHomeCss}</style>${fullCssLoader}`
     );
     writeFileSync(distIndex, indexHtml);
-    console.log(`Inlined stylesheet ${stylesheetMatch[1]} (${cssContent.length} bytes)`);
+    console.log(
+      `Inlined homepage CSS (${minifiedHomeCss.length} bytes vs ${cssContent.length} bytes full)`
+    );
   }
 }
 
@@ -104,7 +155,7 @@ if (heroPreloads) {
 
 for (const route of routes) {
   const url = `https://hustlexet.com/${route.path}`;
-  let html = indexHtml
+  let html = fullRouteHtml
     .replace(/<title>[^<]*<\/title>/, `<title>${route.title}</title>`)
     .replace(
       /<meta name="title" content="[^"]*" \/>/,

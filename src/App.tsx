@@ -171,8 +171,22 @@ function AppContent() {
     dispatch(checkAuth());
   }, [dispatch, location.pathname, appReady]);
 
-  // Track page views on every route change
+  // Track page views on every route change & ensure full stylesheet is loaded off homepage
   useEffect(() => {
+    if (location.pathname !== "/" && location.pathname !== "/index.html") {
+      const fullCss = (window as Window & { __FULL_CSS_URL__?: string }).__FULL_CSS_URL__;
+      if (
+        fullCss &&
+        !document.querySelector(`link[href="${fullCss}"]`) &&
+        !document.querySelector(`style[data-inlined="${fullCss}"]`)
+      ) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = fullCss;
+        document.head.appendChild(link);
+      }
+    }
+
     if (!ReactGA.isInitialized) return;
     const path = location.pathname + location.search;
     ReactGA.send({ hitType: "pageview", page: path });

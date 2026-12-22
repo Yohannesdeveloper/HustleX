@@ -232,29 +232,29 @@ const Home = () => {
   };
 
   const logos: { src: string; alt: string; w: number; h: number }[] = [
-    { src: "/logos/Airlines.webp", alt: "Ethiopian Airlines", w: 127, h: 112 },
-    { src: "/logos/etc.webp", alt: "Ethio Telecom", w: 272, h: 83 },
-    { src: "/logos/cbe.webp", alt: "Commercial Bank of Ethiopia", w: 224, h: 112 },
-    { src: "/logos/telebirr.webp", alt: "Telebirr", w: 112, h: 112 },
-    { src: "/logos/Awash.webp", alt: "Awash Bank", w: 112, h: 112 },
+    { src: "/logos/Airlines.webp", alt: "Ethiopian Airlines", w: 72, h: 64 },
+    { src: "/logos/etc.webp", alt: "Ethio Telecom", w: 150, h: 46 },
+    { src: "/logos/cbe.webp", alt: "Commercial Bank of Ethiopia", w: 128, h: 64 },
+    { src: "/logos/telebirr.webp", alt: "Telebirr", w: 64, h: 64 },
+    { src: "/logos/Awash.webp", alt: "Awash Bank", w: 64, h: 64 },
     { src: "/logos/chapa.svg", alt: "Chapa", w: 120, h: 120 },
-    { src: "/logos/CBE-Birr-01.webp", alt: "CBE Birr", w: 111, h: 112 },
-    { src: "/logos/AAU.webp", alt: "Addis Ababa University", w: 112, h: 112 },
-    { src: beuLogo, alt: "BeU Delivery", w: 128, h: 128 },
-    { src: "/logos/gift.webp", alt: "Gift Real Estate", w: 107, h: 112 },
-    { src: "/logos/dashen-bank.webp", alt: "Dashen Bank", w: 109, h: 112 },
-    { src: "/logos/bank-of-abyssinia.webp", alt: "Bank of Abyssinia", w: 172, h: 112 },
+    { src: "/logos/CBE-Birr-01.webp", alt: "CBE Birr", w: 63, h: 64 },
+    { src: "/logos/AAU.webp", alt: "Addis Ababa University", w: 64, h: 64 },
+    { src: beuLogo, alt: "BeU Delivery", w: 64, h: 64 },
+    { src: "/logos/gift.webp", alt: "Gift Real Estate", w: 61, h: 64 },
+    { src: "/logos/dashen-bank.webp", alt: "Dashen Bank", w: 62, h: 64 },
+    { src: "/logos/bank-of-abyssinia.webp", alt: "Bank of Abyssinia", w: 98, h: 64 },
     { src: "/logos/safaricom-ethiopia.svg", alt: "Safaricom Ethiopia", w: 320, h: 320 },
     { src: "/logos/ride-ethiopia.svg", alt: "RIDE", w: 112, h: 112 },
     { src: "/logos/hibret-bank.svg", alt: "Hibret Bank", w: 512, h: 150 },
-    { src: "/logos/zemen-bank.webp", alt: "Zemen Bank", w: 196, h: 112 },
+    { src: "/logos/zemen-bank.webp", alt: "Zemen Bank", w: 112, h: 64 },
     { src: "/logos/coop-bank-oromia.svg", alt: "Cooperative Bank of Oromia", w: 112, h: 112 },
-    { src: "/logos/nib-bank.webp", alt: "Nib International Bank", w: 112, h: 112 },
-    { src: "/logos/wegagen-bank.webp", alt: "Wegagen Bank", w: 140, h: 112 },
-    { src: "/logos/bunna-bank.webp", alt: "Bunna Bank", w: 272, h: 108 },
-    { src: "/logos/enat-bank.webp", alt: "Enat Bank", w: 242, h: 105 },
+    { src: "/logos/nib-bank.webp", alt: "Nib International Bank", w: 64, h: 64 },
+    { src: "/logos/wegagen-bank.webp", alt: "Wegagen Bank", w: 80, h: 64 },
+    { src: "/logos/bunna-bank.webp", alt: "Bunna Bank", w: 150, h: 60 },
+    { src: "/logos/enat-bank.webp", alt: "Enat Bank", w: 148, h: 64 },
     { src: "/logos/amhara-bank.svg", alt: "Amhara Bank", w: 512, h: 512 },
-    { src: "/logos/ethiopian-insurance.webp", alt: "Ethiopian Insurance Corporation", w: 112, h: 112 },
+    { src: "/logos/ethiopian-insurance.webp", alt: "Ethiopian Insurance Corporation", w: 64, h: 64 },
   ];
 
   const categories = [
@@ -346,8 +346,8 @@ const Home = () => {
                     <img
                       src={heroBackground}
                       alt=""
-                      width={1440}
-                      height={810}
+                      width={1344}
+                      height={756}
                       fetchPriority="high"
                       decoding="sync"
                       className={`hidden md:block absolute inset-0 w-full h-full object-contain brightness-105 contrast-105 transition-opacity duration-500 ${darkMode ? "opacity-65 lg:opacity-75" : "opacity-95"
@@ -459,8 +459,8 @@ const Home = () => {
                           <img
                             src={heroBackgroundMobile}
                             alt="HustleX freelance marketplace illustration"
-                            width={768}
-                            height={432}
+                            width={640}
+                            height={360}
                             fetchPriority="high"
                             decoding="sync"
                             className={`w-full max-w-sm h-auto object-contain brightness-105 contrast-105 ${darkMode ? "opacity-90" : "opacity-100"
