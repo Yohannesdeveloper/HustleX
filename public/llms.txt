@@ -1,0 +1,21 @@
+# HustleX
+
+> HustleX (https://hustlexet.com) is Ethiopia's premier freelance marketplace connecting businesses, startups, and clients worldwide with vetted Ethiopian freelance software developers, UI/UX designers, AI specialists, and digital professionals.
+
+## Core Pages
+
+- [Home](https://hustlexet.com/): Main marketplace landing page with talent search, categories, elite freelancers, and platform overview.
+- [Explore Jobs](https://hustlexet.com/job-listings): Browse open freelance and remote job opportunities across technology, design, writing, marketing, and more.
+- [How It Works](https://hustlexet.com/how-it-works): Step-by-step guide for clients hiring talent and freelancers finding work on HustleX.
+- [Pricing](https://hustlexet.com/pricing): Transparent plans (Free, Basic, and Premium) for posting jobs and accessing platform features.
+- [About Us](https://hustlexet.com/about-us): Mission, team, and story behind HustleX Ethiopia.
+- [Blog](https://hustlexet.com/blog): Guides, freelancing tips, and industry insights.
+- [FAQ](https://hustlexet.com/faq): Frequently asked questions about hiring, payments (Telebirr, CBE Birr, Awash Bank), and accounts.
+- [Help Center](https://hustlexet.com/help-center): Support documentation and troubleshooting guides.
+- [Contact Us](https://hustlexet.com/contact-us): Reach HustleX support in Addis Ababa, Ethiopia.
+
+## Account & Hiring
+
+- [Sign Up](https://hustlexet.com/signup): Create a free client or freelancer account.
+- [Log In](https://hustlexet.com/login): Sign in to an existing HustleX account.
+- [Post a Job](https://hustlexet.com/post-job): Publish a project and receive proposals from vetted freelancers (authentication required).
