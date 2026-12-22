@@ -19,7 +19,6 @@ const HomeNavbar: React.FC = () => {
   const t = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
   const languageMenuRef = useRef<HTMLDivElement>(null);
 
   const userRole = user?.role || "guest";
@@ -34,10 +33,6 @@ const HomeNavbar: React.FC = () => {
   const currentLanguage = languages.find((lang) => lang.code === language) || languages[0];
   const isOromifa = language === "om";
   const isJobListings = location.pathname.startsWith("/job-listings");
-
-  useEffect(() => {
-    setIsLoaded(true);
-  }, []);
 
   useEffect(() => {
     if (isJobListings && language !== "en") {
@@ -77,8 +72,6 @@ const HomeNavbar: React.FC = () => {
   }
 
   return (
-    <AnimatePresence>
-      {isLoaded && (
         <motion.header
           className={`fixed top-3 left-3 right-3 sm:left-4 sm:right-4 max-w-7xl mx-auto z-40 min-h-[52px] rounded-2xl border backdrop-blur-xl backdrop-saturate-150 transition-colors duration-300 ${darkMode
             ? "border-white/15 bg-white/[0.03] shadow-[0_8px_32px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.12)]"
@@ -86,7 +79,6 @@ const HomeNavbar: React.FC = () => {
             }`}
           initial={false}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
           transition={{ duration: 0.5 }}
         >
           <nav aria-label="HustleX pages" className="sr-only">
@@ -475,8 +467,6 @@ const HomeNavbar: React.FC = () => {
             )}
           </AnimatePresence>
         </motion.header>
-      )}
-    </AnimatePresence>
   );
 };
 

@@ -7,6 +7,7 @@ import {
 } from "framer-motion";
 import { useNavigate, Link } from "react-router-dom";
 const FloatingChatBot = lazy(() => import("../components/FloatingChatBot"));
+const TextLoop = lazy(() => import("../components/TextLoop"));
 import HomeNavbar from "../components/HomeNavbar";
 import { useTranslation } from "../hooks/useTranslation";
 import { getLocalizedCategory, getLocalizedExtraTestimonials, getLocalizedEliteFreelancers } from "../utils/homeLocalization";
@@ -16,7 +17,6 @@ import { SpotlightCard } from "../components/ui/SpotlightCard";
 import { AnimatedCounter } from "../components/ui/AnimatedCounter";
 import { MagneticButton } from "../components/ui/MagneticButton";
 import { HeroSearchBar } from "../components/home/HeroSearchBar";
-import TextLoop from "../components/TextLoop";
 import { AchievementBadge } from "../components/AchievementBadge";
 import StarRating from "../components/StarRating";
 import apiService from "../services/api";
@@ -105,7 +105,6 @@ const Home = () => {
   const language = useAppSelector((s) => s.language.language);
   const t = useTranslation();
   const { isAuthenticated, user } = useAuth();
-  const [isLoaded, setIsLoaded] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [categoryFreelancersCache, setCategoryFreelancersCache] = useState<Record<string, any[]>>({});
   const [categoryLoading, setCategoryLoading] = useState(false);
@@ -174,10 +173,6 @@ const Home = () => {
     }
     const timer = window.setTimeout(() => setMountChatBot(true), 1500);
     return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    setIsLoaded(true);
   }, []);
 
   const toggleFaq = (index: number) => {
@@ -252,7 +247,7 @@ const Home = () => {
     { src: "/logos/nib-bank.webp", alt: "Nib International Bank", w: 64, h: 64 },
     { src: "/logos/wegagen-bank.webp", alt: "Wegagen Bank", w: 80, h: 64 },
     { src: "/logos/bunna-bank.webp", alt: "Bunna Bank", w: 150, h: 60 },
-    { src: "/logos/enat-bank.webp", alt: "Enat Bank", w: 148, h: 64 },
+    { src: "/logos/enat-bank.webp", alt: "Enat Bank", w: 129, h: 56 },
     { src: "/logos/amhara-bank.svg", alt: "Amhara Bank", w: 512, h: 512 },
     { src: "/logos/ethiopian-insurance.webp", alt: "Ethiopian Insurance Corporation", w: 64, h: 64 },
   ];
@@ -314,9 +309,6 @@ const Home = () => {
             }`}
         />
 
-        <AnimatePresence>
-          {isLoaded && (
-            <>
               <HomeNavbar />
 
               <main id="main-content">
@@ -381,10 +373,7 @@ const Home = () => {
                         </h1>
 
                         {/* Subtitle */}
-                        <motion.p
-                          initial={{ opacity: 0, y: 18 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.55, delay: 0.16 }}
+                        <p
                           className={`text-base sm:text-lg lg:text-xl leading-relaxed max-w-2xl mb-8 ${darkMode ? "text-slate-300" : "text-slate-600"
                             }`}
                         >
@@ -395,14 +384,10 @@ const Home = () => {
                           >
                             {t.hero.subtitleHighlight}
                           </span>
-                        </motion.p>
+                        </p>
 
                         {/* Enhanced Interactive Search Bar with Mode, Filters, Autocomplete & Auth Guards */}
-                        <motion.div
-                          initial={{ opacity: 0, y: 18 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.55, delay: 0.24 }}
-                        >
+                        <div>
                           <HeroSearchBar
                             darkMode={darkMode}
                             isAuthenticated={isAuthenticated}
@@ -413,13 +398,10 @@ const Home = () => {
                             onNavigatePublic={(path) => navigate(path)}
                             onNavigateAuth={navigateWithAuth}
                           />
-                        </motion.div>
+                        </div>
 
                         {/* Primary & Auth-Gated Secondary CTAs */}
-                        <motion.div
-                          initial={{ opacity: 0, y: 16 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.55, delay: 0.35 }}
+                        <div
                           className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4"
                         >
                           <MagneticButton className="w-full sm:w-auto">
@@ -452,7 +434,7 @@ const Home = () => {
                               )}
                             </button>
                           </MagneticButton>
-                        </motion.div>
+                        </div>
 
                         {/* Responsive Mobile Hero Artwork */}
                         <div className="mt-8 md:hidden flex justify-center">
@@ -546,6 +528,7 @@ const Home = () => {
 
                 {/* ================= HOW IT WORKS (CONNECTED BENTO STEPPER) ================= */}
                 <section
+                  style={{ contentVisibility: "auto", containIntrinsicSize: "auto 600px" }}
                   className={`relative z-10 py-20 sm:py-24 overflow-hidden ${darkMode ? "bg-[#000000]" : "bg-slate-50"
                     }`}
                 >
@@ -1470,35 +1453,40 @@ const Home = () => {
                 </section>
 
                 {/* ================= WAVE TEXT LOOP ================= */}
-                <section
-                  className={`relative z-10 py-6 sm:py-8 overflow-hidden ${darkMode ? "bg-[#000000]" : "bg-slate-50"
-                    }`}
-                >
-                  <TextLoop
-                    text="HustleX ✦ Freelance Marketplace"
-                    shape="wave"
-                    speed={90}
-                    direction="forward"
-                    separator="✦"
-                    curviness={90}
-                    tilt={0}
-                    fontSize={46}
-                    fontWeight={800}
-                    letterSpacing={2}
-                    uppercase
-                    ribbon
-                    ribbonColor={darkMode ? "#111114" : "#ffffff"}
-                    ribbonWidth={86}
-                    textColor={darkMode ? "#22d3ee" : "#0891b2"}
-                    edgeFade={0}
-                    cross={false}
-                    crossAngle={16}
-                    draggable={false}
-                    scrollBoost={0}
-                    outline={false}
-                    pauseOnHover
-                  />
-                </section>
+                {mountChatBot && (
+                  <section
+                    style={{ contentVisibility: "auto", containIntrinsicSize: "auto 160px" }}
+                    className={`relative z-10 py-6 sm:py-8 overflow-hidden ${darkMode ? "bg-[#000000]" : "bg-slate-50"
+                      }`}
+                  >
+                    <Suspense fallback={null}>
+                      <TextLoop
+                        text="HustleX ✦ Freelance Marketplace"
+                        shape="wave"
+                        speed={90}
+                        direction="forward"
+                        separator="✦"
+                        curviness={90}
+                        tilt={0}
+                        fontSize={46}
+                        fontWeight={800}
+                        letterSpacing={2}
+                        uppercase
+                        ribbon
+                        ribbonColor={darkMode ? "#111114" : "#ffffff"}
+                        ribbonWidth={86}
+                        textColor={darkMode ? "#22d3ee" : "#0891b2"}
+                        edgeFade={0}
+                        cross={false}
+                        crossAngle={16}
+                        draggable={false}
+                        scrollBoost={0}
+                        outline={false}
+                        pauseOnHover
+                      />
+                    </Suspense>
+                  </section>
+                )}
               </main>
 
               {/* ================= FOOTER ================= */}
@@ -1677,9 +1665,6 @@ const Home = () => {
                   </div>
                 </div>
               </footer>
-            </>
-          )}
-        </AnimatePresence>
 
         {/* Floating Chat Bot (deferred until idle to keep TBT low) */}
         {mountChatBot && (
