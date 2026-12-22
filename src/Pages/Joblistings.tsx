@@ -792,7 +792,15 @@ const JobListings: React.FC = () => {
           <FloatingDarkModeToggle />
         </div>
 
-        <div className="relative z-10 flex flex-col lg:flex-row pt-4 sm:pt-6 pb-4 px-1 sm:px-2 lg:px-4 gap-1 sm:gap-2 max-w-7xl mx-auto">
+        <div className={`relative ${isSidebarOpen ? "z-40" : "z-10"} flex flex-col lg:flex-row pt-4 sm:pt-6 pb-4 px-1 sm:px-2 lg:px-4 gap-1 sm:gap-2 max-w-7xl mx-auto`}>
+          {/* Mobile backdrop */}
+          {isSidebarOpen && (
+            <div
+              className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+              onClick={() => setIsSidebarOpen(false)}
+              aria-hidden="true"
+            />
+          )}
           {/* Sidebar */}
           <motion.aside
             initial={false}
@@ -805,13 +813,15 @@ const JobListings: React.FC = () => {
           >
             <div className="lg:hidden flex justify-end">
               <button
+                type="button"
+                aria-label="Close filters"
                 onClick={() => setIsSidebarOpen(false)}
-                className={`p-1.5 transition-colors font-inter ${darkMode
-                  ? "text-white hover:text-white/70"
-                  : "text-black hover:text-black/70"
+                className={`cursor-pointer p-2 rounded-lg transition-colors font-inter ${darkMode
+                  ? "text-white hover:bg-white/10"
+                  : "text-black hover:bg-black/10"
                   }`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
             <div className="text-center mb-3">
