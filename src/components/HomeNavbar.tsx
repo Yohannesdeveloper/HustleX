@@ -161,12 +161,9 @@ const HomeNavbar: React.FC = () => {
                   { to: "/faq", label: t.nav.faq, shortLabel: t.nav.faq, icon: null },
                   { to: "/how-it-works", label: t.nav.howItWorks, shortLabel: t.nav.howItWorks, icon: null },
                   { to: "/contact-us", label: t.nav.contact, shortLabel: t.nav.contact, icon: null },
-                ].map((link, idx) => (
-                  <motion.div
+                ].map((link) => (
+                  <div
                     key={link.to}
-                    initial={{ y: -20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: idx * 0.1 }}
                     className="flex-shrink-0"
                   >
                     <Link
@@ -180,7 +177,7 @@ const HomeNavbar: React.FC = () => {
                       <span className="hidden lg:inline">{link.label}</span>
                       <span className="lg:hidden">{link.shortLabel || link.label}</span>
                     </Link>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             </nav>
@@ -191,12 +188,9 @@ const HomeNavbar: React.FC = () => {
                 { to: "/", label: t.nav.home },
                 { to: "/job-listings", label: t.nav.exploreJobs, icon: <FaSearch /> },
                 { to: "/blog", label: t.nav.blog },
-              ].map((link, idx) => (
-                <motion.div
+              ].map((link) => (
+                <div
                   key={link.to}
-                  initial={{ y: -20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.1 }}
                   className="flex-shrink-0"
                 >
                   <Link
@@ -209,7 +203,7 @@ const HomeNavbar: React.FC = () => {
                     {link.icon && <span className={`${isOromifa ? "w-2 h-2" : "w-2.5 h-2.5"}`}>{link.icon}</span>}
                     {link.label}
                   </Link>
-                </motion.div>
+                </div>
               ))}
             </nav>
 
@@ -219,14 +213,17 @@ const HomeNavbar: React.FC = () => {
               {userRole === "guest" && (
                 <div className="hidden md:flex gap-2">
                   <Link
-                    to={"/signup?redirect=" + encodeURIComponent(location.pathname)}
-                    className="px-4 py-1.5 text-xs rounded-full font-semibold shadow-md transition duration-300 bg-cyan-600 text-white hover:bg-cyan-700"
+                    to={"/login?redirect=" + encodeURIComponent(location.pathname)}
+                    className="px-4 py-1.5 text-xs rounded-full font-semibold shadow-md transition duration-300 bg-cyan-700 text-white hover:bg-cyan-800"
                   >
                     {t.nav.logIn}
                   </Link>
                   <Link
                     to={"/signup?redirect=" + encodeURIComponent(location.pathname)}
-                    className="px-4 py-1.5 text-xs rounded-full font-semibold shadow-md transition duration-300 border-2 border-cyan-600 text-cyan-600 hover:bg-cyan-600 hover:text-white"
+                    className={`px-4 py-1.5 text-xs rounded-full font-semibold shadow-md transition duration-300 border-2 ${darkMode
+                      ? "border-cyan-400 text-cyan-300 hover:bg-cyan-400 hover:text-slate-950"
+                      : "border-cyan-700 text-cyan-700 hover:bg-cyan-700 hover:text-white"
+                      }`}
                   >
                     {t.nav.signUp}
                   </Link>

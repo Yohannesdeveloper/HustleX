@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { Suspense, lazy, useState, useEffect } from "react";
 import { useAppSelector, useAuth } from "../store/hooks";
 import {
   motion,
@@ -6,7 +6,7 @@ import {
   MotionConfig,
 } from "framer-motion";
 import { useNavigate, Link } from "react-router-dom";
-import FloatingChatBot from "../components/FloatingChatBot";
+const FloatingChatBot = lazy(() => import("../components/FloatingChatBot"));
 import HomeNavbar from "../components/HomeNavbar";
 import { useTranslation } from "../hooks/useTranslation";
 import { getLocalizedCategory, getLocalizedExtraTestimonials, getLocalizedEliteFreelancers } from "../utils/homeLocalization";
@@ -24,11 +24,12 @@ import apiService from "../services/api";
 import { FreelancerCardGridSkeleton } from "../components/Skeleton";
 
 // Images
-import heroBackground from "../Images/Herobg.png";
-import avatar2 from "../Images/Freelancers/Samuel.png";
-import avatar3 from "../Images/Freelancers/messie.png";
-import avatar4 from "../Images/Teams/Dagi.jpg";
-import beuLogo from "../assets/logos/beu.png";
+import heroBackground from "../Images/Herobg.webp";
+import heroBackgroundMobile from "../Images/Herobg-mobile.webp";
+import avatar2 from "../Images/Freelancers/Samuel.webp";
+import avatar3 from "../Images/Freelancers/messie.webp";
+import avatar4 from "../Images/Teams/Dagi.webp";
+import beuLogo from "../assets/logos/beu.webp";
 
 // Crisp Lucide UI Icons
 import {
@@ -217,30 +218,30 @@ const Home = () => {
     }
   };
 
-  const logos: { src: string; alt: string }[] = [
-    { src: "/logos/Airlines.png", alt: "Ethiopian Airlines" },
-    { src: "/logos/etc.png", alt: "Ethio Telecom" },
-    { src: "/logos/cbe.png", alt: "Commercial Bank of Ethiopia" },
-    { src: "/logos/telebirr.jpg", alt: "Telebirr" },
-    { src: "/logos/Awash.png", alt: "Awash Bank" },
-    { src: "/logos/chapa.svg", alt: "Chapa" },
-    { src: "/logos/CBE-Birr-01.jpg", alt: "CBE Birr" },
-    { src: "/logos/AAU.png", alt: "Addis Ababa University" },
-    { src: beuLogo, alt: "BeU Delivery" },
-    { src: "/logos/gift.png", alt: "Gift Real Estate" },
-    { src: "/logos/dashen-bank.png", alt: "Dashen Bank" },
-    { src: "/logos/bank-of-abyssinia.png", alt: "Bank of Abyssinia" },
-    { src: "/logos/safaricom-ethiopia.svg", alt: "Safaricom Ethiopia" },
-    { src: "/logos/ride-ethiopia.svg", alt: "RIDE" },
-    { src: "/logos/hibret-bank.svg", alt: "Hibret Bank" },
-    { src: "/logos/zemen-bank.png", alt: "Zemen Bank" },
-    { src: "/logos/coop-bank-oromia.svg", alt: "Cooperative Bank of Oromia" },
-    { src: "/logos/nib-bank.png", alt: "Nib International Bank" },
-    { src: "/logos/wegagen-bank.png", alt: "Wegagen Bank" },
-    { src: "/logos/bunna-bank.png", alt: "Bunna Bank" },
-    { src: "/logos/enat-bank.png", alt: "Enat Bank" },
-    { src: "/logos/amhara-bank.svg", alt: "Amhara Bank" },
-    { src: "/logos/ethiopian-insurance.png", alt: "Ethiopian Insurance Corporation" },
+  const logos: { src: string; alt: string; w: number; h: number }[] = [
+    { src: "/logos/Airlines.webp", alt: "Ethiopian Airlines", w: 127, h: 112 },
+    { src: "/logos/etc.webp", alt: "Ethio Telecom", w: 272, h: 83 },
+    { src: "/logos/cbe.webp", alt: "Commercial Bank of Ethiopia", w: 224, h: 112 },
+    { src: "/logos/telebirr.webp", alt: "Telebirr", w: 112, h: 112 },
+    { src: "/logos/Awash.webp", alt: "Awash Bank", w: 112, h: 112 },
+    { src: "/logos/chapa.svg", alt: "Chapa", w: 120, h: 120 },
+    { src: "/logos/CBE-Birr-01.webp", alt: "CBE Birr", w: 111, h: 112 },
+    { src: "/logos/AAU.webp", alt: "Addis Ababa University", w: 112, h: 112 },
+    { src: beuLogo, alt: "BeU Delivery", w: 128, h: 128 },
+    { src: "/logos/gift.webp", alt: "Gift Real Estate", w: 107, h: 112 },
+    { src: "/logos/dashen-bank.webp", alt: "Dashen Bank", w: 109, h: 112 },
+    { src: "/logos/bank-of-abyssinia.webp", alt: "Bank of Abyssinia", w: 172, h: 112 },
+    { src: "/logos/safaricom-ethiopia.svg", alt: "Safaricom Ethiopia", w: 320, h: 320 },
+    { src: "/logos/ride-ethiopia.svg", alt: "RIDE", w: 112, h: 112 },
+    { src: "/logos/hibret-bank.svg", alt: "Hibret Bank", w: 512, h: 150 },
+    { src: "/logos/zemen-bank.webp", alt: "Zemen Bank", w: 196, h: 112 },
+    { src: "/logos/coop-bank-oromia.svg", alt: "Cooperative Bank of Oromia", w: 112, h: 112 },
+    { src: "/logos/nib-bank.webp", alt: "Nib International Bank", w: 112, h: 112 },
+    { src: "/logos/wegagen-bank.webp", alt: "Wegagen Bank", w: 140, h: 112 },
+    { src: "/logos/bunna-bank.webp", alt: "Bunna Bank", w: 272, h: 108 },
+    { src: "/logos/enat-bank.webp", alt: "Enat Bank", w: 242, h: 105 },
+    { src: "/logos/amhara-bank.svg", alt: "Amhara Bank", w: 512, h: 512 },
+    { src: "/logos/ethiopian-insurance.webp", alt: "Ethiopian Insurance Corporation", w: 112, h: 112 },
   ];
 
   const categories = [
@@ -305,6 +306,7 @@ const Home = () => {
             <>
               <HomeNavbar />
 
+              <main id="main-content">
               {/* ================= HERO SECTION ================= */}
               <section
                 className="relative z-20 min-h-[92vh] flex items-center pt-24 pb-16 sm:pt-28 sm:pb-20 overflow-visible"
@@ -331,6 +333,10 @@ const Home = () => {
                   <img
                     src={heroBackground}
                     alt=""
+                    width={1440}
+                    height={810}
+                    fetchPriority="high"
+                    decoding="sync"
                     className={`hidden md:block absolute inset-0 w-full h-full object-contain brightness-105 contrast-105 transition-opacity duration-500 ${darkMode ? "opacity-65 lg:opacity-75" : "opacity-95"
                       }`}
                     style={{ objectPosition: "100% 100%", transform: "translate(7%, 14%)" }}
@@ -465,8 +471,12 @@ const Home = () => {
                       {/* Responsive Mobile Hero Artwork */}
                       <div className="mt-8 md:hidden flex justify-center">
                         <img
-                          src={heroBackground}
+                          src={heroBackgroundMobile}
                           alt="HustleX freelance marketplace illustration"
+                          width={768}
+                          height={432}
+                          fetchPriority="high"
+                          decoding="sync"
                           className={`w-full max-w-sm h-auto object-contain brightness-105 contrast-105 ${darkMode ? "opacity-90" : "opacity-100"
                             }`}
                         />
@@ -536,7 +546,11 @@ const Home = () => {
                               key={`logo-rtl-${copy}-${i}`}
                               src={logo.src}
                               alt={copy === 0 ? logo.alt : ""}
-                              className={`h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain rounded-xl opacity-75 hover:opacity-100 transition-opacity duration-200 ${darkMode && logo.src === "/logos/etc.png" ? "bg-white/95 px-2.5 py-1 opacity-90" : ""}`}
+                              width={logo.w}
+                              height={logo.h}
+                              loading="lazy"
+                              decoding="async"
+                              className={`h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain rounded-xl opacity-75 hover:opacity-100 transition-opacity duration-200 ${darkMode && logo.src === "/logos/etc.webp" ? "bg-white/95 px-2.5 py-1 opacity-90" : ""}`}
                             />
                           ))}
                         </div>
@@ -556,7 +570,11 @@ const Home = () => {
                               key={`logo-ltr-${copy}-${i}`}
                               src={logo.src}
                               alt={copy === 0 ? logo.alt : ""}
-                              className={`h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain rounded-xl opacity-75 hover:opacity-100 transition-opacity duration-200 ${darkMode && logo.src === "/logos/etc.png" ? "bg-white/95 px-2.5 py-1 opacity-90" : ""}`}
+                              width={logo.w}
+                              height={logo.h}
+                              loading="lazy"
+                              decoding="async"
+                              className={`h-11 sm:h-14 w-auto max-w-[8.5rem] shrink-0 object-contain rounded-xl opacity-75 hover:opacity-100 transition-opacity duration-200 ${darkMode && logo.src === "/logos/etc.webp" ? "bg-white/95 px-2.5 py-1 opacity-90" : ""}`}
                             />
                           ))}
                         </div>
@@ -1157,6 +1175,10 @@ const Home = () => {
                           <img
                             src={freelancer.image}
                             alt={freelancer.name}
+                            width={96}
+                            height={96}
+                            loading="lazy"
+                            decoding="async"
                             className={`w-24 h-24 rounded-full object-cover ring-4 shadow-xl ${darkMode ? "ring-white/15" : "ring-slate-200"
                               }`}
                           />
@@ -1327,7 +1349,7 @@ const Home = () => {
                                       >
                                         <Quote className="w-4 h-4" />
                                       </div>
-                                      <div className="flex items-center gap-0.5 text-amber-400" aria-label={`${testimonial.rating} out of 5 stars`}>
+                                      <div role="img" className="flex items-center gap-0.5 text-amber-400" aria-label={`${testimonial.rating} out of 5 stars`}>
                                         {Array.from({ length: 5 }).map((_, s) => {
                                           if (s + 1 <= testimonial.rating) {
                                             return (
@@ -1660,6 +1682,7 @@ const Home = () => {
                   pauseOnHover
                 />
               </section>
+              </main>
 
               {/* ================= FOOTER ================= */}
               <footer
@@ -1842,7 +1865,9 @@ const Home = () => {
         </AnimatePresence>
 
         {/* Floating Chat Bot */}
-        <FloatingChatBot />
+        <Suspense fallback={null}>
+          <FloatingChatBot />
+        </Suspense>
       </div>
     </MotionConfig>
   );

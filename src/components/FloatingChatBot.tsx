@@ -520,6 +520,9 @@ const FloatingChatBot: React.FC = () => {
     <>
       {/* Floating Button */}
       <motion.button
+        type="button"
+        aria-label="Open HustleX AI Assistant"
+        title="HustleX AI Assistant"
         onClick={() => {
           setIsOpen(true);
           setIsMinimized(false);
@@ -596,6 +599,8 @@ const FloatingChatBot: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <motion.button
+                  type="button"
+                  aria-label={isMinimized ? "Maximize chat" : "Minimize chat"}
                   onClick={() => setIsMinimized(!isMinimized)}
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
@@ -609,6 +614,8 @@ const FloatingChatBot: React.FC = () => {
                   )}
                 </motion.button>
                 <motion.button
+                  type="button"
+                  aria-label="Close chat"
                   onClick={() => setIsOpen(false)}
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
@@ -751,6 +758,8 @@ const FloatingChatBot: React.FC = () => {
                       } focus:outline-none focus:ring-2 focus:ring-cyan-500/20`}
                   />
                   <motion.button
+                    type="button"
+                    aria-label="Send message"
                     onClick={handleSendMessage}
                     disabled={!inputValue.trim() || isLoading}
                     className={`p-2.5 rounded-xl ${inputValue.trim() && !isLoading

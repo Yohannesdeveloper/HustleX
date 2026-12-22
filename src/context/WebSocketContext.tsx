@@ -52,6 +52,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const selfIdRef = useRef<string | null>(null);
   const watchedIdsRef = useRef<Set<string>>(new Set());
   const errorCountRef = useRef<number>(0);
+  const ensureConnectedRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     let unmounted = false;
@@ -102,7 +103,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               console.warn("WebSocket: Backend server appears to be offline. Connection will retry automatically.");
             }
           } else {
-            console.error("WebSocket connection error:", error.message || error);
+            console.warn("WebSocket connection warning:", error.message || error);
           }
         }
 
@@ -165,18 +166,30 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ? `https://${window.location.hostname}`
       : currentUrl;
 
-    connect(socketUrl);
+    const startConnection = () => {
+      if (socketRef.current) return;
+      connect(socketUrl);
 
-    if (!window.location.hostname.includes("devtunnels")) {
-      getBackendUrl().then((detectedUrl) => {
-        if (detectedUrl !== currentUrl) {
-          currentUrl = detectedUrl;
-          connect(detectedUrl);
-        }
-      }).catch(() => {});
+      if (!window.location.hostname.includes("devtunnels")) {
+        getBackendUrl().then((detectedUrl) => {
+          if (detectedUrl !== currentUrl) {
+            currentUrl = detectedUrl;
+            connect(detectedUrl);
+          }
+        }).catch(() => {});
+      }
+    };
+
+    ensureConnectedRef.current = startConnection;
+
+    // Only open WebSocket on initial load if the user has an active session token
+    if (localStorage.getItem("token")) {
+      startConnection();
     }
 
     return () => {
+      unmounted = true;
+      ensureConnectedRef.current = null;
       if (socketRef.current) socketRef.current.close();
       callbacksRef.current.clear();
       messageCallbacksRef.current.clear();
@@ -193,6 +206,9 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const joinUser = useCallback((userId: string) => {
     if (!userId) return;
     selfIdRef.current = String(userId);
+    if (!socketRef.current) {
+      ensureConnectedRef.current?.();
+    }
     if (socketRef.current && connectedRef.current) socketRef.current.emit("join", userId);
   }, []);
   const sendMessage = useCallback((data: any) => {
