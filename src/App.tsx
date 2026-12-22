@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import ReactGA from "react-ga4";
 import { WebSocketProvider } from "./context/WebSocketContext";
@@ -11,56 +11,65 @@ import { initTelegramMiniApp, storeTelegramUserFromInitData } from "./utils/tele
 import HomeFinal from "./Pages/HomeFinal";
 import PageLayout from "./components/PageLayout";
 
-import Signup from "./components/Signup";
-import RegistrationPage from "./Pages/Registration";
-import ApplyRedirect from "./Pages/ApplyRedirect";
+const Signup = lazy(() => import("./components/Signup"));
+const RegistrationPage = lazy(() => import("./Pages/Registration"));
+const ApplyRedirect = lazy(() => import("./Pages/ApplyRedirect"));
 
-import PostJob from "./Pages/PostJob";
-import PreviewJob from "./Pages/PreviewJob";
-import JobListings from "./Pages/Joblistings";
-import JobDetailsMongo from "./Pages/JobDetailsMongo";
-import Hiringdashboard from "./Pages/Hiringdashboard";
-import FreelancingDashboard from "./Pages/FreelancingDashboard";
-import EditJobMongo from "./Pages/EditJobMongo";
+const PostJob = lazy(() => import("./Pages/PostJob"));
+const PreviewJob = lazy(() => import("./Pages/PreviewJob"));
+const JobListings = lazy(() => import("./Pages/Joblistings"));
+const JobDetailsMongo = lazy(() => import("./Pages/JobDetailsMongo"));
+const Hiringdashboard = lazy(() => import("./Pages/Hiringdashboard"));
+const FreelancingDashboard = lazy(() => import("./Pages/FreelancingDashboard"));
+const EditJobMongo = lazy(() => import("./Pages/EditJobMongo"));
 
-import BlogPost from "./Pages/BlogPost";
-import { BlogPostView } from "./Pages/BlogPostView";
-import BlogAdmin from "./Pages/BlogAdmin";
-import Blog from "./Pages/Blog";
-import EditBlog from "./Pages/EditBlog";
-import HowItWorks from "./Pages/HowItWorks";
-import AboutUs from "./Pages/AboutUs";
-import ContactUs from "./Pages/ContactUs";
-import FAQ from "./Pages/FAQ";
-import HelpCenter from "./Pages/HelpCenter";
-import Pricing from "./Pages/Pricing";
+const BlogPost = lazy(() => import("./Pages/BlogPost"));
+const BlogPostView = lazy(() => import("./Pages/BlogPostView").then((m) => ({ default: m.BlogPostView })));
+const BlogAdmin = lazy(() => import("./Pages/BlogAdmin"));
+const Blog = lazy(() => import("./Pages/Blog"));
+const EditBlog = lazy(() => import("./Pages/EditBlog"));
+const HowItWorks = lazy(() => import("./Pages/HowItWorks"));
+const AboutUs = lazy(() => import("./Pages/AboutUs"));
+const ContactUs = lazy(() => import("./Pages/ContactUs"));
+const FAQ = lazy(() => import("./Pages/FAQ"));
+const HelpCenter = lazy(() => import("./Pages/HelpCenter"));
+const Pricing = lazy(() => import("./Pages/Pricing"));
 
-import PaymentWizard from "./Pages/PaymentWizard";
-import API from "./Pages/API";
-import JobAdmin from "./Pages/JobAdmin";
-import SubscriptionAdmin from "./Pages/SubscriptionAdmin";
-import JobModeration from "./Pages/JobModeration";
-import AdminDashboard from "./Pages/AdminDashboard";
-import FreelancerAdmin from "./Pages/FreelancerAdmin";
+const PaymentWizard = lazy(() => import("./Pages/PaymentWizard"));
+const API = lazy(() => import("./Pages/API"));
+const JobAdmin = lazy(() => import("./Pages/JobAdmin"));
+const SubscriptionAdmin = lazy(() => import("./Pages/SubscriptionAdmin"));
+const JobModeration = lazy(() => import("./Pages/JobModeration"));
+const AdminDashboard = lazy(() => import("./Pages/AdminDashboard"));
+const FreelancerAdmin = lazy(() => import("./Pages/FreelancerAdmin"));
 
-import FreelancerProfileWizard from "./components/FreelancerProfileWizard";
-import ClientProfileWizard from "./components/ClientProfileWizard";
-import ProfileSetupRouter from "./components/ProfileSetupRouter";
+const FreelancerProfileWizard = lazy(() => import("./components/FreelancerProfileWizard"));
+const ClientProfileWizard = lazy(() => import("./components/ClientProfileWizard"));
+const ProfileSetupRouter = lazy(() => import("./components/ProfileSetupRouter"));
 import ProtectedRoute from "./components/ProtectedRoute";
 import RoleRouteGuard from "./components/RoleRouteGuard";
-import RoleSelection from "./Pages/RoleSelection";
-import AccountSettings from "./Pages/AccountSettings";
-import CompanyProfile from "./Pages/CompanyProfile";
-import FreelancerProfilePage from "./Pages/FreelancerProfilePage";
-import ClientProfilePage from "./Pages/ClientProfilePage";
-import ProgrammaticSEOPage from "./Pages/ProgrammaticSEOPage";
-import FreelancerApplicationsManagement from "./Pages/FreelancerApplicationsManagement";
+const RoleSelection = lazy(() => import("./Pages/RoleSelection"));
+const AccountSettings = lazy(() => import("./Pages/AccountSettings"));
+const CompanyProfile = lazy(() => import("./Pages/CompanyProfile"));
+const FreelancerProfilePage = lazy(() => import("./Pages/FreelancerProfilePage"));
+const ClientProfilePage = lazy(() => import("./Pages/ClientProfilePage"));
+const ProgrammaticSEOPage = lazy(() => import("./Pages/ProgrammaticSEOPage"));
+const FreelancerApplicationsManagement = lazy(() => import("./Pages/FreelancerApplicationsManagement"));
+const NotFound = lazy(() => import("./Pages/NotFound"));
 
+const ApplicationsManagementMongo = lazy(() => import("./Pages/ApplicationsManagementMongo"));
+const ForgotPasswordOtp = lazy(() => import("./components/ForgotPasswordOtp"));
+const ChatInterface = lazy(() => import("./components/ChatInterface"));
 
-import ApplicationsManagementMongo from "./Pages/ApplicationsManagementMongo";
-import ForgotPasswordOtp from "./components/ForgotPasswordOtp";
-import ChatInterface from "./components/ChatInterface";
-import FloatingChatBot from "./components/FloatingChatBot";
+function isLikelyTelegramLaunch(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.location.hash.includes("tgWebAppData") ||
+    window.location.search.includes("tgWebAppStartParam") ||
+    /Telegram/i.test(navigator.userAgent) ||
+    !!window.Telegram?.WebApp?.initData
+  );
+}
 
 function AppContent() {
   const dispatch = useAppDispatch();
@@ -68,7 +77,7 @@ function AppContent() {
   const startParamHandled = useRef(false);
   const redirectHandled = useRef(false);
 
-  const [appReady, setAppReady] = useState(false);
+  const [appReady, setAppReady] = useState(() => !isLikelyTelegramLaunch());
   const [telegramRedirect, setTelegramRedirect] = useState<string | null>(null);
 
   // Wait for Telegram WebApp to be available (loads async from CDN),
@@ -210,6 +219,7 @@ function AppContent() {
     <WebSocketProvider>
       <PresenceBootstrap />
       <CyanCursorGlow />
+      <Suspense fallback={<div className="min-h-screen bg-black" />}>
       <Routes>
         <Route path="*" element={
           <RoleRouteGuard>
@@ -316,10 +326,12 @@ function AppContent() {
           <Route path="/my-applications" element={<FreelancerApplicationsManagement />} />
           <Route path="/chat" element={<ChatInterface />} />
           <Route path="/messages" element={<Navigate to="/chat" replace />} />
+          <Route path="*" element={<PageLayout><NotFound /></PageLayout>} />
             </Routes>
           </RoleRouteGuard>
         } />
       </Routes>
+      </Suspense>
     </WebSocketProvider>
   );
 }

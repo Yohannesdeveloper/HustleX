@@ -9,13 +9,17 @@ import { Provider } from "react-redux";
 import { store } from "./store";
 import "./i18n/config"; // Initialize i18n
 
-// Initialize Google Analytics 4 (set VITE_GA_MEASUREMENT_ID in .env or Vercel env vars)
-const GA_MEASUREMENT_ID = import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined;
+// Initialize Google Analytics 4 lazily after first paint so GTM doesn't block LCP/TBT
+const GA_MEASUREMENT_ID = (import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined)?.trim();
 if (GA_MEASUREMENT_ID) {
-  ReactGA.initialize(GA_MEASUREMENT_ID);
-  console.log("📊 Google Analytics initialized:", GA_MEASUREMENT_ID);
-} else {
-  console.warn("⚠️  VITE_GA_MEASUREMENT_ID not set — Google Analytics disabled");
+  const initGA = () => {
+    ReactGA.initialize(GA_MEASUREMENT_ID);
+  };
+  if ("requestIdleCallback" in window) {
+    (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback(initGA, { timeout: 2500 });
+  } else {
+    setTimeout(initGA, 1500);
+  }
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

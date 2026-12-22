@@ -144,7 +144,7 @@ const SEO: React.FC<SEOProps> = ({
       {canonical && <link rel="canonical" href={canonical} />}
 
       {/* Viewport & Theme (owns the data-rh viewport tag from index.html) */}
-      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
       <meta name="theme-color" content={siteConfig.themeColor} />
 
       {/* Author & Copyright */}
@@ -427,6 +427,13 @@ export const FreelancerDashboardSEO: React.FC = () => {
       nofollow={true}
     />
   );
+};
+
+export const NoIndexSEO: React.FC<{ title?: string; description?: string }> = ({
+  title = "HustleX",
+  description = "HustleX Freelance Marketplace",
+}) => {
+  return <SEO title={title} description={description} noindex={true} nofollow={true} />;
 };
 
 export default SEO;

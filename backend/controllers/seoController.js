@@ -59,61 +59,61 @@ const staticPageSEO = {
     ],
   },
   postJob: {
-    title: "Post a Project & Get Proposals in 24h | HustleX",
-    description: "Post your project for free. Hire verified freelancers in web development, MERN stack, UI/UX design & AI services. 100% secure payments.",
+    title: "Post a Job | HustleX",
+    description: "Post your project for free. Hire verified freelancers in web development, MERN stack, UI/UX design & AI services.",
     keywords: ["post a job", "hire freelancers", "freelance project", "hire developers"],
     canonicalUrl: "https://hustlexet.com/post-job",
-    ogImage: "https://hustlexet.com/og-image-hire.jpg",
+    ogImage: "https://hustlexet.com/Logo.png",
     noindex: true,
   },
   jobListings: {
-    title: "Browse Freelance Jobs | Remote Opportunities — HustleX",
-    description: "Discover 1000+ freelance jobs in web development, design, marketing & AI. Remote opportunities for elite freelancers worldwide.",
+    title: "Job Listings | Remote & Local Freelance Jobs — HustleX",
+    description: "Browse verified freelance jobs in web development, design, marketing & AI on HustleX. Remote and local opportunities.",
     keywords: ["freelance jobs", "remote work", "MERN jobs", "developer opportunities"],
     canonicalUrl: "https://hustlexet.com/job-listings",
-    ogImage: "https://hustlexet.com/og-image-jobs.jpg",
+    ogImage: "https://hustlexet.com/Logo.png",
   },
   about: {
-    title: "About Us | HustleX — Premium Freelance Marketplace",
-    description: "HustleX connects businesses with the world's top 1% freelancers. Learn about our mission, values, and commitment to excellence.",
-    keywords: ["about HustleX", "our mission", "freelance network", "elite freelancers"],
+    title: "About Us | HustleX — Ethiopian Freelance Marketplace",
+    description: "HustleX connects businesses with skilled freelancers in Ethiopia and worldwide. Learn about our mission and values.",
+    keywords: ["about HustleX", "our mission", "freelance network", "Ethiopian freelancers"],
     canonicalUrl: "https://hustlexet.com/about-us",
-    ogImage: "https://hustlexet.com/og-image-home.jpg",
+    ogImage: "https://hustlexet.com/Logo.png",
   },
   contact: {
     title: "Contact Us | HustleX Support & Inquiries",
-    description: "Get in touch with HustleX. We are here to help with your questions, support needs, and partnership inquiries. 24/7 support available.",
+    description: "Get in touch with HustleX for support, partnership inquiries, and platform assistance.",
     keywords: ["contact HustleX", "support", "help", "customer service"],
     canonicalUrl: "https://hustlexet.com/contact-us",
-    ogImage: "https://hustlexet.com/og-image-home.jpg",
+    ogImage: "https://hustlexet.com/Logo.png",
   },
   faq: {
     title: "FAQ | HustleX — Frequently Asked Questions",
     description: "Find answers to common questions about hiring freelancers, getting paid, account management, and using HustleX.",
     keywords: ["HustleX FAQ", "help center", "freelancer guides", "payment security"],
     canonicalUrl: "https://hustlexet.com/faq",
-    ogImage: "https://hustlexet.com/og-image-home.jpg",
+    ogImage: "https://hustlexet.com/Logo.png",
   },
   pricing: {
-    title: "Pricing | HustleX — Transparent Freelance Marketplace Fees",
-    description: "Simple, transparent pricing for clients and freelancers. No hidden fees. Start for free and scale as you grow.",
+    title: "Pricing | HustleX — Transparent Marketplace Fees",
+    description: "Simple, transparent pricing for clients and freelancers on HustleX. Start for free and scale as you grow.",
     keywords: ["HustleX pricing", "service fee", "freelance commissions", "billing"],
     canonicalUrl: "https://hustlexet.com/pricing",
-    ogImage: "https://hustlexet.com/og-image-home.jpg",
+    ogImage: "https://hustlexet.com/Logo.png",
   },
   howItWorks: {
-    title: "How It Works | HustleX — Hire or Work in 3 Simple Steps",
-    description: "Learn how HustleX works. Post projects, hire elite freelancers, and manage work seamlessly. Or join as a freelancer and start earning.",
-    keywords: ["how HustleX works", "how to hire", "getting hired", "escrow payments"],
-    canonicalUrl: "https://hustlexet.com/HowItWorks",
-    ogImage: "https://hustlexet.com/og-image-home.jpg",
+    title: "How It Works | HustleX — Hire or Work in 3 Steps",
+    description: "Learn how HustleX works. Post projects, hire verified freelancers, or join as a freelancer and start earning.",
+    keywords: ["how HustleX works", "how to hire", "getting hired", "freelance marketplace"],
+    canonicalUrl: "https://hustlexet.com/how-it-works",
+    ogImage: "https://hustlexet.com/Logo.png",
   },
   helpCenter: {
     title: "Help Center | HustleX — Support & Documentation",
-    description: "Comprehensive guides, tutorials, and support resources for clients and freelancers. Get the most out of HustleX.",
+    description: "Comprehensive guides, tutorials, and support resources for clients and freelancers on HustleX.",
     keywords: ["help center", "documentation", "guides", "user tutorials"],
     canonicalUrl: "https://hustlexet.com/help-center",
-    ogImage: "https://hustlexet.com/og-image-home.jpg",
+    ogImage: "https://hustlexet.com/Logo.png",
   }
 };
 
@@ -141,7 +141,7 @@ const injectMetadata = (html, meta, bodyHtml = "") => {
   const desc = cleanText(meta.description || "Premium Freelancing Marketplace");
   const keywords = Array.isArray(meta.keywords) ? meta.keywords.join(", ") : (meta.keywords || "");
   const canonical = meta.canonicalUrl || "https://hustlexet.com/";
-  const ogImg = meta.ogImage || "https://hustlexet.com/og-image-home.jpg";
+  const ogImg = meta.ogImage || "https://hustlexet.com/Logo.png";
 
   // Build the new HEAD tags
   let headTags = `
@@ -181,7 +181,7 @@ const injectMetadata = (html, meta, bodyHtml = "") => {
   if (meta.structuredData) {
     const list = Array.isArray(meta.structuredData) ? meta.structuredData : [meta.structuredData];
     list.forEach((data) => {
-      headTags += `\n  <script type="application/ld+json">\n  ${JSON.stringify(data, null, 2)}\n  </script>`;
+      headTags += `\n  <script type="application/ld+json">\n  ${JSON.stringify(data, null, 2).replace(/</g, "\\u003c")}\n  </script>`;
     });
   }
 
@@ -622,6 +622,7 @@ exports.prerenderPage = async (req, res, next) => {
           "contact-us": "contact",
           "faq": "faq",
           "pricing": "pricing",
+          "how-it-works": "howItWorks",
           "HowItWorks": "howItWorks",
           "help-center": "helpCenter",
         };
@@ -662,8 +663,9 @@ exports.getSitemap = async (req, res) => {
       "/contact-us",
       "/faq",
       "/pricing",
-      "/HowItWorks",
-      "/help-center"
+      "/how-it-works",
+      "/help-center",
+      "/blog"
     ];
 
     // Fetch dynamic URLs from DB

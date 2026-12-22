@@ -172,7 +172,7 @@ export const structuredData = {
       areaServed: "Worldwide",
     },
     description: "HustleX is Ethiopia's premier freelance marketplace connecting businesses with top freelance talent in web development, MERN stack, UI/UX design, and AI services.",
-    foundingDate: "2026",
+    foundingDate: "2024",
     address: {
       "@type": "PostalAddress",
       addressLocality: "Addis Ababa",
@@ -322,8 +322,8 @@ export const structuredData = {
 export const pageSEO = {
   // Homepage
   home: {
-    title: "HustleX — Freelance Marketplace",
-    description: "Hire top 1% freelancers in web development, MERN stack, UI/UX design & AI services. Trusted by startups & Fortune 500. Get started in minutes.",
+    title: "HustleX — Ethiopian Freelance Marketplace | Hire Talent",
+    description: "HustleX connects businesses in Ethiopia and worldwide with skilled freelancers in web development, MERN stack, UI/UX design, and AI services.",
     keywords: homepageSEO.keywords,
     canonical: `${SITE_URL}/`,
   },
@@ -548,7 +548,7 @@ export const voiceSearchOptimization = {
     "how to become a freelancer on HustleX",
     "hire MERN stack developer",
     "find remote web developers",
-    "best freelance marketplace 2024",
+    "best freelance marketplace",
     "hire UI UX designer online",
   ],
   
@@ -615,16 +615,16 @@ export const aiSearchOptimization = {
   // Contextual content for AI understanding
   contextualData: {
     industry: "Freelance Marketplace / Gig Economy",
-    founded: "2026",
-    headquarters: "Global / Remote-First",
+    founded: "2024",
+    headquarters: "Addis Ababa, Ethiopia",
     businessModel: "B2B and B2C marketplace",
     competitors: ["Upwork", "Fiverr", "Toptal", "Freelancer.com"],
     uniqueSellingPoints: [
-      "Top 1% freelancer vetting",
-      "Premium client experience",
-      "AI-powered matching",
+      "Verified freelancer profiles",
+      "Clear project and proposal workflow",
+      "AI-assisted job matching",
       "Transparent pricing",
-      "Global talent pool",
+      "Local and global talent pool",
     ],
   },
 };
@@ -690,10 +690,9 @@ export const brandPositioning = {
   trusted: [
     "verified freelancers",
     "secure payments",
-    "money-back guarantee",
-    "trusted by Fortune 500",
-    "rated 4.9 stars",
-    "10,000+ successful projects",
+    "verified profiles",
+    "direct client messaging",
+    "project tracking",
   ],
   
   // Modern positioning
@@ -739,7 +738,7 @@ export const generateKeywordsString = (keywords: string[]) => {
 };
 
 export const generateStructuredDataScript = (data: object) => {
-  return JSON.stringify(data, null, 2);
+  return JSON.stringify(data, null, 2).replace(/</g, "\\u003c");
 };
 
 export default {

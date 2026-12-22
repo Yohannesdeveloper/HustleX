@@ -8,7 +8,7 @@ const distIndex = join(root, "dist", "index.html");
 const routes = [
   {
     path: "job-listings",
-    title: "Find Jobs | HustleX",
+    title: "Job Listings | HustleX",
     description: "Browse freelance jobs in web development, design, marketing, and AI on HustleX.",
   },
   {
