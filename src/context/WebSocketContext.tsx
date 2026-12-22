@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useCallback } from "react";
-import { io, Socket } from "socket.io-client";
+import type { Socket } from "socket.io-client";
 import { getBackendUrlSync, getBackendUrl, getBackendApiUrlSync } from "../utils/portDetector";
 
 interface WebSocketContextType {
@@ -56,110 +56,114 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     let unmounted = false;
+    let connectGen = 0;
     let currentUrl = getBackendUrlSync();
 
-    const connect = (url: string) => {
+    const connect = async (url: string) => {
       if (unmounted) return;
+      const gen = ++connectGen;
       currentUrl = url;
+      const { io } = await import("socket.io-client");
+      if (unmounted || gen !== connectGen) return;
       if (socketRef.current) {
         socketRef.current.close();
       }
 
-      const newSocket = io(url, {
-        transports: ["websocket", "polling"],
-        reconnection: true,
-        reconnectionAttempts: 5,
-        reconnectionDelay: 1000,
-        reconnectionDelayMax: 5000,
-        timeout: 20000,
-        autoConnect: true,
-        forceNew: true,
-        withCredentials: true,
-      });
+        const newSocket = io(url, {
+          transports: ["websocket", "polling"],
+          reconnection: true,
+          reconnectionAttempts: 5,
+          reconnectionDelay: 1000,
+          reconnectionDelayMax: 5000,
+          timeout: 20000,
+          autoConnect: true,
+          forceNew: true,
+          withCredentials: true,
+        });
 
-      const maxErrorLogs = 3;
+        const maxErrorLogs = 3;
 
-      newSocket.on("connect", () => {
-        connectedRef.current = true;
-        errorCountRef.current = 0;
-        // Room membership died with the old socket — re-register self and watchers
-        if (selfIdRef.current) newSocket.emit("join", selfIdRef.current);
-        if (watchedIdsRef.current.size > 0) {
-          newSocket.emit("presence:batch", Array.from(watchedIdsRef.current));
-        }
-      });
-
-      newSocket.on("disconnect", () => {
-        connectedRef.current = false;
-      });
-
-      newSocket.on("connect_error", (error: any) => {
-        errorCountRef.current++;
-        connectedRef.current = false;
-
-        if (errorCountRef.current <= maxErrorLogs) {
-          if (error.message?.includes("timeout") || error.message?.includes("ECONNREFUSED")) {
-            if (errorCountRef.current === 1) {
-              console.warn("WebSocket: Backend server appears to be offline. Connection will retry automatically.");
-            }
-          } else {
-            console.warn("WebSocket connection warning:", error.message || error);
+        newSocket.on("connect", () => {
+          connectedRef.current = true;
+          errorCountRef.current = 0;
+          // Room membership died with the old socket — re-register self and watchers
+          if (selfIdRef.current) newSocket.emit("join", selfIdRef.current);
+          if (watchedIdsRef.current.size > 0) {
+            newSocket.emit("presence:batch", Array.from(watchedIdsRef.current));
           }
-        }
+        });
 
-        (async () => {
-          try {
-            const msg = (error && error.message) || "";
-            if (msg.includes("ECONNREFUSED") || msg.includes("timeout") || msg.includes("NetworkError")) {
-              const detectedUrl = await getBackendUrl();
-              if (detectedUrl && detectedUrl !== currentUrl) {
-                currentUrl = detectedUrl;
-                connect(detectedUrl);
+        newSocket.on("disconnect", () => {
+          connectedRef.current = false;
+        });
+
+        newSocket.on("connect_error", (error: any) => {
+          errorCountRef.current++;
+          connectedRef.current = false;
+
+          if (errorCountRef.current <= maxErrorLogs) {
+            if (error.message?.includes("timeout") || error.message?.includes("ECONNREFUSED")) {
+              if (errorCountRef.current === 1) {
+                console.warn("WebSocket: Backend server appears to be offline. Connection will retry automatically.");
               }
+            } else {
+              console.warn("WebSocket connection warning:", error.message || error);
             }
-          } catch (e) {}
-        })();
-      });
+          }
 
-      newSocket.on("newApplication", (data: any) => {
-        callbacksRef.current.forEach((cb) => { try { cb(data); } catch (e) {} });
-      });
+          (async () => {
+            try {
+              const msg = (error && error.message) || "";
+              if (msg.includes("ECONNREFUSED") || msg.includes("timeout") || msg.includes("NetworkError")) {
+                const detectedUrl = await getBackendUrl();
+                if (detectedUrl && detectedUrl !== currentUrl) {
+                  currentUrl = detectedUrl;
+                  connect(detectedUrl);
+                }
+              }
+            } catch (e) {}
+          })();
+        });
 
-      newSocket.on("newMessage", (data: any) => {
-        messageCallbacksRef.current.forEach((cb) => { try { cb(data); } catch (e) {} });
-      });
+        newSocket.on("newApplication", (data: any) => {
+          callbacksRef.current.forEach((cb) => { try { cb(data); } catch (e) {} });
+        });
 
-      newSocket.on("messageError", (data: any) => {
-        messageErrorCallbacksRef.current.forEach((cb) => { try { cb(data); } catch (e) {} });
-      });
+        newSocket.on("newMessage", (data: any) => {
+          messageCallbacksRef.current.forEach((cb) => { try { cb(data); } catch (e) {} });
+        });
 
-      newSocket.on("messageSent", () => {});
+        newSocket.on("messageError", (data: any) => {
+          messageErrorCallbacksRef.current.forEach((cb) => { try { cb(data); } catch (e) {} });
+        });
 
-      newSocket.on("userTyping", (data: any) => {
-        typingCallbacksRef.current.forEach((cb) => { try { cb({ ...data, typing: true }); } catch (e) {} });
-      });
+        newSocket.on("messageSent", () => {});
 
-      newSocket.on("userStoppedTyping", (data: any) => {
-        typingCallbacksRef.current.forEach((cb) => { try { cb({ ...data, typing: false }); } catch (e) {} });
-      });
+        newSocket.on("userTyping", (data: any) => {
+          typingCallbacksRef.current.forEach((cb) => { try { cb({ ...data, typing: true }); } catch (e) {} });
+        });
 
-      newSocket.on("presence:update", (data: any) => {
-        presenceCallbacksRef.current.forEach((cb) => { try { cb(data); } catch (e) {} });
-      });
+        newSocket.on("userStoppedTyping", (data: any) => {
+          typingCallbacksRef.current.forEach((cb) => { try { cb({ ...data, typing: false }); } catch (e) {} });
+        });
 
-      // Batch replies are fanned out as single-user updates so every
-      // presence subscriber (chat header, freelancer grid, …) shares one path
-      newSocket.on("presence:batch", (data: any) => {
-        if (!data || typeof data !== "object") return;
-        Object.entries(data as Record<string, { online?: boolean; lastSeen?: string | null }>)
-          .forEach(([userId, entry]) => {
-            presenceCallbacksRef.current.forEach((cb) => {
-              try { cb({ userId, online: !!entry?.online, lastSeen: entry?.lastSeen ?? null }); } catch (e) {}
+        newSocket.on("presence:update", (data: any) => {
+          presenceCallbacksRef.current.forEach((cb) => { try { cb(data); } catch (e) {} });
+        });
+
+        // Batch replies are fanned out as single-user updates so every
+        // presence subscriber (chat header, freelancer grid, …) shares one path
+        newSocket.on("presence:batch", (data: any) => {
+          if (!data || typeof data !== "object") return;
+          Object.entries(data as Record<string, { online?: boolean; lastSeen?: string | null }>)
+            .forEach(([userId, entry]) => {
+              presenceCallbacksRef.current.forEach((cb) => {
+                try { cb({ userId, online: !!entry?.online, lastSeen: entry?.lastSeen ?? null }); } catch (e) {}
+              });
             });
-          });
-      });
+        });
 
-      socketRef.current = newSocket;
+        socketRef.current = newSocket;
     };
 
     const socketUrl = window.location.hostname.includes("devtunnels")

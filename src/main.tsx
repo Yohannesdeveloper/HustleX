@@ -9,17 +9,25 @@ import { Provider } from "react-redux";
 import { store } from "./store";
 import "./i18n/config"; // Initialize i18n
 
-// Initialize Google Analytics 4 lazily after first paint so GTM doesn't block LCP/TBT
+// Defer Google Analytics 4 until first user interaction (or tab hide) so GTM (gtag.js)
+// doesn't consume ~196 KiB and ~180 ms main-thread time during initial page load.
 const GA_MEASUREMENT_ID = (import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined)?.trim();
 if (GA_MEASUREMENT_ID) {
-  const initGA = () => {
-    ReactGA.initialize(GA_MEASUREMENT_ID);
+  let gaInitialized = false;
+  const events: (keyof WindowEventMap)[] = ["pointerdown", "keydown", "scroll", "touchstart"];
+  const onVisibilityChange = () => {
+    if (document.visibilityState === "hidden") initGA();
   };
-  if ("requestIdleCallback" in window) {
-    (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback(initGA, { timeout: 2500 });
-  } else {
-    setTimeout(initGA, 1500);
-  }
+  const initGA = () => {
+    if (gaInitialized) return;
+    gaInitialized = true;
+    events.forEach((ev) => window.removeEventListener(ev, initGA));
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    ReactGA.initialize(GA_MEASUREMENT_ID);
+    ReactGA.send({ hitType: "pageview", page: window.location.pathname + window.location.search });
+  };
+  events.forEach((ev) => window.addEventListener(ev, initGA, { once: true, passive: true }));
+  document.addEventListener("visibilitychange", onVisibilityChange);
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

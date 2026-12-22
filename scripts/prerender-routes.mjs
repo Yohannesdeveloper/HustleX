@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -59,7 +59,48 @@ const routes = [
   },
 ];
 
-const indexHtml = readFileSync(distIndex, "utf8");
+const rawIndexHtml = readFileSync(distIndex, "utf8");
+let indexHtml = rawIndexHtml;
+
+// Inline the main Vite-generated stylesheet to eliminate render-blocking CSS requests
+const stylesheetMatch = rawIndexHtml.match(
+  /<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/
+);
+if (stylesheetMatch) {
+  const cssRelPath = stylesheetMatch[1].replace(/^\//, "");
+  const cssFullPath = join(root, "dist", cssRelPath);
+  const cssContent = readFileSync(cssFullPath, "utf8");
+  if (!/<\/style/i.test(cssContent) && !/url\(\s*['"]?\.\.?\//i.test(cssContent)) {
+    indexHtml = rawIndexHtml.replace(
+      stylesheetMatch[0],
+      () => `<style data-inlined="${stylesheetMatch[1]}">${cssContent}</style>`
+    );
+    writeFileSync(distIndex, indexHtml);
+    console.log(`Inlined stylesheet ${stylesheetMatch[1]} (${cssContent.length} bytes)`);
+  }
+}
+
+// Preload responsive hero LCP images on the homepage only so they are discoverable in initial HTML
+const assetsDir = join(root, "dist", "assets");
+const assetFiles = readdirSync(assetsDir);
+const heroDesktopFile = assetFiles.find((f) => /^Herobg-(?!mobile-).*\.webp$/.test(f));
+const heroMobileFile = assetFiles.find((f) => /^Herobg-mobile-.*\.webp$/.test(f));
+const heroPreloads = [
+  heroMobileFile
+    ? `  <link rel="preload" as="image" href="/assets/${heroMobileFile}" media="(max-width: 767px)" fetchpriority="high" />`
+    : "",
+  heroDesktopFile
+    ? `  <link rel="preload" as="image" href="/assets/${heroDesktopFile}" media="(min-width: 768px)" fetchpriority="high" />`
+    : "",
+]
+  .filter(Boolean)
+  .join("\n");
+
+if (heroPreloads) {
+  const homepageHtml = indexHtml.replace("</head>", `${heroPreloads}\n</head>`);
+  writeFileSync(distIndex, homepageHtml);
+  console.log(`Added homepage hero preloads: ${[heroMobileFile, heroDesktopFile].filter(Boolean).join(", ")}`);
+}
 
 for (const route of routes) {
   const url = `https://hustlexet.com/${route.path}`;

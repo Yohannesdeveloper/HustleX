@@ -173,6 +173,7 @@ function AppContent() {
 
   // Track page views on every route change
   useEffect(() => {
+    if (!ReactGA.isInitialized) return;
     const path = location.pathname + location.search;
     ReactGA.send({ hitType: "pageview", page: path });
   }, [location]);
