@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { useInView } from "framer-motion";
 
 interface AnimatedCounterProps {
@@ -12,14 +12,14 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
 }) => {
   const ref = useRef<HTMLSpanElement>(null);
   const isInView = useInView(ref, { once: true, amount: 0.4 });
-  const [display, setDisplay] = useState(value);
 
   useEffect(() => {
-    if (!isInView) return;
+    const el = ref.current;
+    if (!isInView || !el) return;
 
     const match = value.match(/^(\d+)(.*)$/);
     if (!match) {
-      setDisplay(value);
+      el.textContent = value;
       return;
     }
 
@@ -34,7 +34,7 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
       const progress = Math.min(elapsed / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       const current = Math.round(target * eased);
-      setDisplay(`${current}${suffix}`);
+      el.textContent = `${current}${suffix}`;
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
       }
@@ -46,7 +46,7 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
 
   return (
     <span ref={ref} className={className}>
-      {display}
+      {value}
     </span>
   );
 };
