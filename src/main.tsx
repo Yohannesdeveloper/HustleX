@@ -30,6 +30,48 @@ if (GA_MEASUREMENT_ID) {
   document.addEventListener("visibilitychange", onVisibilityChange);
 }
 
+// Defer Microsoft Clarity until first user interaction (or tab hide) in production
+// so it has 0 ms impact on FCP, LCP, SI, and TBT.
+const CLARITY_PROJECT_ID = "zx8xs1h2rb";
+const isLocalHost =
+  window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+if (import.meta.env.PROD && !isLocalHost && CLARITY_PROJECT_ID) {
+  let clarityInitialized = false;
+  const clarityEvents: (keyof WindowEventMap)[] = ["pointerdown", "keydown", "scroll", "touchstart"];
+  const onClarityVisibility = () => {
+    if (document.visibilityState === "hidden") initClarity();
+  };
+  const initClarity = () => {
+    if (clarityInitialized) return;
+    clarityInitialized = true;
+    clarityEvents.forEach((ev) => window.removeEventListener(ev, initClarity));
+    document.removeEventListener("visibilitychange", onClarityVisibility);
+
+    const w = window as Window & {
+      clarity?: ((...args: unknown[]) => void) & { q?: unknown[] };
+    };
+    if (!w.clarity) {
+      const fn = function (...args: unknown[]) {
+        (fn.q = fn.q || []).push(args);
+      } as ((...args: unknown[]) => void) & { q?: unknown[] };
+      w.clarity = fn;
+    }
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = `https://www.clarity.ms/tag/${CLARITY_PROJECT_ID}`;
+    const firstScript = document.getElementsByTagName("script")[0];
+    if (firstScript?.parentNode) {
+      firstScript.parentNode.insertBefore(script, firstScript);
+    } else {
+      document.head.appendChild(script);
+    }
+  };
+  clarityEvents.forEach((ev) =>
+    window.addEventListener(ev, initClarity, { once: true, passive: true })
+  );
+  document.addEventListener("visibilitychange", onClarityVisibility);
+}
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <HelmetProvider>
     <BrowserRouter>
