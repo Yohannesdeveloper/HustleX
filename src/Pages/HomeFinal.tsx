@@ -168,7 +168,7 @@ const Home = () => {
                       HustleX (Hustle X) — Ethiopia&apos;s #1 Freelance Marketplace —{" "}
                     </span>
                     <span>{t.hero.title}</span>{" "}
-                    <span className="fold-text-cyan-gradient">
+                    <span className="bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
                       {t.hero.titleHighlight}
                     </span>
                   </h1>

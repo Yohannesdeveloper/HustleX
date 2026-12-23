@@ -230,7 +230,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                         <span className={darkMode ? "text-white" : "text-slate-900"}>
                           {t.companies.trustedBy}
                         </span>{" "}
-                        <span className="fold-text-cyan-gradient">
+                        <span className="bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
                           {t.companies.companies}
                         </span>
                       </h2>
@@ -300,7 +300,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                         <span className={darkMode ? "text-white" : "text-slate-900"}>
                           {t.howItWorks.title.split(" ")[0]}
                         </span>{" "}
-                        <span className="fold-text-cyan-gradient">
+                        <span className="bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
                           {t.howItWorks.title.split(" ").slice(1).join(" ")}
                         </span>
                       </h2>
@@ -485,7 +485,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                         <span className={darkMode ? "text-white" : "text-slate-900"}>
                           {`${t.categories.popularCategories.split(" ")[0]} ${t.categories.popularCategories.split(" ")[1]}`}
                         </span>{" "}
-                        <span className="fold-text-cyan-gradient">
+                        <span className="bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
                           {t.categories.popularCategories.split(" ").slice(2).join(" ")}
                         </span>
                       </h2>
@@ -754,7 +754,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                         <span className={darkMode ? "text-white" : "text-slate-900"}>
                           {t.categories.eliteFreelancers.split(" ")[0]}
                         </span>{" "}
-                        <span className="fold-text-cyan-gradient">
+                        <span className="bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
                           {t.categories.eliteFreelancers.split(" ").slice(1).join(" ")}
                         </span>
                       </h2>
@@ -880,7 +880,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                             {secondPart && (
                               <>
                                 {" "}
-                                <span className="fold-text-cyan-gradient">
+                                <span className="bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
                                   {secondPart}
                                 </span>
                               </>
@@ -1053,7 +1053,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                               {secondPart && (
                                 <>
                                   {" "}
-                                  <span className="fold-text-cyan-gradient">
+                                  <span className="bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
                                     {secondPart}
                                   </span>
                                 </>
@@ -1161,7 +1161,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
 
                     <div className="relative z-10">
                       <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-5">
-                        <span className="fold-text-cyan-gradient">
+                        <span className="bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
                           {t.cta.title}
                         </span>
                       </h2>
