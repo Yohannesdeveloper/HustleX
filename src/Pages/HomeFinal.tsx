@@ -8,7 +8,7 @@ import { getActiveRole } from "../utils/activeRole";
 import { HomeSEO } from "../components/SEO";
 import { MagneticButton } from "../components/ui/MagneticButton";
 import { HeroSearchBar } from "../components/home/HeroSearchBar";
-import { Briefcase, Rocket, Lock } from "lucide-react";
+import { Briefcase, Rocket, Lock, MessageCircle } from "lucide-react";
 
 // Hero Images
 import heroBackground from "../Images/Herobg.webp";
@@ -57,7 +57,7 @@ const Home = () => {
   const t = useTranslation();
   const { isAuthenticated, user } = useAuth();
   const [mountBelowFold, setMountBelowFold] = useState(false);
-  const [mountChatBot, setMountChatBot] = useState(false);
+  const [chatBotLoaded, setChatBotLoaded] = useState(false);
 
   // Mount below-the-fold sections after first paint so initial Mount stays <50ms
   useEffect(() => {
@@ -69,19 +69,6 @@ const Home = () => {
       window.cancelAnimationFrame(rafId);
       if (timerId !== undefined) window.clearTimeout(timerId);
     };
-  }, []);
-
-  useEffect(() => {
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    if (typeof win.requestIdleCallback === "function") {
-      const id = win.requestIdleCallback(() => setMountChatBot(true), { timeout: 2000 });
-      return () => win.cancelIdleCallback?.(id);
-    }
-    const timer = window.setTimeout(() => setMountChatBot(true), 1500);
-    return () => window.clearTimeout(timer);
   }, []);
 
   // Strict authentication guard for protected actions
@@ -269,7 +256,6 @@ const Home = () => {
                 darkMode={darkMode}
                 language={language}
                 isAuthenticated={isAuthenticated}
-                mountChatBot={mountChatBot}
                 navigate={navigate}
                 navigateWithAuth={navigateWithAuth}
                 handleGetStarted={handleGetStarted}
@@ -278,10 +264,21 @@ const Home = () => {
           )}
         </main>
 
-        {/* Floating Chat Bot (deferred until idle to keep TBT low) */}
-        {mountChatBot && (
+        {/* Floating Chat Bot: lightweight launcher until clicked to keep TBT near 0ms */}
+        {!chatBotLoaded ? (
+          <button
+            type="button"
+            aria-label="Open HustleX AI Assistant"
+            title="HustleX AI Assistant"
+            onClick={() => setChatBotLoaded(true)}
+            className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full shadow-2xl flex items-center justify-center bg-gradient-to-br from-cyan-500 to-blue-500 text-white hover:scale-110 active:scale-95 transition-transform duration-150 cursor-pointer"
+          >
+            <MessageCircle className="w-6 h-6" />
+            <span className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white" />
+          </button>
+        ) : (
           <Suspense fallback={null}>
-            <FloatingChatBot />
+            <FloatingChatBot defaultOpen />
           </Suspense>
         )}
       </div>

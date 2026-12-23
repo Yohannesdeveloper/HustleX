@@ -21,11 +21,11 @@ interface Message {
   timestamp: Date;
 }
 
-const FloatingChatBot: React.FC = () => {
+const FloatingChatBot: React.FC<{ defaultOpen?: boolean }> = ({ defaultOpen = false }) => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
   const language = useAppSelector((s) => s.language.language);
   const t = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isMinimized, setIsMinimized] = useState(false);
 
   // Get initial greeting based on language

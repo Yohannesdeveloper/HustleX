@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import { useTranslation } from "../../hooks/useTranslation";
@@ -34,11 +34,42 @@ import { FaXTwitter, FaTiktok } from "react-icons/fa6";
 
 const TextLoop = lazy(() => import("../TextLoop"));
 
+const LazyOnVisible: React.FC<{ children: React.ReactNode; rootMargin?: string; minHeight?: string }> = ({
+  children,
+  rootMargin = "350px",
+  minHeight = "200px",
+}) => {
+  const [visible, setVisible] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (visible) return;
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible, rootMargin]);
+
+  if (visible) return <>{children}</>;
+  return <div ref={ref} style={{ minHeight }} aria-hidden="true" />;
+};
+
 interface HomeBelowFoldProps {
   darkMode: boolean;
   language: string;
   isAuthenticated: boolean;
-  mountChatBot: boolean;
   navigate: (to: string) => void;
   navigateWithAuth: (targetPath: string) => void;
   handleGetStarted: () => void;
@@ -48,7 +79,6 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
   darkMode,
   language,
   isAuthenticated,
-  mountChatBot,
   navigate,
   navigateWithAuth,
   handleGetStarted,
@@ -322,16 +352,10 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                             description: t.howItWorks.steps.step4.desc,
                             Icon: Wallet,
                           },
-                        ].map((item, idx) => {
+                        ].map((item) => {
                           const StepIcon = item.Icon;
                           return (
-                            <motion.div
-                              key={item.step}
-                              initial={{ opacity: 0, y: 20 }}
-                              whileInView={{ opacity: 1, y: 0 }}
-                              viewport={{ once: true, amount: 0.2 }}
-                              transition={{ duration: 0.45, delay: idx * 0.08 }}
-                            >
+                            <div key={item.step}>
                               <SpotlightCard darkMode={darkMode} className="p-6 sm:p-7 h-full">
                                 <div className="flex items-center justify-between mb-6">
                                   <div className={`flex h-12 w-12 items-center justify-center rounded-xl border ${darkMode
@@ -362,7 +386,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                                   {item.description}
                                 </p>
                               </SpotlightCard>
-                            </motion.div>
+                            </div>
                           );
                         })}
                       </div>
@@ -450,6 +474,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                 </section>
 
                 {/* ================= POPULAR CATEGORIES ================= */}
+                <LazyOnVisible rootMargin="350px" minHeight="500px">
                 <section
                   className={`relative z-10 py-20 sm:py-24 ${darkMode ? "bg-[#000000]" : "bg-slate-50"
                     }`}
@@ -1185,7 +1210,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                 </section>
 
                 {/* ================= WAVE TEXT LOOP ================= */}
-                {mountChatBot && (
+                <LazyOnVisible rootMargin="250px" minHeight="140px">
                   <section
                     style={{ contentVisibility: "auto", containIntrinsicSize: "auto 160px" }}
                     className={`relative z-10 py-6 sm:py-8 overflow-hidden ${darkMode ? "bg-[#000000]" : "bg-slate-50"
@@ -1218,7 +1243,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                       />
                     </Suspense>
                   </section>
-                )}
+                </LazyOnVisible>
 
               {/* ================= FOOTER ================= */}
               <footer
@@ -1396,6 +1421,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                   </div>
                 </div>
               </footer>
+              </LazyOnVisible>
     </>
   );
 };
