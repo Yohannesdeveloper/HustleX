@@ -95,6 +95,7 @@ if (stylesheetMatch) {
       join(root, "src", "main.tsx"),
       join(root, "src", "App.tsx"),
       join(root, "src", "Pages", "HomeFinal.tsx"),
+      join(root, "src", "components", "home", "HomeBelowFold.tsx"),
       join(root, "src", "components", "HomeNavbar.tsx"),
       join(root, "src", "components", "FloatingDarkModeToggle.tsx"),
       join(root, "src", "components", "FloatingChatBot.tsx"),
