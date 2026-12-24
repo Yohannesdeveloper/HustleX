@@ -37,6 +37,13 @@
   ],
   "headers": [
     {
+      "source": "/47d7324b72a7493d99a39665ac6fb8e4.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
       "source": "/llms.txt",
       "headers": [
         { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
