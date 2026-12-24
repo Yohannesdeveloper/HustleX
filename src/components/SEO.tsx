@@ -140,8 +140,11 @@ const SEO: React.FC<SEOProps> = ({
       {keywordsString && <meta name="keywords" content={keywordsString} />}
       <meta name="robots" content={robotsMeta} />
 
-      {/* Canonical URL */}
+      {/* Canonical URL & Hreflang */}
       {canonical && <link rel="canonical" href={canonical} />}
+      {canonical && !noindex && <link rel="alternate" hrefLang="en" href={canonical} />}
+      {canonical && !noindex && <link rel="alternate" hrefLang="am" href={canonical} />}
+      {canonical && !noindex && <link rel="alternate" hrefLang="x-default" href={canonical} />}
 
       {/* Viewport & Theme (owns the data-rh viewport tag from index.html) */}
       <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />

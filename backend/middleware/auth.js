@@ -76,18 +76,15 @@ const auth = async (req, res, next) => {
 // Admin-only middleware
 const adminAuth = async (req, res, next) => {
   try {
-    // Bypass with admin code header
+    // Optional admin-code header (only valid if ADMIN_CODE is explicitly configured in env)
     const headerCode = req.header("x-admin-code");
-    // Hardcode fallback codes to ensure bypass works even if ENV is missing
-    const fallbackCodes = ["BlogPost123", "JobPost123", "BillingPost123"];
-
-    // Check if header matches ANY valid code (ENV or fallback)
-    const isEnvMatch = process.env.ADMIN_CODE && headerCode === process.env.ADMIN_CODE;
-    const isFallbackMatch = headerCode && fallbackCodes.includes(headerCode);
-
-    if (isEnvMatch || isFallbackMatch) {
-      console.log("Admin auth middleware - Bypassed with code:", headerCode);
-      return next();
+    const envAdminCode = process.env.ADMIN_CODE;
+    if (headerCode && envAdminCode) {
+      const a = Buffer.from(String(headerCode), "utf8");
+      const b = Buffer.from(String(envAdminCode), "utf8");
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+        return next();
+      }
     }
     // First check if user is authenticated
     const token = req.header("Authorization")?.replace("Bearer ", "");

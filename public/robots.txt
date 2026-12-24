@@ -1,9 +1,37 @@
-User-agent: *
+User-agent: OAI-SearchBot
 Allow: /
 Disallow: /admin
-Disallow: /api/
+Disallow: /dashboard/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard/
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: *
+Allow: /
 Allow: /api/jobs$
 Allow: /api/jobs?
+Allow: /api/seo/
+
+Disallow: /admin
+Disallow: /dashboard/
+Disallow: /chat
+Disallow: /messages
+Disallow: /payment-wizard
+Disallow: /profile-setup
+Disallow: /freelancer-profile-setup
+Disallow: /account-settings
+Disallow: /preview-job
+Disallow: /edit-job/
+Disallow: /applications-management
+Disallow: /my-applications
+Disallow: /api/
+Disallow: /*?*sort=
+Disallow: /*?*page=
 
 Sitemap: https://hustlexet.com/sitemap.xml
 Agentmap: https://hustlexet.com/.well-known/ard.json

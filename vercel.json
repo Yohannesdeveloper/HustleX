@@ -30,6 +30,10 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "https://hustlex-production.up.railway.app/api/seo/sitemap.xml"
+    },
+    {
       "source": "/uploads/:path*",
       "destination": "https://hustlex-production.up.railway.app/uploads/:path*"
     },

@@ -44,7 +44,9 @@ import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import { useWebSocket } from "../context/WebSocketContext";
 import ApplicationSuccessAnimation from "../components/ApplicationSuccessAnimation";
-import SEO from "../components/SEO";
+import SEO, { NoIndexSEO } from "../components/SEO";
+import { trackEvent } from "../utils/analytics";
+import { recordViewedJob } from "../utils/userRetention";
 import { isFreelancerProfileComplete, setPendingJobRedirect, freelancerProfileSetupPath } from "../utils/activeRole";
 import Linkify from "../utils/linkify";
 
@@ -125,6 +127,8 @@ interface JobPost {
   city?: string;
   jobLink?: string;
   visibility?: string;
+  status?: string;
+  isActive?: boolean;
   translations?: JobTranslations;
   similarJobs?: {
     _id: string;
@@ -192,6 +196,17 @@ const JobDetailsMongo: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
   const [userRole, setUserRole] = useState<"freelancer" | "client" | "guest">("guest");
   const [userRoles, setUserRoles] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (job?._id) {
+      recordViewedJob({
+        id: job._id,
+        title: job.title,
+        company: job.company,
+        budget: job.budget,
+      });
+    }
+  }, [job?._id, job?.title, job?.company, job?.budget]);
   const formRef = useRef<HTMLDivElement | null>(null);
   const [showApplicationForm, setShowApplicationForm] = useState(false);
   const [showSuccessAnimation, setShowSuccessAnimation] = useState(false);
@@ -618,6 +633,10 @@ const JobDetailsMongo: React.FC = () => {
           } flex items-center justify-center`}
       >
 
+        <NoIndexSEO
+          title="Job Not Found | HustleX"
+          description="This job posting has been removed or is no longer available on HustleX."
+        />
         <div
           className={`relative z-10 text-center space-y-6 shadow-[0_4px_6px_rgba(0,0,0,0.3)] ${darkMode
             ? "bg-black/40 border-cyan-500/20"
@@ -697,33 +716,104 @@ const JobDetailsMongo: React.FC = () => {
       : new Date((job.createdAt as any).seconds * 1000).toISOString()
     : new Date().toISOString();
 
+  const parsedDeadline = job.deadline ? new Date(job.deadline) : null;
+  const validThrough =
+    parsedDeadline && !Number.isNaN(parsedDeadline.getTime())
+      ? parsedDeadline.toISOString()
+      : undefined;
+  const isExpiredJob =
+    job.status === "expired" ||
+    job.status === "filled" ||
+    job.isActive === false ||
+    (parsedDeadline && !Number.isNaN(parsedDeadline.getTime()) && parsedDeadline.getTime() < Date.now());
+
+  const isRemoteJob =
+    /remote|telecommute|online|anywhere/i.test(String(job.workLocation || "")) ||
+    /remote/i.test(String(job.jobSite || ""));
+  const rawJobType = String(job.jobType || "").toLowerCase();
+  const employmentType = rawJobType.includes("full")
+    ? "FULL_TIME"
+    : rawJobType.includes("part")
+    ? "PART_TIME"
+    : rawJobType.includes("intern")
+    ? "INTERN"
+    : rawJobType.includes("temp")
+    ? "TEMPORARY"
+    : "CONTRACTOR";
+
+  const budgetStr = String(job.budget || "");
+  const numericMatches = budgetStr.replace(/,/g, "").match(/\d+(\.\d+)?/g);
+  const parsedNumbers = numericMatches ? numericMatches.map(Number).filter((n) => Number.isFinite(n) && n > 0) : [];
+  const salaryCurrency = /usd|\$/i.test(budgetStr) ? "USD" : "ETB";
+  const compStr = String(job.compensationType || budgetStr).toLowerCase();
+  const unitText = compStr.includes("hour")
+    ? "HOUR"
+    : compStr.includes("day")
+    ? "DAY"
+    : compStr.includes("week")
+    ? "WEEK"
+    : compStr.includes("year") || compStr.includes("annual")
+    ? "YEAR"
+    : "MONTH";
+
   const jobPostingSchema = {
     "@context": "https://schema.org",
     "@type": "JobPosting",
     "title": job.title,
     "description": job.description,
     "datePosted": jobDate,
-    "validThrough": job.deadline ? new Date(job.deadline).toISOString() : undefined,
-    "employmentType": "CONTRACTOR",
+    ...(validThrough ? { "validThrough": validThrough } : {}),
+    "employmentType": employmentType,
+    "directApply": true,
     "hiringOrganization": {
       "@type": "Organization",
       "name": job.company || "HustleX Client",
       "sameAs": job.companyWebsite || "https://hustlexet.com"
     },
-    "jobLocationType": "TELECOMMUTE",
-    "applicantLocationRequirements": {
-      "@type": "Country",
-      "name": "Worldwide"
-    },
-    "baseSalary": {
-      "@type": "MonetaryAmount",
-      "currency": "USD",
-      "value": {
-        "@type": "QuantitativeValue",
-        "value": job.budget,
-        "unitText": "Project"
-      }
-    }
+    ...(isRemoteJob
+      ? {
+          "jobLocationType": "TELECOMMUTE",
+          "applicantLocationRequirements": {
+            "@type": "Country",
+            "name": job.country || "Ethiopia"
+          }
+        }
+      : {
+          "jobLocation": {
+            "@type": "Place",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": job.city || "Addis Ababa",
+              "addressCountry": job.country || "ET"
+            }
+          }
+        }),
+    ...(parsedNumbers.length === 1
+      ? {
+          "baseSalary": {
+            "@type": "MonetaryAmount",
+            "currency": salaryCurrency,
+            "value": {
+              "@type": "QuantitativeValue",
+              "value": parsedNumbers[0],
+              "unitText": unitText
+            }
+          }
+        }
+      : parsedNumbers.length >= 2
+      ? {
+          "baseSalary": {
+            "@type": "MonetaryAmount",
+            "currency": salaryCurrency,
+            "value": {
+              "@type": "QuantitativeValue",
+              "minValue": Math.min(parsedNumbers[0], parsedNumbers[1]),
+              "maxValue": Math.max(parsedNumbers[0], parsedNumbers[1]),
+              "unitText": unitText
+            }
+          }
+        }
+      : {})
   };
 
   const breadcrumbsSchema = {
@@ -761,10 +851,11 @@ const JobDetailsMongo: React.FC = () => {
         description={cleanSnippet}
         keywords={job.skills || []}
         canonical={canonicalUrl}
+        noindex={Boolean(isExpiredJob)}
         ogTitle={job.title}
         ogDescription={cleanSnippet}
         ogImage="https://hustlexet.com/Logo.png"
-        structuredData={[jobPostingSchema, breadcrumbsSchema]}
+        structuredData={isExpiredJob ? [breadcrumbsSchema] : [jobPostingSchema, breadcrumbsSchema]}
       />
 
 
@@ -827,6 +918,7 @@ const JobDetailsMongo: React.FC = () => {
                     const jobUrl = `${window.location.origin}/job-details/${job._id}`;
                     try {
                       await navigator.clipboard.writeText(jobUrl);
+                      trackEvent("job_share", { job_id: job._id, job_title: job.title });
                       alert(t.jobDetails?.linkCopied || "Job link copied to clipboard!");
                     } catch {
                       window.prompt("Copy this job link:", jobUrl);

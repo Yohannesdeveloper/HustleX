@@ -1,4 +1,5 @@
 const express = require("express");
+const crypto = require("crypto");
 const mongoose = require("mongoose");
 const { body, validationResult } = require("express-validator");
 const Job = require("../models/Job");
@@ -27,7 +28,7 @@ const {
   translateJobFields,
   hasCompleteTranslations,
 } = require("../services/translation");
-const { notifyJobIndexNow } = require("../services/indexNowService");
+const { notifyJobIndexingLifecycle } = require("../services/indexingCoordinator");
 
 const router = express.Router();
 
@@ -565,6 +566,26 @@ router.post(
         return [];
       };
 
+      const normalizedContent = [
+        String(req.body.title || "").toLowerCase().trim(),
+        String(req.body.company || "").toLowerCase().trim(),
+        String(req.body.description || "").replace(/<[^>]*>/g, "").toLowerCase().replace(/\s+/g, " ").trim(),
+      ].join("|");
+      const contentHash = crypto.createHash("sha256").update(normalizedContent).digest("hex");
+
+      const duplicateJob = await Job.findOne({
+        postedBy: req.user._id,
+        contentHash,
+        isActive: true,
+        status: { $nin: ["declined", "expired"] },
+      }).select("_id title");
+      if (duplicateJob) {
+        return res.status(409).json({
+          message: "A duplicate active job posting already exists. Please update the existing listing instead.",
+          duplicateJobId: duplicateJob._id,
+        });
+      }
+
       const jobData = {
         title: req.body.title,
         description: req.body.description,
@@ -601,6 +622,12 @@ router.post(
         postedBy: req.user._id,
         isActive: true,
         applicationCount: 0,
+        contentHash,
+        applicationInstructions: req.body.applicationInstructions ? String(req.body.applicationInstructions).trim() : undefined,
+        sourceAttribution: req.body.sourceAttribution ? String(req.body.sourceAttribution).trim() : undefined,
+        sourceUrl: req.body.sourceUrl ? String(req.body.sourceUrl).trim() : undefined,
+        isThirdParty: Boolean(req.body.isThirdParty),
+        employerVerified: Boolean(req.user?.verified || req.user?.isVerified),
       };
 
       const translations = await translateJobFields(jobData);
@@ -685,7 +712,7 @@ router.post(
       }
 
       if (job.approved) {
-        notifyJobIndexNow(job._id);
+        notifyJobIndexingLifecycle(job._id, "published");
       }
 
       res.status(201).json({ message: "Job created successfully", job });
@@ -779,7 +806,7 @@ router.put("/:id/approve", adminAuth, async (req, res) => {
     await invalidatePattern("cache:/api/jobs*");
     console.log("🗑️  Invalidated job listing cache after job approval");
 
-    notifyJobIndexNow(job._id);
+    notifyJobIndexingLifecycle(job._id, "published");
 
     res.json({ message: "Job approved", job, telegram: telegramResult });
   } catch (error) {
@@ -895,7 +922,8 @@ router.put("/:id", auth, async (req, res) => {
     console.log("🗑️  Invalidated job listing cache after job update");
 
     if (updatedJob?.approved) {
-      notifyJobIndexNow(updatedJob._id);
+      const isNowExpiredOrClosed = updatedJob.status === "expired" || updatedJob.status === "filled" || updatedJob.isActive === false;
+      notifyJobIndexingLifecycle(updatedJob._id, isNowExpiredOrClosed ? "expired" : "updated");
     }
 
     res.json({ message: "Job updated successfully", job: updatedJob });
@@ -927,7 +955,7 @@ router.delete("/:id", auth, async (req, res) => {
     await invalidatePattern("cache:/api/jobs*");
     console.log(`🗑️  Job deleted by ${isAdmin ? 'admin' : 'owner'}: ${req.user.email}`);
 
-    notifyJobIndexNow(req.params.id);
+    notifyJobIndexingLifecycle(req.params.id, "deleted");
 
     res.json({ message: "Job deleted successfully" });
   } catch (error) {
@@ -935,6 +963,52 @@ router.delete("/:id", auth, async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
+
+// ================================
+// @route   POST /api/jobs/:id/report
+// @desc    Report a misleading, expired, or fraudulent job listing
+// @access  Private
+// ================================
+router.post(
+  "/:id/report",
+  auth,
+  [
+    body("reason").notEmpty().withMessage("Report reason is required").trim(),
+    body("details").optional().isString().trim(),
+  ],
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({ errors: errors.array() });
+      }
+
+      const job = await Job.findById(req.params.id);
+      if (!job) return res.status(404).json({ message: "Job not found" });
+
+      const alreadyReported = (job.reports || []).some(
+        (r) => r.reportedBy && r.reportedBy.toString() === req.user._id.toString()
+      );
+      if (alreadyReported) {
+        return res.status(409).json({ message: "You have already reported this job." });
+      }
+
+      job.reports = job.reports || [];
+      job.reports.push({
+        reportedBy: req.user._id,
+        reason: req.body.reason,
+        details: req.body.details || "",
+      });
+      job.reportCount = job.reports.length;
+      await job.save();
+
+      res.json({ message: "Job report submitted. Thank you for helping keep HustleX safe." });
+    } catch (error) {
+      console.error("Report job error:", error);
+      res.status(500).json({ message: "Server error" });
+    }
+  }
+);
 
 // ================================
 // @route   DELETE /api/jobs/user/clear-all

@@ -8,6 +8,7 @@ const Skill = require("../models/Skill");
 const Category = require("../models/Category");
 const Project = require("../models/Project");
 const { getCache, setCache } = require("../middleware/cache");
+const { isJobExpired } = require("../lib/clientAccess");
 
 // Static SEO configs for default pages
 const staticPageSEO = {
@@ -246,34 +247,59 @@ exports.prerenderPage = async (req, res, next) => {
           meta.canonicalUrl = `https://hustlexet.com/job-details/${job._id}`;
           meta.keywords = job.skills || [];
           
-          // JobPosting Structured Data
+          // JobPosting Structured Data (compliant with Google Rich Results)
+          const isRemoteJob =
+            /remote|telecommute|online|anywhere/i.test(String(job.workLocation || "")) ||
+            /remote/i.test(String(job.jobSite || ""));
+          const rawJobType = String(job.jobType || "").toLowerCase();
+          const employmentType = rawJobType.includes("full")
+            ? "FULL_TIME"
+            : rawJobType.includes("part")
+            ? "PART_TIME"
+            : rawJobType.includes("intern")
+            ? "INTERN"
+            : rawJobType.includes("temp")
+            ? "TEMPORARY"
+            : "CONTRACTOR";
+
+          const parsedDeadline = job.deadline ? new Date(job.deadline) : null;
+          const validThrough =
+            parsedDeadline && !Number.isNaN(parsedDeadline.getTime())
+              ? parsedDeadline.toISOString()
+              : undefined;
+
           const jobPostingSchema = {
             "@context": "https://schema.org",
             "@type": "JobPosting",
             "title": job.title,
             "description": job.description,
-            "datePosted": job.createdAt,
-            "validThrough": job.deadline ? new Date(job.deadline).toISOString() : undefined,
-            "employmentType": "CONTRACTOR",
+            "datePosted": job.createdAt ? new Date(job.createdAt).toISOString() : undefined,
+            ...(validThrough ? { "validThrough": validThrough } : {}),
+            "employmentType": employmentType,
+            "directApply": true,
             "hiringOrganization": {
               "@type": "Organization",
               "name": job.company || "HustleX Client",
               "sameAs": job.companyWebsite || "https://hustlexet.com",
             },
-            "jobLocationType": "TELECOMMUTE",
-            "applicantLocationRequirements": {
-              "@type": "Country",
-              "name": "Worldwide"
-            },
-            "baseSalary": {
-              "@type": "MonetaryAmount",
-              "currency": "USD",
-              "value": {
-                "@type": "QuantitativeValue",
-                "value": job.budget,
-                "unitText": "Project"
-              }
-            }
+            ...(isRemoteJob
+              ? {
+                  "jobLocationType": "TELECOMMUTE",
+                  "applicantLocationRequirements": {
+                    "@type": "Country",
+                    "name": job.country || "Ethiopia",
+                  },
+                }
+              : {
+                  "jobLocation": {
+                    "@type": "Place",
+                    "address": {
+                      "@type": "PostalAddress",
+                      "addressLocality": job.city || "Addis Ababa",
+                      "addressCountry": job.country || "ET",
+                    },
+                  },
+                }),
           };
 
           const breadcrumbs = makeBreadcrumbSchema([
@@ -649,46 +675,83 @@ exports.getSitemap = async (req, res) => {
   try {
     const cachedSitemap = await getCache("seo:sitemap");
     if (cachedSitemap) {
-      res.header("Content-Type", "application/xml");
+      res.header("Content-Type", "application/xml; charset=utf-8");
+      res.header("Cache-Control", "public, max-age=3600");
       return res.send(cachedSitemap);
     }
 
     const domain = "https://hustlexet.com";
-    
-    // Core static routes
+
+    // Core static & authority routes
     const staticRoutes = [
-      "",
-      "/job-listings",
-      "/about-us",
-      "/contact-us",
-      "/faq",
-      "/pricing",
-      "/how-it-works",
-      "/help-center",
-      "/blog"
+      { path: "", priority: "1.0", changefreq: "daily" },
+      { path: "/job-listings", priority: "0.95", changefreq: "hourly" },
+      { path: "/how-it-works", priority: "0.85", changefreq: "monthly" },
+      { path: "/pricing", priority: "0.85", changefreq: "monthly" },
+      { path: "/blog", priority: "0.85", changefreq: "daily" },
+      { path: "/about-us", priority: "0.80", changefreq: "monthly" },
+      { path: "/faq", priority: "0.80", changefreq: "monthly" },
+      { path: "/help-center", priority: "0.75", changefreq: "monthly" },
+      { path: "/contact-us", priority: "0.75", changefreq: "monthly" },
+      { path: "/editorial-policy", priority: "0.60", changefreq: "monthly" },
+      { path: "/trust-and-safety", priority: "0.60", changefreq: "monthly" },
+      { path: "/salary-report-ethiopia", priority: "0.75", changefreq: "weekly" },
+      { path: "/ethiopian-salary-calculator", priority: "0.85", changefreq: "monthly" },
+      { path: "/free-cv-builder", priority: "0.85", changefreq: "monthly" },
+      { path: "/ats-cv-checker", priority: "0.80", changefreq: "monthly" },
+    ];
+
+    const ethiopianKeywordSlugs = [
+      "jobs-in-ethiopia",
+      "jobs-in-addis-ababa",
+      "latest-jobs-in-ethiopia",
+      "freelance-jobs-in-ethiopia",
+      "remote-jobs-in-ethiopia",
+      "ngo-jobs-in-ethiopia",
+      "it-jobs-in-ethiopia",
+      "engineering-jobs-in-ethiopia",
+      "accounting-jobs-in-ethiopia",
+      "healthcare-jobs-in-ethiopia",
+      "fresh-graduate-jobs-in-ethiopia",
+      "internship-opportunities-in-ethiopia",
+      "part-time-jobs-in-ethiopia",
+      "software-developer-jobs-in-ethiopia",
     ];
 
     // Fetch dynamic URLs from DB
     const [jobs, users, blogs, skills, categories, projects] = await Promise.all([
-      Job.find({ isActive: true, approved: true }).select("_id updatedAt").lean(),
+      Job.find({
+        isActive: true,
+        approved: true,
+        status: { $nin: ["expired", "filled", "declined"] },
+      })
+        .select("_id deadline updatedAt")
+        .lean(),
       User.find({ "profile.isProfileComplete": true, isActive: { $ne: false } }).select("slug updatedAt").lean(),
       Blog.find({ isPublished: true }).select("slug updatedAt").lean(),
       Skill.find().select("slug updatedAt").lean(),
       Category.find().select("slug updatedAt").lean(),
-      Project.find().select("slug updatedAt").lean()
+      Project.find().select("slug updatedAt").lean(),
     ]);
+
+    const activeJobs = jobs.filter((job) => !isJobExpired(job.deadline));
 
     let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
     xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
 
-    // Static pages
-    staticRoutes.forEach((route) => {
-      xml += `  <url>\n    <loc>${domain}${route}</loc>\n    <changefreq>daily</changefreq>\n    <priority>${route === "" ? "1.0" : "0.8"}</priority>\n  </url>\n`;
+    // Static & authority pages
+    staticRoutes.forEach(({ path: routePath, priority, changefreq }) => {
+      xml += `  <url>\n    <loc>${domain}${routePath}</loc>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>\n`;
     });
 
-    // Dynamic jobs
-    jobs.forEach((job) => {
-      xml += `  <url>\n    <loc>${domain}/job-details/${job._id}</loc>\n    <lastmod>${new Date(job.updatedAt || Date.now()).toISOString().split("T")[0]}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
+    // Ethiopian keyword landing pages
+    ethiopianKeywordSlugs.forEach((slug) => {
+      xml += `  <url>\n    <loc>${domain}/${slug}</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.85</priority>\n  </url>\n`;
+    });
+
+    // Dynamic active jobs
+    activeJobs.forEach((job) => {
+      xml += `  <url>\n    <loc>${domain}/job-details/${job._id}</loc>\n    <lastmod>${new Date(job.updatedAt || Date.now()).toISOString().split("T")[0]}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.8</priority>\n  </url>\n`;
     });
 
     // Dynamic freelancers
@@ -701,14 +764,16 @@ exports.getSitemap = async (req, res) => {
     // Dynamic blogs
     blogs.forEach((blog) => {
       if (blog.slug) {
-        xml += `  <url>\n    <loc>${domain}/blog/${blog.slug}</loc>\n    <lastmod>${new Date(blog.updatedAt || Date.now()).toISOString().split("T")[0]}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.6</priority>\n  </url>\n`;
+        xml += `  <url>\n    <loc>${domain}/blog/${blog.slug}</loc>\n    <lastmod>${new Date(blog.updatedAt || Date.now()).toISOString().split("T")[0]}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
       }
     });
 
-    // Programmatic skills
+    // Programmatic skills (each URL in its own <url> element per Sitemap protocol)
     skills.forEach((skill) => {
       if (skill.slug) {
-        xml += `  <url>\n    <loc>${domain}/skills/${skill.slug}</loc>\n    <loc>${domain}/hire-${skill.slug}-developers</loc>\n    <loc>${domain}/freelancers/${skill.slug}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.6</priority>\n  </url>\n`;
+        [`/skills/${skill.slug}`, `/hire-${skill.slug}-developers`, `/freelancers/${skill.slug}`].forEach((u) => {
+          xml += `  <url>\n    <loc>${domain}${u}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.6</priority>\n  </url>\n`;
+        });
       }
     });
 
@@ -728,10 +793,11 @@ exports.getSitemap = async (req, res) => {
 
     xml += `</urlset>`;
 
-    // Cache sitemap for 24 hours (86400s)
-    await setCache("seo:sitemap", xml, 86400);
+    // Cache sitemap for 1 hour (invalidated automatically on job/blog mutations)
+    await setCache("seo:sitemap", xml, 3600);
 
-    res.header("Content-Type", "application/xml");
+    res.header("Content-Type", "application/xml; charset=utf-8");
+    res.header("Cache-Control", "public, max-age=3600");
     res.send(xml);
   } catch (error) {
     console.error("Sitemap Generation Error:", error);
@@ -808,8 +874,8 @@ async function queryProgrammaticData(type, slug) {
       headline: `Hire Vetted ${skillName} Developers`,
       introduction: `Access our network of verified global ${skillName} developers. Post your project specifications and receive custom proposals in less than 24 hours.`,
       stats: {
-        count: freelancers.length * 3 + 12, // simulated dynamic active pool
-        avgRate: avgHourlyRate
+        count: freelancers.length,
+        avgRate: "Based on verified freelancer profiles"
       },
       listHeadline: `Top Rated ${skillName} Freelancers`,
       items: mappedItems,
@@ -867,8 +933,8 @@ async function queryProgrammaticData(type, slug) {
       headline: `Top Rated Freelancers in ${formattedLocation}`,
       introduction: `Hire local and remote specialists in ${formattedLocation} on HustleX. Review qualifications, chat live, and contract top talent for your business.`,
       stats: {
-        count: freelancers.length * 4 + 25,
-        avgRate: "ETB 400 - 1,200/hr"
+        count: freelancers.length,
+        avgRate: "Based on verified regional profiles"
       },
       listHeadline: `Available Specialists in ${formattedLocation}`,
       items: mappedItems,
@@ -918,8 +984,8 @@ async function queryProgrammaticData(type, slug) {
       headline: `Remote ${titleQuery} Jobs`,
       introduction: `Browse verified freelance and contract positions for ${titleQuery} specialists. Set up an account and apply with your custom proposal.`,
       stats: {
-        count: jobs.length + 8,
-        avgRate: "USD 25 - 60/hr"
+        count: jobs.length,
+        avgRate: "See individual job budgets"
       },
       listHeadline: `Latest Open ${titleQuery} Gigs`,
       items: mappedItems,
@@ -997,3 +1063,276 @@ async function queryProgrammaticData(type, slug) {
 
   return null;
 }
+
+
+// Ethiopian Keyword Landing Page Configurations (14 target keyword clusters)
+const ETHIOPIAN_LANDING_CONFIGS = {
+  "jobs-in-ethiopia": {
+    metaTitle: "Jobs in Ethiopia (2026) | Latest Verified Vacancies — HustleX",
+    metaDescription: "Browse the latest verified jobs in Ethiopia across IT, NGO, engineering, finance, and remote freelance roles on HustleX.",
+    keywords: ["jobs in ethiopia", "ethiopia job vacancies", "ethiopian jobs", "hustlex ethiopia"],
+    headline: "Jobs in Ethiopia",
+    introduction: "Discover verified full-time, contract, and freelance job openings across Ethiopia. Browse active vacancies from local companies, NGOs, and international employers.",
+    breadcrumbsName: "Jobs in Ethiopia",
+    filter: {},
+  },
+  "jobs-in-addis-ababa": {
+    metaTitle: "Jobs in Addis Ababa | Latest Vacancies & Opportunities — HustleX",
+    metaDescription: "Find active jobs in Addis Ababa across tech, NGOs, engineering, banking, and creative industries. Apply directly on HustleX.",
+    keywords: ["jobs in addis ababa", "addis ababa vacancies", "work in addis ababa"],
+    headline: "Jobs in Addis Ababa",
+    introduction: "Explore current job openings in Addis Ababa, Ethiopia's commercial and diplomatic hub—spanning on-site, hybrid, and remote positions.",
+    breadcrumbsName: "Jobs in Addis Ababa",
+    filter: {
+      $or: [
+        { city: /addis\s*ababa/i },
+        { address: /addis\s*ababa/i },
+        { workLocation: /addis\s*ababa/i },
+      ],
+    },
+  },
+  "latest-jobs-in-ethiopia": {
+    metaTitle: "Latest Jobs in Ethiopia Today | Freshly Posted Vacancies — HustleX",
+    metaDescription: "View the newest job vacancies posted today in Ethiopia. Updated continuously with verified employers and clear application deadlines.",
+    keywords: ["latest jobs in ethiopia", "new jobs ethiopia", "today jobs in ethiopia"],
+    headline: "Latest Jobs in Ethiopia",
+    introduction: "Stay ahead with the most recently published and approved job vacancies in Ethiopia, ordered newest first.",
+    breadcrumbsName: "Latest Jobs in Ethiopia",
+    filter: {},
+  },
+  "freelance-jobs-in-ethiopia": {
+    metaTitle: "Freelance Jobs in Ethiopia | Contract & Project Work — HustleX",
+    metaDescription: "Find verified freelance jobs in Ethiopia for developers, designers, writers, marketers, and consultants on HustleX.",
+    keywords: ["freelance jobs in ethiopia", "ethiopian freelancers", "contract jobs ethiopia"],
+    headline: "Freelance Jobs in Ethiopia",
+    introduction: "Browse project-based and contract freelance opportunities open to Ethiopian professionals with local and global clients.",
+    breadcrumbsName: "Freelance Jobs in Ethiopia",
+    filter: {
+      $or: [
+        { jobType: /freelance|contract|project/i },
+        { compensationType: /project|hourly|milestone/i },
+      ],
+    },
+  },
+  "remote-jobs-in-ethiopia": {
+    metaTitle: "Remote Jobs in Ethiopia | Work From Home & Online Roles — HustleX",
+    metaDescription: "Explore verified remote jobs in Ethiopia. Work online with Ethiopian and international companies from anywhere.",
+    keywords: ["remote jobs in ethiopia", "work from home ethiopia", "online jobs ethiopia"],
+    headline: "Remote Jobs in Ethiopia",
+    introduction: "Discover remote and work-from-home opportunities accessible from Ethiopia across software, design, support, and operations.",
+    breadcrumbsName: "Remote Jobs in Ethiopia",
+    filter: {
+      $or: [
+        { workLocation: /remote|telecommute|online/i },
+        { jobSite: /remote/i },
+      ],
+    },
+  },
+  "ngo-jobs-in-ethiopia": {
+    metaTitle: "NGO Jobs in Ethiopia | Humanitarian & Development Roles — HustleX",
+    metaDescription: "Find active NGO and humanitarian job openings in Ethiopia across project management, health, logistics, and community development.",
+    keywords: ["ngo jobs in ethiopia", "humanitarian jobs ethiopia", "un ngo ethiopia"],
+    headline: "NGO Jobs in Ethiopia",
+    introduction: "Browse verified positions with NGOs, non-profits, and humanitarian organizations operating across Ethiopia.",
+    breadcrumbsName: "NGO Jobs in Ethiopia",
+    filter: {
+      $or: [
+        { category: /ngo|humanitarian/i },
+        { jobSector: /ngo|humanitarian|non-?profit/i },
+        { title: /\b(ngo|humanitarian|program officer|project officer|grant)\b/i },
+      ],
+    },
+  },
+  "it-jobs-in-ethiopia": {
+    metaTitle: "IT Jobs in Ethiopia | Tech, Support & Systems Roles — HustleX",
+    metaDescription: "Browse IT jobs in Ethiopia including software engineering, IT support, networking, cybersecurity, and DevOps.",
+    keywords: ["it jobs in ethiopia", "tech jobs ethiopia", "information technology ethiopia"],
+    headline: "IT Jobs in Ethiopia",
+    introduction: "Explore information technology vacancies in Ethiopia covering software, infrastructure, cloud, data, and technical support.",
+    breadcrumbsName: "IT Jobs in Ethiopia",
+    filter: {
+      $or: [
+        { category: /technology|software|artificial intelligence|it/i },
+        { title: /\b(it|software|developer|network|devops|sysadmin|cyber|data)\b/i },
+      ],
+    },
+  },
+  "engineering-jobs-in-ethiopia": {
+    metaTitle: "Engineering Jobs in Ethiopia | Civil, Electrical & Mechanical — HustleX",
+    metaDescription: "Find verified engineering jobs in Ethiopia across civil, construction, electrical, mechanical, and industrial sectors.",
+    keywords: ["engineering jobs in ethiopia", "civil engineer ethiopia", "electrical engineer ethiopia"],
+    headline: "Engineering Jobs in Ethiopia",
+    introduction: "Browse active engineering vacancies in Ethiopia for civil, mechanical, electrical, site, and industrial engineers.",
+    breadcrumbsName: "Engineering Jobs in Ethiopia",
+    filter: {
+      $or: [
+        { category: /engineering|construction/i },
+        { title: /\b(engineer|engineering|architect|surveyor)\b/i },
+      ],
+    },
+  },
+  "accounting-jobs-in-ethiopia": {
+    metaTitle: "Accounting & Finance Jobs in Ethiopia | Auditor & CPA Roles — HustleX",
+    metaDescription: "Explore accounting, auditing, banking, and finance job vacancies in Ethiopia on HustleX.",
+    keywords: ["accounting jobs in ethiopia", "finance jobs ethiopia", "auditor jobs addis ababa"],
+    headline: "Accounting & Finance Jobs in Ethiopia",
+    introduction: "Discover verified accounting, auditing, financial analysis, and banking roles across Ethiopia.",
+    breadcrumbsName: "Accounting Jobs in Ethiopia",
+    filter: {
+      $or: [
+        { category: /accounting|finance/i },
+        { title: /\b(accountant|accounting|finance|auditor|bookkeeper|cashier)\b/i },
+      ],
+    },
+  },
+  "healthcare-jobs-in-ethiopia": {
+    metaTitle: "Healthcare & Medical Jobs in Ethiopia | Doctors, Nurses & Pharmacy — HustleX",
+    metaDescription: "Find healthcare and medical vacancies in Ethiopia for doctors, nurses, pharmacists, public health officers, and lab technologists.",
+    keywords: ["healthcare jobs in ethiopia", "medical jobs ethiopia", "nursing jobs addis ababa"],
+    headline: "Healthcare Jobs in Ethiopia",
+    introduction: "Browse verified medical, clinical, public health, and pharmaceutical vacancies across Ethiopia.",
+    breadcrumbsName: "Healthcare Jobs in Ethiopia",
+    filter: {
+      $or: [
+        { category: /healthcare|medical/i },
+        { title: /\b(doctor|nurse|pharmacist|medical|clinical|health officer|lab)\b/i },
+      ],
+    },
+  },
+  "fresh-graduate-jobs-in-ethiopia": {
+    metaTitle: "Fresh Graduate Jobs in Ethiopia | Entry-Level Vacancies — HustleX",
+    metaDescription: "Start your career with fresh graduate and entry-level jobs in Ethiopia across tech, business, engineering, and finance.",
+    keywords: ["fresh graduate jobs in ethiopia", "entry level jobs ethiopia", "junior jobs addis ababa"],
+    headline: "Fresh Graduate Jobs in Ethiopia",
+    introduction: "Find entry-level and junior opportunities designed for recent university and college graduates in Ethiopia.",
+    breadcrumbsName: "Fresh Graduate Jobs in Ethiopia",
+    filter: {
+      $or: [
+        { experience: /entry|junior|fresh|0-1|no experience/i },
+        { title: /\b(fresh graduate|junior|entry[- ]level|trainee)\b/i },
+      ],
+    },
+  },
+  "internship-opportunities-in-ethiopia": {
+    metaTitle: "Internship Opportunities in Ethiopia | Paid & Training Roles — HustleX",
+    metaDescription: "Browse internship opportunities in Ethiopia for students and recent graduates looking for hands-on industry experience.",
+    keywords: ["internship opportunities in ethiopia", "internships addis ababa", "student internship ethiopia"],
+    headline: "Internship Opportunities in Ethiopia",
+    introduction: "Explore current internships and trainee programs in Ethiopia to build practical experience and launch your career.",
+    breadcrumbsName: "Internship Opportunities in Ethiopia",
+    filter: {
+      $or: [
+        { jobType: /intern/i },
+        { title: /\b(intern|internship|trainee|apprentice)\b/i },
+      ],
+    },
+  },
+  "part-time-jobs-in-ethiopia": {
+    metaTitle: "Part-Time Jobs in Ethiopia | Flexible & Weekend Work — HustleX",
+    metaDescription: "Find flexible part-time jobs in Ethiopia across tutoring, customer support, sales, content creation, and software.",
+    keywords: ["part-time jobs in ethiopia", "flexible jobs ethiopia", "part time addis ababa"],
+    headline: "Part-Time Jobs in Ethiopia",
+    introduction: "Browse flexible part-time positions in Ethiopia ideal for students, freelancers, and professionals seeking supplementary income.",
+    breadcrumbsName: "Part-Time Jobs in Ethiopia",
+    filter: {
+      $or: [
+        { jobType: /part[- ]?time/i },
+        { title: /\bpart[- ]?time\b/i },
+      ],
+    },
+  },
+  "software-developer-jobs-in-ethiopia": {
+    metaTitle: "Software Developer Jobs in Ethiopia | React, Node, Python & Mobile — HustleX",
+    metaDescription: "Apply to verified software developer jobs in Ethiopia for full-stack, frontend, backend, and mobile engineers.",
+    keywords: ["software developer jobs in ethiopia", "software engineer addis ababa", "developer jobs ethiopia"],
+    headline: "Software Developer Jobs in Ethiopia",
+    introduction: "Browse active software engineering vacancies in Ethiopia across web, mobile, backend, and AI development.",
+    breadcrumbsName: "Software Developer Jobs in Ethiopia",
+    filter: {
+      $or: [
+        { title: /\b(software|developer|engineer|react|node|python|full[- ]?stack|frontend|backend|mobile|flutter)\b/i },
+        { skills: { $in: [/react/i, /node/i, /javascript/i, /typescript/i, /python/i, /flutter/i] } },
+      ],
+    },
+  },
+};
+
+exports.getEthiopianLandingPageData = async (req, res) => {
+  const slug = String(req.params.slug || "").toLowerCase().trim();
+  const config = ETHIOPIAN_LANDING_CONFIGS[slug];
+  if (!config) {
+    return res.status(404).json({ message: "Ethiopian job landing page not found" });
+  }
+
+  try {
+    const baseQuery = {
+      isActive: true,
+      approved: true,
+      status: { $nin: ["expired", "filled", "declined"] },
+      ...config.filter,
+    };
+
+    const allMatching = await Job.find(baseQuery)
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .select("title company budget category city country workLocation jobType deadline createdAt")
+      .lean();
+
+    const activeJobs = allMatching.filter((j) => !isJobExpired(j.deadline));
+    const displayJobs = activeJobs.slice(0, 12);
+
+    const relatedLinks = Object.entries(ETHIOPIAN_LANDING_CONFIGS)
+      .filter(([s]) => s !== slug)
+      .slice(0, 6)
+      .map(([s, c]) => ({ name: c.breadcrumbsName, url: `/${s}` }));
+
+    res.json({
+      slug,
+      metaTitle: config.metaTitle,
+      metaDescription: config.metaDescription,
+      keywords: config.keywords,
+      headline: config.headline,
+      introduction: config.introduction,
+      breadcrumbsName: config.breadcrumbsName,
+      isEmpty: activeJobs.length === 0,
+      stats: {
+        count: activeJobs.length,
+        avgRate: "Verified Employer Budgets",
+      },
+      listHeadline: `${config.headline} (${activeJobs.length} Active)`,
+      items: displayJobs.map((j) => ({
+        title: j.title,
+        subtitle: [j.company || "Verified Client", j.city || j.workLocation || "Ethiopia", j.budget].filter(Boolean).join(" • "),
+        snippet: `${j.category || "General"} • ${j.jobType || "Contract"}`,
+        url: `/job-details/${j._id}`,
+      })),
+      faqs: [
+        {
+          question: `How do I apply for ${config.headline.toLowerCase()} on HustleX?`,
+          answer: `Create a free HustleX account, complete your profile, and submit a tailored application directly on any open listing.`,
+        },
+        {
+          question: `Are ${config.headline.toLowerCase()} on HustleX verified?`,
+          answer: `Every job posting goes through moderation review before publishing, and listings include deadline tracking and user reporting.`,
+        },
+      ],
+      relatedLinks,
+    });
+  } catch (error) {
+    console.error("Ethiopian Landing Page API Error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+
+const { runSeoAndGrowthAudit } = require("../services/seoAuditService");
+
+exports.getAdminSeoAudit = async (req, res) => {
+  try {
+    const report = await runSeoAndGrowthAudit();
+    res.json(report);
+  } catch (error) {
+    console.error("Admin SEO Audit Error:", error);
+    res.status(500).json({ message: "Failed to generate SEO and growth audit" });
+  }
+};

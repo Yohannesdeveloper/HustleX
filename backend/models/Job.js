@@ -159,6 +159,45 @@ const jobSchema = new mongoose.Schema(
         benefits: [String],
       },
     },
+    contentHash: {
+      type: String,
+      index: true,
+    },
+    applicationInstructions: {
+      type: String,
+      trim: true,
+    },
+    sourceAttribution: {
+      type: String,
+      trim: true,
+    },
+    sourceUrl: {
+      type: String,
+      trim: true,
+    },
+    isThirdParty: {
+      type: Boolean,
+      default: false,
+    },
+    employerVerified: {
+      type: Boolean,
+      default: false,
+    },
+    expiredAt: {
+      type: Date,
+    },
+    reports: [
+      {
+        reportedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        reason: { type: String, required: true, trim: true },
+        details: { type: String, trim: true },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
+    reportCount: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,
@@ -190,7 +229,7 @@ jobSchema.pre("save", async function (next) {
           : `Apply to the ${this.title} remote/contract job at ${this.company || "HustleX"} on HustleX. Budget: ${this.budget}. Apply now!`;
       }
       if (!this.seo.canonicalUrl) {
-        this.seo.canonicalUrl = `https://hustlexet.com/jobs/${this.slug}`;
+        this.seo.canonicalUrl = `https://hustlexet.com/job-details/${this._id}`;
       }
     } catch (err) {
       return next(err);

@@ -1080,3 +1080,14 @@ const gracefulShutdown = (signal) => {
 
 process.once("SIGTERM", () => gracefulShutdown("SIGTERM"));
 process.once("SIGINT", () => gracefulShutdown("SIGINT"));
+
+// Periodically expire outdated jobs & notify Google Indexing API / IndexNow
+const { expireOutdatedJobs } = require("./services/jobExpirationService");
+const startupExpireTimer = setTimeout(() => {
+  expireOutdatedJobs();
+}, 30_000);
+startupExpireTimer.unref();
+const periodicExpireInterval = setInterval(() => {
+  expireOutdatedJobs();
+}, 6 * 60 * 60 * 1000);
+periodicExpireInterval.unref();

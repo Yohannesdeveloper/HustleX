@@ -167,7 +167,7 @@ export const structuredData = {
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "customer support",
-      email: "support@hustlexet.com",
+      email: "hustlexet@gmail.com",
       availableLanguage: ["English", "Amharic"],
       areaServed: "Worldwide",
     },

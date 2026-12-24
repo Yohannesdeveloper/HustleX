@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "test": "node --test tests/*.test.mjs",
     "indexnow": "node scripts/submit-indexnow.mjs",
     "worker": "npm run worker --prefix backend",
     "worker:dev": "npm run worker:dev --prefix backend",

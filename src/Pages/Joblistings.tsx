@@ -7,7 +7,7 @@ import apiService from "../services/api";
 import { useAuth } from "../store/hooks";
 import Footer from "../components/Footer";
 import Pagination from "../components/Pagination";
-import { JobListingsSEO } from "../components/SEO";
+import SEO from "../components/SEO";
 import { categories } from "../constants/skills";
 import { isAdminAccount } from "../utils/admin";
 import { useTranslation } from "../hooks/useTranslation";
@@ -765,9 +765,41 @@ const JobListings: React.FC = () => {
     );
   };
 
+  const hasQueryParams = Boolean(window.location.search && window.location.search.length > 1);
+  const collectionSchema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Job Listings | HustleX Ethiopia",
+    url: "https://hustlexet.com/job-listings",
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: Math.min(filteredJobs.length, 20),
+      itemListElement: filteredJobs.slice(0, 20).map((job, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        name: job.title,
+        url: `https://hustlexet.com/job-details/${(job as any)._id || job.id}`,
+      })),
+    },
+  };
+
   return (
     <>
-      <JobListingsSEO />
+      {hasQueryParams ? (
+        <SEO
+          title="Filtered Job Listings | HustleX"
+          description="Browse filtered freelance and full-time jobs in Ethiopia on HustleX."
+          canonical="https://hustlexet.com/job-listings"
+          noindex
+        />
+      ) : (
+        <SEO
+          title="Job Listings | Remote & Local Freelance Jobs — HustleX"
+          description="Browse verified freelance and full-time jobs in Ethiopia across web development, design, engineering, NGO, and AI on HustleX."
+          canonical="https://hustlexet.com/job-listings"
+          structuredData={collectionSchema}
+        />
+      )}
       <div
         className={`relative min-h-screen transition-colors duration-300 overflow-y-auto ${darkMode ? "bg-black" : "bg-white"
           }`}

@@ -1854,10 +1854,27 @@ class ApiService {
     return response.data;
   }
 
+  // Get Ethiopian keyword SEO landing page data (public endpoint)
+  async getEthiopianLandingPageData(slug: string): Promise<any> {
+    const response = await axios.get(`${this.baseUrl}/seo/ethiopia/${slug}`);
+    return response.data;
+  }
+
+  // Report a job listing (requires auth)
+  async reportJob(jobId: string, reason: string, details?: string): Promise<any> {
+    const token = localStorage.getItem("token");
+    const response = await axios.post(
+      `${this.baseUrl}/jobs/${jobId}/report`,
+      { reason, details },
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+    );
+    return response.data;
+  }
+
   // API Key Management
   async getApiKeys(): Promise<{ keys: any[] }> {
     const token = localStorage.getItem("token");
-    const response = await axios.get(`${this.baseUrl}/api-keys`, {
+    const response = await axios.get<{ keys: any[] }>(`${this.baseUrl}/api-keys`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {}
     });
     return response.data;
@@ -1865,7 +1882,7 @@ class ApiService {
 
   async createApiKey(label?: string): Promise<{ key: any }> {
     const token = localStorage.getItem("token");
-    const response = await axios.post(
+    const response = await axios.post<{ key: any }>(
       `${this.baseUrl}/api-keys`,
       { label },
       { headers: token ? { Authorization: `Bearer ${token}` } : {} }
@@ -1875,7 +1892,7 @@ class ApiService {
 
   async revokeApiKey(id: string): Promise<{ message: string; id: string }> {
     const token = localStorage.getItem("token");
-    const response = await axios.delete(`${this.baseUrl}/api-keys/${id}`, {
+    const response = await axios.delete<{ message: string; id: string }>(`${this.baseUrl}/api-keys/${id}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {}
     });
     return response.data;

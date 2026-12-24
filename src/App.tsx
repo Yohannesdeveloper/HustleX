@@ -4,7 +4,7 @@ import ReactGA from "react-ga4";
 import { WebSocketProvider } from "./context/WebSocketContext";
 import PresenceBootstrap from "./components/PresenceBootstrap";
 import { CyanCursorGlow } from "./components/ui/CyanCursorGlow";
-import { useAppDispatch } from "./store/hooks";
+import { useAppDispatch, useAppSelector } from "./store/hooks";
 import { checkAuth } from "./store/authSlice";
 import { resolveApplyFlowPath, setPendingJobRedirect } from "./utils/activeRole";
 import { initTelegramMiniApp, storeTelegramUserFromInitData } from "./utils/telegramMiniApp";
@@ -41,6 +41,7 @@ const JobAdmin = lazy(() => import("./Pages/JobAdmin"));
 const SubscriptionAdmin = lazy(() => import("./Pages/SubscriptionAdmin"));
 const JobModeration = lazy(() => import("./Pages/JobModeration"));
 const AdminDashboard = lazy(() => import("./Pages/AdminDashboard"));
+const SeoGrowthAdmin = lazy(() => import("./Pages/SeoGrowthAdmin"));
 const FreelancerAdmin = lazy(() => import("./Pages/FreelancerAdmin"));
 
 const FreelancerProfileWizard = lazy(() => import("./components/FreelancerProfileWizard"));
@@ -54,6 +55,9 @@ const CompanyProfile = lazy(() => import("./Pages/CompanyProfile"));
 const FreelancerProfilePage = lazy(() => import("./Pages/FreelancerProfilePage"));
 const ClientProfilePage = lazy(() => import("./Pages/ClientProfilePage"));
 const ProgrammaticSEOPage = lazy(() => import("./Pages/ProgrammaticSEOPage"));
+const TrustAndEditorialPage = lazy(() => import("./Pages/TrustAndEditorialPage"));
+const EthiopianSalaryCalculator = lazy(() => import("./Pages/EthiopianSalaryCalculator"));
+const FreeCvBuilder = lazy(() => import("./Pages/FreeCvBuilder"));
 const FreelancerApplicationsManagement = lazy(() => import("./Pages/FreelancerApplicationsManagement"));
 const NotFound = lazy(() => import("./Pages/NotFound"));
 
@@ -73,7 +77,14 @@ function isLikelyTelegramLaunch(): boolean {
 
 function AppContent() {
   const dispatch = useAppDispatch();
+  const language = useAppSelector((s) => s.language.language);
   const location = useLocation();
+
+  useEffect(() => {
+    if (typeof document !== "undefined" && language) {
+      document.documentElement.lang = language;
+    }
+  }, [language]);
   const startParamHandled = useRef(false);
   const redirectHandled = useRef(false);
 
@@ -285,6 +296,14 @@ function AppContent() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/admin/seo-growth"
+            element={
+              <ProtectedRoute requireRole="admin">
+                <SeoGrowthAdmin />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/admin/blog" element={<BlogAdmin />} />
           <Route path="/admin/job" element={<JobAdmin />} />
           <Route path="/admin/subscriptions" element={<SubscriptionAdmin />} />
@@ -330,7 +349,29 @@ function AppContent() {
           <Route path="/profile-setup" element={<ProfileSetupRouter />} />
           <Route path="/company-profile" element={<PageLayout><CompanyProfile /></PageLayout>} />
 
-          {/* Public SEO Profile & Landing Page Routes */}
+          {/* Public SEO Profile, Authority & Ethiopian Keyword Landing Routes */}
+          <Route path="/ethiopian-salary-calculator" element={<PageLayout><EthiopianSalaryCalculator /></PageLayout>} />
+          <Route path="/ethiopian-tax-calculator" element={<PageLayout><EthiopianSalaryCalculator /></PageLayout>} />
+          <Route path="/freelance-rate-calculator" element={<PageLayout><EthiopianSalaryCalculator /></PageLayout>} />
+          <Route path="/free-cv-builder" element={<PageLayout><FreeCvBuilder /></PageLayout>} />
+          <Route path="/ats-cv-checker" element={<PageLayout><FreeCvBuilder /></PageLayout>} />
+          <Route path="/editorial-policy" element={<PageLayout><TrustAndEditorialPage /></PageLayout>} />
+          <Route path="/trust-and-safety" element={<PageLayout><TrustAndEditorialPage /></PageLayout>} />
+          <Route path="/salary-report-ethiopia" element={<PageLayout><TrustAndEditorialPage /></PageLayout>} />
+          <Route path="/jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
+          <Route path="/jobs-in-addis-ababa" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
+          <Route path="/latest-jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
+          <Route path="/freelance-jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
+          <Route path="/remote-jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
+          <Route path="/ngo-jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
+          <Route path="/it-jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
+          <Route path="/engineering-jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
+          <Route path="/accounting-jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
+          <Route path="/healthcare-jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
+          <Route path="/fresh-graduate-jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
+          <Route path="/internship-opportunities-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
+          <Route path="/part-time-jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
+          <Route path="/software-developer-jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
           <Route path="/freelancers/:slug" element={<PageLayout><FreelancerProfilePage /></PageLayout>} />
           <Route path="/clients/:slug" element={<PageLayout><ClientProfilePage /></PageLayout>} />
           <Route path="/hire-:skill-developers" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />

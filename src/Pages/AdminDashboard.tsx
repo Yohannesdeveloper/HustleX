@@ -167,6 +167,13 @@ const AdminDashboard: React.FC = () => {
 
   const adminSections: AdminSection[] = [
     {
+      title: "SEO & Growth Analytics",
+      description: "Monitor keyword cannibalization, thin content, indexing APIs, and marketplace growth.",
+      icon: <Activity className="w-5 h-5" />,
+      path: "/admin/seo-growth",
+      badge: "SEO",
+    },
+    {
       title: "Blog Management",
       description: "Create, edit, and publish blog posts. Manage editorial content and categories.",
       icon: <FileText className="w-5 h-5" />,

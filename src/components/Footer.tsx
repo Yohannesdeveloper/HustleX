@@ -46,6 +46,10 @@ const Footer: React.FC = () => {
               links: [
                 { text: t.footer.howToFindWork, href: "/how-it-works" },
                 { text: t.footer.freelanceJobs, href: "/job-listings" },
+                { text: "Jobs in Ethiopia", href: "/jobs-in-ethiopia" },
+                { text: "Remote Jobs in Ethiopia", href: "/remote-jobs-in-ethiopia" },
+                { text: "Salary & Tax Calculator", href: "/ethiopian-salary-calculator" },
+                { text: "Free CV Builder & ATS", href: "/free-cv-builder" },
               ],
             },
             {
@@ -55,6 +59,8 @@ const Footer: React.FC = () => {
                 { text: t.footer.contactUs, href: "/contact-us" },
                 { text: t.nav.pricing, href: "/pricing" },
                 { text: t.nav.faq, href: "/faq" },
+                { text: "Trust & Safety", href: "/trust-and-safety" },
+                { text: "Editorial Policy", href: "/editorial-policy" },
               ],
             },
             {
@@ -62,6 +68,7 @@ const Footer: React.FC = () => {
               links: [
                 { text: t.footer.helpCenter, href: "/help-center" },
                 { text: t.footer.blog, href: "/blog" },
+                { text: "Ethiopia Market Report", href: "/salary-report-ethiopia" },
                 { text: t.footer.siteMap, href: "/sitemap.html" },
                 { text: t.footer.community, href: "https://t.me/HustleXeth" },
                 { text: t.footer.api, href: "/api", isInternal: true },
