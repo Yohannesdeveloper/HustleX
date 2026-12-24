@@ -171,7 +171,7 @@ const Footer: React.FC = () => {
                   icon: <FaYoutube />,
                   color: "hover:text-red-400",
                   label: "YouTube",
-                  href: "https://youtube.com/@HustleXet",
+                  href: "https://youtube.com/@HustleXeth",
                 },
                 {
                   icon: <FaTelegramPlane />,

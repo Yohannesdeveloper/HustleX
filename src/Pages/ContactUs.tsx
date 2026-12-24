@@ -107,7 +107,7 @@ const ContactUs: React.FC = () => {
     { icon: <FaXTwitter />, name: "X", color: "hover:text-cyan-500", href: "https://www.twitter.com/HustleX123" },
     { icon: <FaLinkedin />, name: "LinkedIn", color: "hover:text-blue-600", href: "https://www.linkedin.com/in/hustlex-ethio-hustle-359bb7452" },
     { icon: <FaInstagram />, name: "Instagram", color: "hover:text-pink-500", href: "https://www.instagram.com/hustlexeth" },
-    { icon: <FaYoutube />, name: "YouTube", color: "hover:text-red-600", href: "https://youtube.com/@HustleXet" },
+    { icon: <FaYoutube />, name: "YouTube", color: "hover:text-red-600", href: "https://youtube.com/@HustleXeth" },
     { icon: <FaTelegramPlane />, name: "Telegram", color: "hover:text-sky-500", href: "https://t.me/HustleXeth" },
     { icon: <FaTiktok />, name: "TikTok", color: "hover:text-pink-500", href: "https://www.tiktok.com/@hustlex90" },
     { icon: <FaPinterest />, name: "Pinterest", color: "hover:text-red-500", href: "https://www.pinterest.com/hustlexet/" }

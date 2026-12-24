@@ -160,7 +160,7 @@ export const structuredData = {
       "https://www.facebook.com/HustleXeth",
       "https://www.twitter.com/HustleX123",
       "https://www.instagram.com/hustlexeth",
-      "https://youtube.com/@HustleXet",
+      "https://youtube.com/@HustleXeth",
       "https://t.me/HustleXeth",
       "https://www.linkedin.com/in/hustlex-ethio-hustle-359bb7452"
     ],
@@ -247,7 +247,7 @@ export const structuredData = {
       "https://www.facebook.com/HustleXeth",
       "https://www.twitter.com/HustleX123",
       "https://www.instagram.com/hustlexeth",
-      "https://youtube.com/@HustleXet",
+      "https://youtube.com/@HustleXeth",
       "https://t.me/HustleXeth",
       "https://www.linkedin.com/in/hustlex-ethio-hustle-359bb7452"
     ],
