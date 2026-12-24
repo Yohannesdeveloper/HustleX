@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from "react";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { toggleTheme } from "../store/themeSlice";
 import { setLanguage, type Language } from "../store/languageSlice";
-import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { FaSun, FaMoon, FaBars, FaTimes, FaSearch, FaGlobe, FaStar, FaLock } from "react-icons/fa";
 import { useAuth } from "../store/hooks";
@@ -72,14 +71,11 @@ const HomeNavbar: React.FC = () => {
   }
 
   return (
-        <motion.header
+        <header
           className={`fixed top-3 left-3 right-3 sm:left-4 sm:right-4 max-w-7xl mx-auto z-40 min-h-[52px] rounded-2xl border backdrop-blur-xl backdrop-saturate-150 transition-colors duration-300 ${darkMode
             ? "border-white/15 bg-white/[0.03] shadow-[0_8px_32px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.12)]"
             : "border-black/[0.08] bg-white/[0.08] shadow-[0_8px_32px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.45)]"
             }`}
-          initial={false}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
         >
           <nav aria-label="HustleX pages" className="sr-only">
             <ul>
@@ -100,11 +96,8 @@ const HomeNavbar: React.FC = () => {
               .nav-scrollbar-hide::-webkit-scrollbar { display: none; }
             `}</style>
             {/* Logo - real homepage link so Google can crawl it */}
-            <motion.h1
-              className={`flex-shrink-0 text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight cursor-pointer transition duration-300 flex items-center group`}
-              whileHover={{
-                scale: 1.05,
-              }}
+            <h1
+              className="flex-shrink-0 text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight cursor-pointer transition-transform duration-200 hover:scale-105 flex items-center group"
             >
               <Link
                 to="/"
@@ -133,7 +126,7 @@ const HomeNavbar: React.FC = () => {
                   X
                 </span>
               </Link>
-            </motion.h1>
+            </h1>
 
             {/* Desktop nav - in flow, scrollable at zoom to prevent overlap */}
             <nav className="hidden lg:flex flex-1 min-w-0 justify-center items-center gap-1 lg:gap-2 overflow-x-auto nav-scrollbar-hide py-1">
@@ -225,14 +218,13 @@ const HomeNavbar: React.FC = () => {
               {/* Language Selector */}
               {!isJobListings && (
                 <div className="relative" ref={languageMenuRef}>
-                  <motion.button
+                  <button
+                    type="button"
                     onClick={() => setLanguageMenuOpen(!languageMenuOpen)}
-                    className={`flex items-center gap-1.5 px-2 py-1.5 rounded-full transition-all duration-300 ${darkMode
+                    className={`flex items-center gap-1.5 px-2 py-1.5 rounded-full transition-all duration-200 hover:scale-105 active:scale-95 ${darkMode
                       ? "bg-white/10 hover:bg-white/20 text-white"
                       : "bg-black/5 hover:bg-black/10 text-black"
                       }`}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
                     aria-label="Select language"
                   >
                     <FaGlobe className="w-3.5 h-3.5" />
@@ -242,56 +234,49 @@ const HomeNavbar: React.FC = () => {
                     <span className="sm:hidden text-xs font-medium">
                       {currentLanguage.code.toUpperCase()}
                     </span>
-                  </motion.button>
+                  </button>
 
                   {/* Language Dropdown */}
-                  <AnimatePresence>
-                    {languageMenuOpen && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -10, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                        className={`absolute right-0 top-full mt-2 rounded-2xl shadow-2xl overflow-hidden z-50 min-w-[160px] ${darkMode
-                          ? "bg-gray-900 border border-gray-700"
-                          : "bg-white border border-gray-200"
-                          }`}
-                      >
-                        {languages.map((lang) => (
-                          <motion.button
-                            key={lang.code}
-                            onClick={() => handleLanguageChange(lang.code)}
-                            className={`w-full text-left px-3 py-2 flex items-center justify-between transition-colors ${language === lang.code
-                              ? darkMode
-                                ? "bg-cyan-500/20 text-cyan-400"
-                                : "bg-cyan-50 text-cyan-600"
-                              : darkMode
-                                ? "text-white hover:bg-gray-800"
-                                : "text-gray-700 hover:bg-gray-50"
-                              }`}
-                            whileHover={{ x: 4 }}
-                          >
-                            <div className="flex flex-col">
-                              <span className="font-medium text-xs">{lang.nativeName}</span>
-                              <span
-                                className={`text-[10px] ${darkMode ? "text-gray-400" : "text-gray-500"
-                                  }`}
-                              >
-                                {lang.name}
-                              </span>
-                            </div>
-                            {language === lang.code && (
-                              <motion.div
-                                initial={{ scale: 0 }}
-                                animate={{ scale: 1 }}
-                                className={`w-1.5 h-1.5 rounded-full ${darkMode ? "bg-cyan-400" : "bg-cyan-600"
-                                  }`}
-                              />
-                            )}
-                          </motion.button>
-                        ))}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                  {languageMenuOpen && (
+                    <div
+                      className={`absolute right-0 top-full mt-2 rounded-2xl shadow-2xl overflow-hidden z-50 min-w-[160px] ${darkMode
+                        ? "bg-gray-900 border border-gray-700"
+                        : "bg-white border border-gray-200"
+                        }`}
+                    >
+                      {languages.map((lang) => (
+                        <button
+                          type="button"
+                          key={lang.code}
+                          onClick={() => handleLanguageChange(lang.code)}
+                          className={`w-full text-left px-3 py-2 flex items-center justify-between transition-all hover:translate-x-1 ${language === lang.code
+                            ? darkMode
+                              ? "bg-cyan-500/20 text-cyan-400"
+                              : "bg-cyan-50 text-cyan-600"
+                            : darkMode
+                              ? "text-white hover:bg-gray-800"
+                              : "text-gray-700 hover:bg-gray-50"
+                            }`}
+                        >
+                          <div className="flex flex-col">
+                            <span className="font-medium text-xs">{lang.nativeName}</span>
+                            <span
+                              className={`text-[10px] ${darkMode ? "text-gray-400" : "text-gray-500"
+                                }`}
+                            >
+                              {lang.name}
+                            </span>
+                          </div>
+                          {language === lang.code && (
+                            <div
+                              className={`w-1.5 h-1.5 rounded-full ${darkMode ? "bg-cyan-400" : "bg-cyan-600"
+                                }`}
+                            />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -301,172 +286,137 @@ const HomeNavbar: React.FC = () => {
               </div>
 
               {/* Hamburger for mobile */}
-              <motion.button
+              <button
+                type="button"
                 onClick={() => setMenuOpen(!menuOpen)}
                 className="lg:hidden text-xl p-2 rounded-full focus:outline-none bg-black/40"
                 aria-label="Toggle menu"
               >
-                <AnimatePresence mode="wait">
-                  {menuOpen ? (
-                    <motion.div
-                      key="close"
-                      initial={{ rotate: -90, opacity: 0 }}
-                      animate={{ rotate: 0, opacity: 1 }}
-                      exit={{ rotate: 90, opacity: 0 }}
-                    >
-                      <FaTimes
-                        className={`${darkMode ? "text-white" : "text-black"}`}
-                      />
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="open"
-                      initial={{ rotate: 90, opacity: 0 }}
-                      animate={{ rotate: 0, opacity: 1 }}
-                      exit={{ rotate: -90, opacity: 0 }}
-                    >
-                      <FaBars
-                        className={`${darkMode ? "text-white" : "text-black"}`}
-                      />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.button>
+                {menuOpen ? (
+                  <FaTimes className={`${darkMode ? "text-white" : "text-black"}`} />
+                ) : (
+                  <FaBars className={`${darkMode ? "text-white" : "text-black"}`} />
+                )}
+              </button>
             </div>
           </div>
 
           {/* Mobile nav menu */}
-          <AnimatePresence>
-            {menuOpen && (
-              <motion.nav
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className={`lg:hidden rounded-b-2xl overflow-hidden backdrop-blur-2xl ${darkMode ? "bg-black/80" : "bg-white/80"
-                  } border-t border-black/20`}
-              >
-                <ul className="flex flex-col gap-1.5 p-4">
-                  {[
-                    { to: "/", label: t.nav.home },
-                    {
-                      to: "/job-listings",
-                      label: t.nav.exploreJobs,
-                      icon: <FaSearch />,
-                    },
-                    {
-                      to: isAuthenticated ? "/post-job" : "/signup?redirect=%2Fpost-job",
-                      label: t.postJob.postAJob,
-                      icon: isAuthenticated ? null : <FaLock aria-label="Sign in required" />,
-                    },
-                    { to: "/about-us", label: t.nav.aboutUs },
-                    { to: "/blog", label: t.nav.blog },
-                    { to: "/contact-us", label: t.nav.contact },
-                    { to: "/faq", label: t.nav.faq },
-                    {
-                      to: "/how-it-works",
-                      label: t.nav.howItWorks,
-                      icon: null,
-                    },
-                    { to: "/pricing", label: t.nav.pricing, icon: null },
-                  ].map((link, idx) => (
-                    <motion.li
-                      key={link.to}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: idx * 0.1 }}
+          {menuOpen && (
+            <nav
+              className={`lg:hidden rounded-b-2xl overflow-hidden backdrop-blur-2xl ${darkMode ? "bg-black/80" : "bg-white/80"
+                } border-t border-black/20`}
+            >
+              <ul className="flex flex-col gap-1.5 p-4">
+                {[
+                  { to: "/", label: t.nav.home },
+                  {
+                    to: "/job-listings",
+                    label: t.nav.exploreJobs,
+                    icon: <FaSearch />,
+                  },
+                  {
+                    to: isAuthenticated ? "/post-job" : "/signup?redirect=%2Fpost-job",
+                    label: t.postJob.postAJob,
+                    icon: isAuthenticated ? null : <FaLock aria-label="Sign in required" />,
+                  },
+                  { to: "/about-us", label: t.nav.aboutUs },
+                  { to: "/blog", label: t.nav.blog },
+                  { to: "/contact-us", label: t.nav.contact },
+                  { to: "/faq", label: t.nav.faq },
+                  {
+                    to: "/how-it-works",
+                    label: t.nav.howItWorks,
+                    icon: null,
+                  },
+                  { to: "/pricing", label: t.nav.pricing, icon: null },
+                ].map((link) => (
+                  <li key={link.to}>
+                    <Link
+                      to={link.to}
+                      onClick={() => setMenuOpen(false)}
+                      className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-300 text-sm ${darkMode
+                        ? "text-white hover:bg-white/10"
+                        : "text-black hover:bg-black/5"
+                        }`}
                     >
-                      <Link
-                        to={link.to}
-                        onClick={() => setMenuOpen(false)}
-                        className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-300 text-sm ${darkMode
-                          ? "text-white hover:bg-white/10"
-                          : "text-black hover:bg-black/5"
+                      {link.icon && <span className="w-3.5 h-3.5">{link.icon}</span>}
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+
+                {/* Language Selector in Mobile Menu */}
+                {!isJobListings && (
+                  <li className="border-t border-gray-300/20 pt-3 mt-2">
+                    <div className="px-3 py-1.5">
+                      <p
+                        className={`text-xs font-semibold mb-1.5 ${darkMode ? "text-gray-400" : "text-gray-500"
                           }`}
                       >
-                        {link.icon && <span className="w-3.5 h-3.5">{link.icon}</span>}
-                        {link.label}
-                      </Link>
-                    </motion.li>
-                  ))}
-
-                  {/* Language Selector in Mobile Menu */}
-                  {!isJobListings && (
-                    <motion.li
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.7 }}
-                      className="border-t border-gray-300/20 pt-3 mt-2"
-                    >
-                      <div className="px-3 py-1.5">
-                        <p
-                          className={`text-xs font-semibold mb-1.5 ${darkMode ? "text-gray-400" : "text-gray-500"
-                            }`}
-                        >
-                          {t.common.language}
-                        </p>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          {languages.map((lang) => (
-                            <motion.button
-                              key={lang.code}
-                              onClick={() => {
-                                handleLanguageChange(lang.code);
-                                setMenuOpen(false);
-                              }}
-                              className={`px-2 py-1.5 rounded-lg text-xs transition-all ${language === lang.code
-                                ? darkMode
-                                  ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30"
-                                  : "bg-cyan-50 text-cyan-600 border border-cyan-200"
-                                : darkMode
-                                  ? "text-white hover:bg-white/10 border border-gray-700"
-                                  : "text-gray-700 hover:bg-gray-50 border border-gray-200"
-                                }`}
-                              whileHover={{ scale: 1.02 }}
-                              whileTap={{ scale: 0.98 }}
-                            >
-                              <div className="text-left">
-                                <div className="font-medium text-xs">{lang.nativeName}</div>
-                                <div
-                                  className={`text-[10px] ${darkMode ? "text-gray-400" : "text-gray-500"
-                                    }`}
-                                >
-                                  {lang.name}
-                                </div>
+                        {t.common.language}
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {languages.map((lang) => (
+                          <button
+                            type="button"
+                            key={lang.code}
+                            onClick={() => {
+                              handleLanguageChange(lang.code);
+                              setMenuOpen(false);
+                            }}
+                            className={`px-2 py-1.5 rounded-lg text-xs transition-all hover:scale-[1.02] active:scale-[0.98] ${language === lang.code
+                              ? darkMode
+                                ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30"
+                                : "bg-cyan-50 text-cyan-600 border border-cyan-200"
+                              : darkMode
+                                ? "text-white hover:bg-white/10 border border-gray-700"
+                                : "text-gray-700 hover:bg-gray-50 border border-gray-200"
+                              }`}
+                          >
+                            <div className="text-left">
+                              <div className="font-medium text-xs">{lang.nativeName}</div>
+                              <div
+                                className={`text-[10px] ${darkMode ? "text-gray-400" : "text-gray-500"
+                                  }`}
+                              >
+                                {lang.name}
                               </div>
-                            </motion.button>
-                          ))}
-                        </div>
+                            </div>
+                          </button>
+                        ))}
                       </div>
-                    </motion.li>
-                  )}
+                    </div>
+                  </li>
+                )}
 
-                  {/* Guest buttons inside mobile menu */}
-                  {userRole === "guest" && (
-                    <>
-                      <li>
-                        <Link
-                          to={"/signup?redirect=" + encodeURIComponent(location.pathname)}
-                          onClick={() => setMenuOpen(false)}
-                          className="w-full block text-center px-4 py-1.5 text-sm rounded-full font-semibold shadow-md transition duration-300 bg-cyan-600 text-white hover:bg-cyan-700"
-                        >
-                          {t.nav.logIn}
-                        </Link>
-                      </li>
-                      <li>
-                        <Link
-                          to={"/signup?redirect=" + encodeURIComponent(location.pathname)}
-                          onClick={() => setMenuOpen(false)}
-                          className="w-full block text-center px-4 py-1.5 text-sm rounded-full font-semibold shadow-md transition duration-300 border-2 border-cyan-600 text-cyan-600 hover:bg-cyan-600 hover:text-white"
-                        >
-                          {t.nav.signUp}
-                        </Link>
-                      </li>
-                    </>
-                  )}
-                </ul>
-              </motion.nav>
-            )}
-          </AnimatePresence>
-        </motion.header>
+                {/* Guest buttons inside mobile menu */}
+                {userRole === "guest" && (
+                  <>
+                    <li>
+                      <Link
+                        to={"/signup?redirect=" + encodeURIComponent(location.pathname)}
+                        onClick={() => setMenuOpen(false)}
+                        className="w-full block text-center px-4 py-1.5 text-sm rounded-full font-semibold shadow-md transition duration-300 bg-cyan-600 text-white hover:bg-cyan-700"
+                      >
+                        {t.nav.logIn}
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        to={"/signup?redirect=" + encodeURIComponent(location.pathname)}
+                        onClick={() => setMenuOpen(false)}
+                        className="w-full block text-center px-4 py-1.5 text-sm rounded-full font-semibold shadow-md transition duration-300 border-2 border-cyan-600 text-cyan-600 hover:bg-cyan-600 hover:text-white"
+                      >
+                        {t.nav.signUp}
+                      </Link>
+                    </li>
+                  </>
+                )}
+              </ul>
+            </nav>
+          )}
+        </header>
   );
 };
 

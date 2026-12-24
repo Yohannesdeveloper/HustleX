@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useState, useEffect } from "react";
 import { useAppSelector, useAuth } from "../store/hooks";
-import { MotionConfig } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import HomeNavbar from "../components/HomeNavbar";
 import { useTranslation } from "../hooks/useTranslation";
@@ -59,16 +58,42 @@ const Home = () => {
   const [mountBelowFold, setMountBelowFold] = useState(false);
   const [chatBotLoaded, setChatBotLoaded] = useState(false);
 
-  // Mount below-the-fold sections after first paint so initial Mount stays <50ms
+  // Mount below-the-fold sections on first user interaction or idle so initial TBT & LCP stay minimal
   useEffect(() => {
+    let mounted = false;
     let timerId: number | undefined;
-    const rafId = window.requestAnimationFrame(() => {
-      timerId = window.setTimeout(() => setMountBelowFold(true), 0);
-    });
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      if (timerId !== undefined) window.clearTimeout(timerId);
+    let idleId: number | undefined;
+
+    const triggerMount = () => {
+      if (mounted) return;
+      mounted = true;
+      setMountBelowFold(true);
+      cleanup();
     };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    const events = ["scroll", "pointerdown", "keydown", "touchstart", "wheel"] as const;
+    const cleanup = () => {
+      events.forEach((ev) => window.removeEventListener(ev, triggerMount));
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      if (idleId !== undefined && typeof win.cancelIdleCallback === "function") {
+        win.cancelIdleCallback(idleId);
+      }
+    };
+
+    events.forEach((ev) => window.addEventListener(ev, triggerMount, { passive: true, once: true }));
+
+    if (typeof win.requestIdleCallback === "function") {
+      idleId = win.requestIdleCallback(triggerMount, { timeout: 2200 });
+    } else {
+      timerId = window.setTimeout(triggerMount, 1800);
+    }
+
+    return cleanup;
   }, []);
 
   // Strict authentication guard for protected actions
@@ -96,7 +121,7 @@ const Home = () => {
   };
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <HomeSEO />
       <div
         className={`relative min-h-screen overflow-x-hidden transition-colors duration-300 ${darkMode ? "bg-[#000000] text-white" : "bg-slate-50 text-slate-900"
@@ -143,7 +168,7 @@ const Home = () => {
                 height={756}
                 fetchPriority="high"
                 decoding="sync"
-                className={`hidden md:block absolute inset-0 w-full h-full object-contain brightness-105 contrast-105 transition-opacity duration-500 ${darkMode ? "opacity-65 lg:opacity-75" : "opacity-95"
+                className={`hidden md:block absolute inset-0 w-full h-full object-contain brightness-105 contrast-105 ${darkMode ? "opacity-65 lg:opacity-75" : "opacity-95"
                   }`}
                 style={{ objectPosition: "100% 100%", transform: "translate(7%, 14%)" }}
               />
@@ -282,7 +307,7 @@ const Home = () => {
           </Suspense>
         )}
       </div>
-    </MotionConfig>
+    </>
   );
 };
 
