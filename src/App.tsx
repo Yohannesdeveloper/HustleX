@@ -56,6 +56,7 @@ const FreelancerProfilePage = lazy(() => import("./Pages/FreelancerProfilePage")
 const ClientProfilePage = lazy(() => import("./Pages/ClientProfilePage"));
 const ProgrammaticSEOPage = lazy(() => import("./Pages/ProgrammaticSEOPage"));
 const TrustAndEditorialPage = lazy(() => import("./Pages/TrustAndEditorialPage"));
+const LegalPage = lazy(() => import("./Pages/LegalPage"));
 const EthiopianSalaryCalculator = lazy(() => import("./Pages/EthiopianSalaryCalculator"));
 const FreeCvBuilder = lazy(() => import("./Pages/FreeCvBuilder"));
 const FreelancerApplicationsManagement = lazy(() => import("./Pages/FreelancerApplicationsManagement"));
@@ -358,6 +359,9 @@ function AppContent() {
           <Route path="/editorial-policy" element={<PageLayout><TrustAndEditorialPage /></PageLayout>} />
           <Route path="/trust-and-safety" element={<PageLayout><TrustAndEditorialPage /></PageLayout>} />
           <Route path="/salary-report-ethiopia" element={<PageLayout><TrustAndEditorialPage /></PageLayout>} />
+          <Route path="/privacy-policy" element={<PageLayout><LegalPage /></PageLayout>} />
+          <Route path="/terms-of-service" element={<PageLayout><LegalPage /></PageLayout>} />
+          <Route path="/terms" element={<PageLayout><LegalPage /></PageLayout>} />
           <Route path="/jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
           <Route path="/jobs-in-addis-ababa" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />
           <Route path="/latest-jobs-in-ethiopia" element={<PageLayout><ProgrammaticSEOPage /></PageLayout>} />

@@ -61,6 +61,8 @@ const Footer: React.FC = () => {
                 { text: t.nav.faq, href: "/faq" },
                 { text: "Trust & Safety", href: "/trust-and-safety" },
                 { text: "Editorial Policy", href: "/editorial-policy" },
+                { text: "Privacy Policy", href: "/privacy-policy" },
+                { text: "Terms of Service", href: "/terms-of-service" },
               ],
             },
             {
