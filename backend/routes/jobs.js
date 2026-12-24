@@ -27,6 +27,7 @@ const {
   translateJobFields,
   hasCompleteTranslations,
 } = require("../services/translation");
+const { notifyJobIndexNow } = require("../services/indexNowService");
 
 const router = express.Router();
 
@@ -683,6 +684,10 @@ router.post(
         });
       }
 
+      if (job.approved) {
+        notifyJobIndexNow(job._id);
+      }
+
       res.status(201).json({ message: "Job created successfully", job });
     } catch (error) {
       console.error("Create job error:", error);
@@ -773,6 +778,8 @@ router.put("/:id/approve", adminAuth, async (req, res) => {
     // Invalidate cache after approval
     await invalidatePattern("cache:/api/jobs*");
     console.log("🗑️  Invalidated job listing cache after job approval");
+
+    notifyJobIndexNow(job._id);
 
     res.json({ message: "Job approved", job, telegram: telegramResult });
   } catch (error) {
@@ -887,6 +894,10 @@ router.put("/:id", auth, async (req, res) => {
     await invalidatePattern("cache:/api/jobs*");
     console.log("🗑️  Invalidated job listing cache after job update");
 
+    if (updatedJob?.approved) {
+      notifyJobIndexNow(updatedJob._id);
+    }
+
     res.json({ message: "Job updated successfully", job: updatedJob });
   } catch (error) {
     console.error("Update job error:", error);
@@ -915,6 +926,8 @@ router.delete("/:id", auth, async (req, res) => {
     // Invalidate cache
     await invalidatePattern("cache:/api/jobs*");
     console.log(`🗑️  Job deleted by ${isAdmin ? 'admin' : 'owner'}: ${req.user.email}`);
+
+    notifyJobIndexNow(req.params.id);
 
     res.json({ message: "Job deleted successfully" });
   } catch (error) {
