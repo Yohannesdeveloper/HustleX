@@ -153,6 +153,10 @@ const EthiopianSalaryCalculator: React.FC = () => {
               <div className="text-xl font-bold mt-0.5">{formatEtb(result.employeePension)}</div>
             </div>
           </div>
+
+          <p className={`text-xs ${darkMode ? "text-slate-400" : "text-slate-600"}`}>
+            Based on Ethiopian Federal Income Tax Proclamation No. 979/2016 and Private Organization Employees Pension Proclamation No. 715/2011. Last updated: December 2026.
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-3">

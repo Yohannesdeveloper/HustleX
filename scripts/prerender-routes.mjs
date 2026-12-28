@@ -13,14 +13,8 @@ const distIndex = join(root, "dist", "index.html");
 const routes = [
   {
     path: "job-listings",
-    title: "Job Listings | HustleX",
-    description: "Browse freelance jobs in web development, design, marketing, and AI on HustleX.",
-  },
-  {
-    path: "post-job",
-    title: "Post a Job | HustleX",
-    description: "Post a project and hire verified freelancers on HustleX.",
-    noindex: true,
+    title: "Job Listings | HustleX Ethiopia",
+    description: "Browse freelance jobs in web development, design, marketing, and AI on HustleX Ethiopia.",
   },
   {
     path: "how-it-works",
@@ -39,8 +33,9 @@ const routes = [
   },
   {
     path: "blog",
-    title: "Blog | HustleX",
-    description: "Tips and insights for freelancers and businesses on HustleX.",
+    title: "Blog | HustleX Ethiopia",
+    description: "Tips and insights for freelancers and businesses on HustleX Ethiopia.",
+    noindex: true,
   },
   {
     path: "faq",

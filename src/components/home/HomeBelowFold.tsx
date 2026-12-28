@@ -228,10 +228,10 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                       <Award className={`w-5 h-5 shrink-0 ${darkMode ? "text-zinc-400" : "text-slate-500"}`} />
                       <h2 className="text-lg sm:text-2xl font-bold tracking-tight">
                         <span className={darkMode ? "text-white" : "text-slate-900"}>
-                          {t.companies.trustedBy}
+                          Organizations &amp;
                         </span>{" "}
                         <span className="bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
-                          {t.companies.companies}
+                          Payment Partners
                         </span>
                       </h2>
                     </div>
@@ -470,7 +470,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                         );
                       })}
                     </div>
-                    <p className={`mt-5 text-center text-xs ${darkMode ? "text-slate-500" : "text-slate-500"}`}>
+                    <p className={`mt-5 text-center text-xs ${darkMode ? "text-slate-400" : "text-slate-600"}`}>
                       Platform metrics as of December 2026, based on registered HustleX accounts and completed milestones.
                     </p>
                   </div>

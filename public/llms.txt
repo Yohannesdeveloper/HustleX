@@ -1,21 +1,22 @@
-# HustleX
+# HustleX Ethiopia
 
-> HustleX (https://hustlexet.com) is Ethiopia's premier freelance marketplace connecting businesses, startups, and clients worldwide with vetted Ethiopian freelance software developers, UI/UX designers, AI specialists, and digital professionals.
+> HustleX Ethiopia (https://hustlexet.com) is an Ethiopian freelance marketplace and job-discovery platform connecting businesses and clients with Ethiopian freelance software developers, UI/UX designers, and digital professionals.
 
 ## Core Pages
 
-- [Home](https://hustlexet.com/): Main marketplace landing page with talent search, categories, elite freelancers, and platform overview.
-- [Explore Jobs](https://hustlexet.com/job-listings): Browse open freelance and remote job opportunities across technology, design, writing, marketing, and more.
+- [Home](https://hustlexet.com/): Main marketplace landing page with job search, categories, and platform overview.
+- [Amharic Home](https://hustlexet.com/am): Amharic-language homepage for HustleX Ethiopia.
+- [Explore Jobs](https://hustlexet.com/job-listings): Browse open freelance and remote job opportunities across technology, design, marketing, and more.
+- [Jobs in Ethiopia](https://hustlexet.com/jobs-in-ethiopia): Directory of full-time, contract, and freelance jobs in Ethiopia.
 - [How It Works](https://hustlexet.com/how-it-works): Step-by-step guide for clients hiring talent and freelancers finding work on HustleX.
-- [Pricing](https://hustlexet.com/pricing): Transparent plans (Free, Basic, and Premium) for posting jobs and accessing platform features.
+- [Pricing](https://hustlexet.com/pricing): Subscription plans (Free 0 ETB forever, Basic 999 ETB/month, and Premium 9,999 ETB/month) for posting jobs and accessing platform features.
+- [Free CV Builder](https://hustlexet.com/free-cv-builder): Browser-only tool to build a formal A4 CV and export it as PDF.
+- [Ethiopian Salary Calculator](https://hustlexet.com/ethiopian-salary-calculator): Gross-to-Net and Net-to-Gross ETB salary, employment tax, and pension estimator.
 - [About Us](https://hustlexet.com/about-us): Mission, team, and story behind HustleX Ethiopia.
-- [Blog](https://hustlexet.com/blog): Guides, freelancing tips, and industry insights.
-- [FAQ](https://hustlexet.com/faq): Frequently asked questions about hiring, payments (Telebirr, CBE Birr, Awash Bank), and accounts.
+- [FAQ](https://hustlexet.com/faq): Frequently asked questions about hiring, subscription plans, payments (Telebirr, CBE Birr, Awash Bank), and accounts.
 - [Help Center](https://hustlexet.com/help-center): Support documentation and troubleshooting guides.
-- [Contact Us](https://hustlexet.com/contact-us): Reach HustleX support in Addis Ababa, Ethiopia.
-
-## Account & Hiring
-
-- [Sign Up](https://hustlexet.com/signup): Create a free client or freelancer account.
-- [Log In](https://hustlexet.com/login): Sign in to an existing HustleX account.
-- [Post a Job](https://hustlexet.com/post-job): Publish a project and receive proposals from vetted freelancers (authentication required).
+- [Contact Us](https://hustlexet.com/contact-us): Reach HustleX support in Addis Ababa, Ethiopia (hustlexet@gmail.com, +251 942 927 999).
+- [Trust & Safety](https://hustlexet.com/trust-and-safety): Platform safety rules, including our no-upfront-fee policy.
+- [Editorial Policy](https://hustlexet.com/editorial-policy): How job listings are reviewed, attributed, and expired.
+- [Privacy Policy](https://hustlexet.com/privacy-policy): How HustleX collects, uses, and protects user data.
+- [Terms of Service](https://hustlexet.com/terms-of-service): Terms governing use of HustleX Ethiopia.

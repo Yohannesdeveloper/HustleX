@@ -126,7 +126,7 @@ const Blog: React.FC = () => {
 
   return (
     <>
-      <BlogSEO />
+      <BlogSEO noindex={!loading && blogs.length === 0} />
       <div
         className={`relative min-h-screen transition-colors duration-300 ${
           darkMode ? "bg-black" : "bg-white"

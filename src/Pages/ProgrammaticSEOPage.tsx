@@ -67,6 +67,49 @@ const ETHIOPIAN_KEYWORD_SLUGS = new Set([
   "software-developer-jobs-in-ethiopia",
 ]);
 
+function formatSlugTitle(slug: string): string {
+  return slug
+    .split("-")
+    .map((word) => {
+      if (word === "ngo" || word === "it") return word.toUpperCase();
+      if (word === "in") return "in";
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .join(" ");
+}
+
+function buildEthiopianFallbackData(slug: string): ProgrammaticData {
+  const title = formatSlugTitle(slug);
+  const related = Array.from(ETHIOPIAN_KEYWORD_SLUGS)
+    .filter((s) => s !== slug)
+    .slice(0, 6)
+    .map((s) => ({ name: formatSlugTitle(s), url: `/${s}` }));
+
+  return {
+    metaTitle: `${title} | HustleX Ethiopia`,
+    metaDescription: `Browse verified ${title.toLowerCase()} from local employers, NGOs, and remote teams on HustleX Ethiopia.`,
+    keywords: [title.toLowerCase(), "hustlex ethiopia", "ethiopian jobs"],
+    headline: title,
+    introduction: `Explore current ${title.toLowerCase()} posted by employers and businesses on HustleX Ethiopia.`,
+    isEmpty: true,
+    stats: { count: 0, avgRate: "Verified Budgets" },
+    listHeadline: `Open ${title}`,
+    items: [],
+    faqs: [
+      {
+        question: `How do I apply for ${title.toLowerCase()} on HustleX?`,
+        answer: "Create a free HustleX account, complete your profile, and submit an application directly on any open listing.",
+      },
+      {
+        question: "Are job listings on HustleX reviewed?",
+        answer: "Yes. New listings are checked before going live, upfront application fees are prohibited, and users can report suspicious posts.",
+      },
+    ],
+    breadcrumbsName: title,
+    relatedLinks: related,
+  };
+}
+
 const ProgrammaticSEOPage: React.FC = () => {
   const { skill, locationOrSkill, jobTitle } = useParams<any>();
   const { pathname } = useLocation();
@@ -87,13 +130,13 @@ const ProgrammaticSEOPage: React.FC = () => {
       if (ETHIOPIAN_KEYWORD_SLUGS.has(cleanPathSlug)) {
         try {
           const res = await apiService.getEthiopianLandingPageData(cleanPathSlug);
-          if (res) {
+          if (res && typeof res === "object" && res.headline) {
             setData(res);
           } else {
-            setError("Landing page data not available");
+            setData(buildEthiopianFallbackData(cleanPathSlug));
           }
-        } catch (err: any) {
-          setError(err.response?.data?.message || "Failed to load landing page.");
+        } catch {
+          setData(buildEthiopianFallbackData(cleanPathSlug));
         } finally {
           setLoading(false);
         }

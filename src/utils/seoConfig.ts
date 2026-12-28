@@ -13,7 +13,7 @@ export const siteConfig = {
   logo: `${SITE_URL}/Logo.png`,
   favicon: "/favicon-48x48.png",
   locale: "en_US",
-  twitterHandle: "@HustleX",
+  twitterHandle: "@HustleX123",
   facebookAppId: "",
   themeColor: "#0ea5e9",
 };
@@ -32,9 +32,7 @@ export const homepageSEO = {
   keywords: [
     "hustlex",
     "HustleX",
-    "hustle x",
-    "Hustle X",
-    "husttle",
+    "HustleX Ethiopia",
     "hustle-x",
     "hustlex ethiopia",
     "freelance marketplace ethiopia",
@@ -51,9 +49,6 @@ export const homepageSEO = {
     "hire video editor",
     "hire digital marketer",
     "hire AI developer",
-    "Upwork alternative",
-    "Fiverr alternative",
-    "Toptal alternative",
     "premium freelancers",
     "elite freelancers",
     "remote developers",
@@ -115,8 +110,8 @@ export const openGraph = {
 // ============================================
 export const twitterCard = {
   card: "summary_large_image",
-  site: "@HustleX",
-  creator: "@HustleX",
+  site: "@HustleX123",
+  creator: "@HustleX123",
   homepage: {
     title: "HustleX Ethiopia — Ethiopian Freelance Marketplace",
     description: "Connect with top freelancers in web development, MERN stack, UI/UX design & AI services in Ethiopia on HustleX (Hustle X).",
@@ -174,7 +169,7 @@ export const structuredData = {
       areaServed: "Worldwide",
     },
     description: "HustleX is Ethiopia's premier freelance marketplace connecting businesses with top freelance talent in web development, MERN stack, UI/UX design, and AI services.",
-    foundingDate: "2024",
+    foundingDate: "2026",
     address: {
       "@type": "PostalAddress",
       addressLocality: "Addis Ababa",
@@ -262,9 +257,9 @@ export const structuredData = {
     },
     openingHoursSpecification: {
       "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-      opens: "00:00",
-      closes: "23:59",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+      opens: "09:00",
+      closes: "18:00",
     },
   },
 
@@ -418,7 +413,7 @@ export const pageSEO = {
   // About Us Page
   aboutUs: {
     title: "About | HustleX",
-    description: "HustleX connects businesses with the world's top 1% freelancers. Learn about our mission, values, and commitment to excellence.",
+    description: "Learn about HustleX Ethiopia, our mission, and how we connect businesses with Ethiopian freelancers.",
     keywords: [
       "about HustleX",
       "freelance marketplace",
@@ -554,23 +549,23 @@ export const voiceSearchOptimization = {
   voiceOptimizedFAQs: [
     {
       question: "What is HustleX?",
-      answer: "HustleX is a premium global freelancing marketplace that connects businesses with elite freelancers specializing in web development, MERN stack, UI/UX design, graphic design, video editing, digital marketing, and AI services.",
+      answer: "HustleX Ethiopia is an Ethiopian freelance marketplace and job-discovery platform connecting businesses with vetted freelancers in web development, UI/UX design, marketing, and AI services.",
     },
     {
       question: "How do I hire a freelancer on HustleX?",
-      answer: "To hire a freelancer on HustleX, simply post your project with detailed requirements, review proposals from verified freelancers, interview your top candidates, and hire the best fit. You only pay when work is delivered and approved.",
+      answer: "Create an account, post your job with scope, budget, and timeline, review proposals from applicants, and collaborate directly on HustleX.",
     },
     {
-      question: "Is HustleX free to use?",
-      answer: "Yes, HustleX is free to join. Clients can post projects for free, and freelancers can create profiles and apply to jobs at no cost. We charge a small service fee only when a project is completed successfully.",
+      question: "What are the fees for using HustleX?",
+      answer: "HustleX offers a Free plan (0 ETB forever for up to 3 jobs) and optional monthly subscription plans: Basic (999 ETB/month) and Premium (9,999 ETB/month).",
     },
     {
-      question: "What makes HustleX different from Upwork and Fiverr?",
-      answer: "HustleX focuses on quality over quantity. We vet our freelancers to ensure only top-tier talent joins the platform. Our clients enjoy faster hiring, better communication, and premium support that other platforms don't provide.",
+      question: "What payment methods does HustleX support?",
+      answer: "HustleX supports local Ethiopian payment methods including Telebirr, CBE Birr, and Awash Bank.",
     },
     {
       question: "How do I become a freelancer on HustleX?",
-      answer: "To become a freelancer on HustleX, create a free account, complete your profile with portfolio samples, pass our verification process, and start applying to high-quality projects from global clients.",
+      answer: "Create a free account, complete your profile with skills and portfolio samples, and apply directly to open job listings on hustlexet.com.",
     },
   ],
 };

@@ -378,13 +378,14 @@ export const PricingSEO: React.FC = () => {
   );
 };
 
-export const BlogSEO: React.FC = () => {
+export const BlogSEO: React.FC<{ noindex?: boolean }> = ({ noindex = false }) => {
   return (
     <SEO
       title={pageSEO.blog.title}
       description={pageSEO.blog.description}
       keywords={pageSEO.blog.keywords}
       canonical={pageSEO.blog.canonical}
+      noindex={noindex}
     />
   );
 };
