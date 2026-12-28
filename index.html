@@ -9,6 +9,14 @@
       background: #111827;
       margin: 0
     }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
   <!-- Basic Meta Tags -->
   <meta charset="UTF-8" />
@@ -46,8 +54,8 @@
   </script>
 
   <!-- Primary Meta Tags -->
-  <title>HustleX — Ethiopian Freelance Marketplace | Hire Skilled Freelancers</title>
-  <meta name="title" content="HustleX — Ethiopian Freelance Marketplace | Hire Skilled Freelancers" />
+  <title>HustleX Ethiopia — Ethiopian Freelance Marketplace</title>
+  <meta name="title" content="HustleX Ethiopia — Ethiopian Freelance Marketplace" />
   <meta name="description"
     content="HustleX is Ethiopia's freelance marketplace connecting businesses with vetted web developers, UI/UX designers, and AI specialists worldwide."
     data-rh="true" />
@@ -100,8 +108,8 @@
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" data-rh="true" />
   <meta property="og:url" content="https://hustlexet.com/" data-rh="true" />
-  <meta property="og:site_name" content="HustleX" data-rh="true" />
-  <meta property="og:title" content="HustleX — Ethiopian Freelance Marketplace | Hire Skilled Freelancers"
+  <meta property="og:site_name" content="HustleX Ethiopia" data-rh="true" />
+  <meta property="og:title" content="HustleX Ethiopia — Ethiopian Freelance Marketplace"
     data-rh="true" />
   <meta property="og:description"
     content="Hire skilled freelance developers, UI/UX designers, and AI specialists in Ethiopia on HustleX."
@@ -137,9 +145,9 @@
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": "https://hustlexet.com/#website",
-    "name": "HustleX",
+    "name": "HustleX Ethiopia",
     "alternateName": [
-      "Hustle X"
+      "HustleX"
     ],
     "url": "https://hustlexet.com/",
     "publisher": {
@@ -172,16 +180,18 @@
     "@context": "https://schema.org",
     "@type": "Organization",
     "@id": "https://hustlexet.com/#organization",
-    "name": "HustleX",
-    "legalName": "HustleX",
+    "name": "HustleX Ethiopia",
+    "legalName": "HustleX Ethiopia",
     "alternateName": [
-      "Hustle X",
-      "HustleX Ethiopia",
-      "Hustle-X",
-      "Hustle X Marketplace"
+      "HustleX"
     ],
     "url": "https://hustlexet.com/",
-    "logo": "https://hustlexet.com/favicon-512x512.png",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://hustlexet.com/favicon-512x512.png",
+      "width": 512,
+      "height": 512
+    },
     "sameAs": [
       "https://github.com/Yohannesdeveloper/HustleX",
       "https://maps.app.goo.gl/KRBwmbeUmN4fJeZe7",
@@ -248,7 +258,6 @@
     ],
     "address": {
       "@type": "PostalAddress",
-      "streetAddress": "Addis Ababa",
       "addressLocality": "Addis Ababa",
       "addressRegion": "Addis Ababa",
       "addressCountry": "ET"

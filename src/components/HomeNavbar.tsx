@@ -96,7 +96,7 @@ const HomeNavbar: React.FC = () => {
               .nav-scrollbar-hide::-webkit-scrollbar { display: none; }
             `}</style>
             {/* Logo - real homepage link so Google can crawl it */}
-            <h1
+            <div
               className="flex-shrink-0 text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight cursor-pointer transition-transform duration-200 hover:scale-105 flex items-center group"
             >
               <Link
@@ -126,7 +126,7 @@ const HomeNavbar: React.FC = () => {
                   X
                 </span>
               </Link>
-            </h1>
+            </div>
 
             {/* Desktop nav - in flow, scrollable at zoom to prevent overlap */}
             <nav className="hidden lg:flex flex-1 min-w-0 justify-center items-center gap-1 lg:gap-2 overflow-x-auto nav-scrollbar-hide py-1">

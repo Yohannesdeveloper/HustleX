@@ -28,6 +28,7 @@ interface SEOProps {
   description: string;
   keywords?: string[];
   canonical?: string;
+  alternateLinks?: { hrefLang: string; href: string }[];
 
   // Robots
   robots?: string;
@@ -77,6 +78,7 @@ const SEO: React.FC<SEOProps> = ({
   description,
   keywords = [],
   canonical,
+  alternateLinks,
 
   // Robots
   robots,
@@ -142,9 +144,16 @@ const SEO: React.FC<SEOProps> = ({
 
       {/* Canonical URL & Hreflang */}
       {canonical && <link rel="canonical" href={canonical} />}
-      {canonical && !noindex && <link rel="alternate" hrefLang="en" href={canonical} />}
-      {canonical && !noindex && <link rel="alternate" hrefLang="am" href={canonical} />}
-      {canonical && !noindex && <link rel="alternate" hrefLang="x-default" href={canonical} />}
+      {canonical && !noindex && alternateLinks
+        ? alternateLinks.map((alt) => (
+            <link key={alt.hrefLang} rel="alternate" hrefLang={alt.hrefLang} href={alt.href} />
+          ))
+        : canonical && !noindex && (
+            <>
+              <link rel="alternate" hrefLang="en" href={canonical} />
+              <link rel="alternate" hrefLang="x-default" href={canonical} />
+            </>
+          )}
 
       {/* Viewport & Theme (owns the data-rh viewport tag from index.html) */}
       <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -228,18 +237,34 @@ const SEO: React.FC<SEOProps> = ({
 };
 
 // Pre-configured SEO components for common pages
-export const HomeSEO: React.FC = () => {
+export const HomeSEO: React.FC<{ lang?: "en" | "am" }> = ({ lang = "en" }) => {
+  const isAm = lang === "am";
+  const canonicalUrl = isAm ? `${SITE_URL}/am` : `${SITE_URL}/`;
   return (
     <SEO
-      title={homepageSEO.title}
-      description={homepageSEO.description}
+      title={isAm ? "HustleX Ethiopia — የኢትዮጵያ የነጻ ስራ መድረክ" : homepageSEO.title}
+      description={
+        isAm
+          ? "HustleX Ethiopia ንግዶችን ከኢትዮጵያውያን ባለሙያ ፍሪላንሰሮች ጋር የሚያገናኝ የነጻ ስራ መድረክ ነው።"
+          : homepageSEO.description
+      }
       keywords={homepageSEO.keywords}
-      canonical={homepageSEO.canonical}
-      ogTitle={openGraph.homepage.title}
-      ogDescription={openGraph.homepage.description}
+      canonical={canonicalUrl}
+      alternateLinks={[
+        { hrefLang: "en", href: `${SITE_URL}/` },
+        { hrefLang: "am", href: `${SITE_URL}/am` },
+        { hrefLang: "x-default", href: `${SITE_URL}/` },
+      ]}
+      ogTitle={isAm ? "HustleX Ethiopia — የኢትዮጵያ የነጻ ስራ መድረክ" : openGraph.homepage.title}
+      ogDescription={
+        isAm
+          ? "HustleX Ethiopia ንግዶችን ከኢትዮጵያውያን ባለሙያ ፍሪላንሰሮች ጋር የሚያገናኝ የነጻ ስራ መድረክ ነው።"
+          : openGraph.homepage.description
+      }
       ogImage={openGraph.homepage.image}
-      ogUrl={openGraph.homepage.url}
+      ogUrl={canonicalUrl}
       ogType={openGraph.homepage.type}
+      ogLocale={isAm ? "am_ET" : siteConfig.locale}
       twitterTitle={twitterCard.homepage.title}
       twitterDescription={twitterCard.homepage.description}
       twitterImage={twitterCard.homepage.image}
@@ -399,12 +424,14 @@ export const LoginSEO: React.FC = () => {
 };
 
 export const RegisterSEO: React.FC = () => {
+  const hasQuery = typeof window !== "undefined" && Boolean(window.location.search && window.location.search.length > 1);
   return (
     <SEO
       title={pageSEO.register.title}
       description={pageSEO.register.description}
       keywords={pageSEO.register.keywords}
       canonical={pageSEO.register.canonical}
+      noindex={hasQuery}
     />
   );
 };

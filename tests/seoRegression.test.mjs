@@ -14,6 +14,8 @@ test("SEO files and IndexNow key exist and are valid", () => {
   assert.equal(existsSync(join(root, "public", "llms.txt")), true);
   assert.equal(existsSync(join(root, "public", ".well-known", "ai-catalog.json")), true);
   JSON.parse(readFileSync(join(root, "public", ".well-known", "ai-catalog.json"), "utf8"));
+  assert.equal(existsSync(join(root, "public", ".well-known", "ard.json")), true);
+  JSON.parse(readFileSync(join(root, "public", ".well-known", "ard.json"), "utf8"));
 });
 
 test("robots.txt references dynamic sitemap and blocks private routes", () => {
@@ -23,9 +25,11 @@ test("robots.txt references dynamic sitemap and blocks private routes", () => {
   assert.match(robots, /Disallow:\s*\/dashboard\//);
 });
 
-test("vercel.json proxies /sitemap.xml to backend dynamic sitemap", () => {
-  const vercel = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8"));
-  const sitemapRewrite = vercel.rewrites.find((r) => r.source === "/sitemap.xml");
-  assert.ok(sitemapRewrite, "Expected /sitemap.xml rewrite in vercel.json");
-  assert.match(sitemapRewrite.destination, /\/api\/seo\/sitemap\.xml$/);
+test("public/sitemap.xml exists and contains valid urlset", () => {
+  const sitemapPath = join(root, "public", "sitemap.xml");
+  assert.equal(existsSync(sitemapPath), true);
+  const xml = readFileSync(sitemapPath, "utf8");
+  assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  assert.match(xml, /https:\/\/hustlexet\.com\/privacy-policy/);
+  assert.match(xml, /https:\/\/hustlexet\.com\/terms-of-service/);
 });

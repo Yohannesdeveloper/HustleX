@@ -260,6 +260,7 @@ function AppContent() {
           <Route path="/Register" element={<RegistrationPage />} />
           <Route path="/ApplyRedirect" element={<ApplyRedirect />} />
           <Route path="/" element={<HomeFinal />} />
+          <Route path="/am" element={<HomeFinal initialLanguage="am" />} />
           <Route path="/home" element={<Navigate to="/" replace />} />
           <Route path="/homefinal" element={<Navigate to="/" replace />} />
           <Route path="/post-job" element={<PageLayout><PostJob /></PageLayout>} />

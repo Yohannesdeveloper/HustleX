@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect } from "react";
-import { useAppSelector, useAuth } from "../store/hooks";
+import { useAppDispatch, useAppSelector, useAuth } from "../store/hooks";
+import { setLanguage } from "../store/languageSlice";
 import { useNavigate } from "react-router-dom";
 import HomeNavbar from "../components/HomeNavbar";
 import { useTranslation } from "../hooks/useTranslation";
@@ -49,14 +50,21 @@ const HERO_CATEGORIES = [
   { title: "Sports & Fitness", count: "Coach, Personal Trainer" },
 ];
 
-const Home = () => {
+const Home: React.FC<{ initialLanguage?: "en" | "am" }> = ({ initialLanguage }) => {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
   const language = useAppSelector((s) => s.language.language);
   const t = useTranslation();
   const { isAuthenticated, user } = useAuth();
   const [mountBelowFold, setMountBelowFold] = useState(false);
   const [chatBotLoaded, setChatBotLoaded] = useState(false);
+
+  useEffect(() => {
+    if (initialLanguage === "am" && language !== "am") {
+      dispatch(setLanguage("am"));
+    }
+  }, [initialLanguage, language, dispatch]);
 
   // Mount below-the-fold sections on first user interaction or idle so initial TBT & LCP stay minimal
   useEffect(() => {
@@ -122,11 +130,17 @@ const Home = () => {
 
   return (
     <>
-      <HomeSEO />
+      <HomeSEO lang={initialLanguage} />
       <div
         className={`relative min-h-screen overflow-x-hidden transition-colors duration-300 ${darkMode ? "bg-[#000000] text-white" : "bg-slate-50 text-slate-900"
           }`}
       >
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-cyan-600 focus:text-white focus:font-semibold focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
         {/* Subtle Global Background Grid */}
         <div
           aria-hidden="true"
@@ -275,7 +289,7 @@ const Home = () => {
             </div>
           </section>
 
-          {mountBelowFold && (
+          {mountBelowFold ? (
             <Suspense fallback={<div className="min-h-[60vh]" />}>
               <HomeBelowFold
                 darkMode={darkMode}
@@ -286,6 +300,21 @@ const Home = () => {
                 handleGetStarted={handleGetStarted}
               />
             </Suspense>
+          ) : (
+            <footer className={`relative z-10 border-t py-8 px-4 sm:px-6 lg:px-8 text-xs ${darkMode ? "border-white/10 text-slate-400 bg-black" : "border-slate-200 text-slate-600 bg-slate-50"}`}>
+              <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-center gap-4">
+                  <a href="/privacy-policy" className="hover:text-cyan-500">Privacy Policy</a>
+                  <a href="/terms-of-service" className="hover:text-cyan-500">Terms of Service</a>
+                  <a href="/trust-and-safety" className="hover:text-cyan-500">Trust &amp; Safety</a>
+                  <a href="/sitemap.html" className="hover:text-cyan-500">Site Map</a>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-4">
+                  <a href="tel:+251942927999" className="hover:text-cyan-500">+251 942 927 999</a>
+                  <a href="mailto:hustlexet@gmail.com" className="hover:text-cyan-500">hustlexet@gmail.com</a>
+                </div>
+              </div>
+            </footer>
           )}
         </main>
 

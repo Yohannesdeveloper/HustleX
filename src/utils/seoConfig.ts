@@ -7,7 +7,7 @@
 export const SITE_URL = "https://hustlexet.com";
 
 export const siteConfig = {
-  name: "HustleX",
+  name: "HustleX Ethiopia",
   tagline: "Hire Elite Freelancers Worldwide",
   url: SITE_URL,
   logo: `${SITE_URL}/Logo.png`,
@@ -22,11 +22,11 @@ export const siteConfig = {
 // 1. HOMEPAGE SEO
 // ============================================
 export const homepageSEO = {
-  // Title: Under 60 characters, brand-first, click-magnet, premium positioning
-  title: "HustleX — Ethiopia's #1 Freelance Marketplace | Hire Top Talent",
+  // Title: Under 60 characters, brand-first, unambiguous entity
+  title: "HustleX Ethiopia — Ethiopian Freelance Marketplace",
   
   // Meta Description: Under 155 characters, high-trust, conversion focused
-  description: "HustleX (Hustle X) is Ethiopia's #1 freelance marketplace. Hire top talent in web development, MERN stack, UI/UX design & AI services in Ethiopia.",
+  description: "HustleX Ethiopia is an Ethiopian freelance marketplace connecting businesses with vetted web developers, UI/UX designers, and AI specialists.",
   
   // Keywords: High-ranking brand & category keywords
   keywords: [
@@ -79,7 +79,7 @@ export const homepageSEO = {
 // ============================================
 export const openGraph = {
   homepage: {
-    title: "HustleX — Ethiopia's #1 Freelance Marketplace | Hire Top Talent",
+    title: "HustleX Ethiopia — Ethiopian Freelance Marketplace",
     description: "Ethiopia's leading freelance marketplace. Hire skilled developers, UI/UX designers, and AI specialists in Ethiopia. Connect with top talent on HustleX (Hustle X).",
     image: "https://hustlexet.com/Logo.png",
     url: "https://hustlexet.com/",
@@ -118,7 +118,7 @@ export const twitterCard = {
   site: "@HustleX",
   creator: "@HustleX",
   homepage: {
-    title: "HustleX — Ethiopia's #1 Freelance Marketplace | Hire Top Talent",
+    title: "HustleX Ethiopia — Ethiopian Freelance Marketplace",
     description: "Connect with top freelancers in web development, MERN stack, UI/UX design & AI services in Ethiopia on HustleX (Hustle X).",
     image: "https://hustlexet.com/Logo.png",
   },
@@ -142,16 +142,18 @@ export const structuredData = {
   organization: {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "HustleX",
-    legalName: "HustleX",
+    name: "HustleX Ethiopia",
+    legalName: "HustleX Ethiopia",
     alternateName: [
-      "Hustle X",
-      "HustleX Ethiopia",
-      "Hustle-X",
-      "Hustle X Marketplace"
+      "HustleX"
     ],
     url: "https://hustlexet.com/",
-    logo: "https://hustlexet.com/favicon-512x512.png",
+    logo: {
+      "@type": "ImageObject",
+      url: "https://hustlexet.com/favicon-512x512.png",
+      width: 512,
+      height: 512,
+    },
     sameAs: [
       "https://github.com/Yohannesdeveloper/HustleX",
       "https://maps.app.goo.gl/KRBwmbeUmN4fJeZe7",
@@ -185,19 +187,15 @@ export const structuredData = {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": "https://hustlexet.com/#website",
-    name: "HustleX",
+    name: "HustleX Ethiopia",
     alternateName: [
-      "Hustle X",
-      "HustleX Ethiopia",
-      "Hustle X Marketplace",
-      "Hustle-X",
-      "HustleX Freelance Marketplace"
+      "HustleX"
     ],
     url: "https://hustlexet.com/",
     publisher: {
       "@type": "Organization",
       "@id": "https://hustlexet.com/#organization",
-      name: "HustleX",
+      name: "HustleX Ethiopia",
       url: "https://hustlexet.com/",
       logo: {
         "@type": "ImageObject",
@@ -433,11 +431,11 @@ export const pageSEO = {
 
   // Contact Us Page
   contactUs: {
-    title: "Contact | HustleX",
-    description: "Get in touch with HustleX. We're here to help with your questions, support needs, and partnership inquiries. 24/7 support available.",
+    title: "Contact HustleX Ethiopia — Support, Email & Phone",
+    description: "Reach HustleX support in Addis Ababa by email (hustlexet@gmail.com), phone (+251 942 927 999), or Telegram (@HustleXeth). Fast help for clients and freelancers.",
     keywords: [
       "contact HustleX",
-      "support",
+      "HustleX support Ethiopia",
       "help center",
       "customer service",
       "contact us",
@@ -447,13 +445,13 @@ export const pageSEO = {
 
   // FAQ Page
   faq: {
-    title: "FAQ | HustleX",
-    description: "Find answers to common questions about hiring freelancers, getting paid, account management, and using HustleX.",
+    title: "HustleX Ethiopia FAQ — Hiring, Freelancing & Payments",
+    description: "Answers on how to find freelance jobs in Ethiopia, hire verified talent, pay with Telebirr or CBE Birr, and stay safe on HustleX.",
     keywords: [
       "HustleX FAQ",
       "frequently asked questions",
-      "help",
-      "how to hire",
+      "freelance jobs Ethiopia FAQ",
+      "how to hire Ethiopia",
       "how to get paid",
       "support",
     ],

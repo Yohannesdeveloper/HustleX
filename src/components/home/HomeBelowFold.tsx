@@ -249,7 +249,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                               <img
                                 key={`logo-rtl-${copy}-${i}`}
                                 src={logo.src}
-                                alt={copy === 0 ? logo.alt : ""}
+                                alt={logo.alt}
                                 width={logo.w}
                                 height={logo.h}
                                 loading="lazy"
@@ -273,7 +273,7 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                               <img
                                 key={`logo-ltr-${copy}-${i}`}
                                 src={logo.src}
-                                alt={copy === 0 ? logo.alt : ""}
+                                alt={logo.alt}
                                 width={logo.w}
                                 height={logo.h}
                                 loading="lazy"
@@ -470,6 +470,9 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                         );
                       })}
                     </div>
+                    <p className={`mt-5 text-center text-xs ${darkMode ? "text-slate-500" : "text-slate-500"}`}>
+                      Platform metrics as of December 2026, based on registered HustleX accounts and completed milestones.
+                    </p>
                   </div>
                 </section>
 
@@ -1352,10 +1355,14 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                       <p className="mb-1 text-sm sm:text-base">
                         © {new Date().getFullYear()} HustleX. {t.footer.allRightsReserved}
                       </p>
-                      <p className="text-xs sm:text-sm flex items-center justify-center lg:justify-start gap-1">
+                      <p className="text-xs sm:text-sm flex flex-wrap items-center justify-center lg:justify-start gap-2">
                         <span>{t.footer.madeWith}</span>
                         <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 mx-0.5" />
                         <span>{t.footer.inEthiopia}</span>
+                        <span>•</span>
+                        <a href="tel:+251942927999" className="hover:text-cyan-400 transition-colors">+251 942 927 999</a>
+                        <span>•</span>
+                        <a href="mailto:hustlexet@gmail.com" className="hover:text-cyan-400 transition-colors">hustlexet@gmail.com</a>
                       </p>
                     </div>
 
