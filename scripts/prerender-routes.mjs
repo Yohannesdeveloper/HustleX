@@ -53,9 +53,51 @@ const routes = [
     description: "Guides and support for using HustleX.",
   },
   {
+    path: "am",
+    lang: "am",
+    title: "HustleX Ethiopia — የኢትዮጵያ የነጻ ስራ መድረክ",
+    description: "HustleX Ethiopia ንግዶችን ከኢትዮጵያውያን ባለሙያ ፍሪላንሰሮች ጋር የሚያገናኝ የነጻ ስራ መድረክ ነው።",
+  },
+  {
+    path: "free-cv-builder",
+    title: "Free CV Builder & PDF Export | HustleX Ethiopia",
+    description: "Build a clean formal CV for jobs in Ethiopia and export it as a PDF in your browser.",
+  },
+  {
+    path: "ethiopian-salary-calculator",
+    title: "Ethiopian Salary & Tax Calculator | HustleX Ethiopia",
+    description: "Calculate Ethiopian Gross-to-Net and Net-to-Gross take-home pay in ETB with income tax and pension estimates.",
+  },
+  {
+    path: "trust-and-safety",
+    title: "Trust & Safety | HustleX Ethiopia",
+    description: "How HustleX Ethiopia keeps hiring and freelancing safe with verified accounts and no upfront fees.",
+  },
+  {
+    path: "editorial-policy",
+    title: "Editorial Policy | HustleX Ethiopia",
+    description: "How HustleX Ethiopia reviews, attributes, and expires job listings.",
+  },
+  {
+    path: "salary-report-ethiopia",
+    title: "Ethiopia Job & Freelance Market Overview | HustleX Ethiopia",
+    description: "In-demand skills and hiring trends across Ethiopia on HustleX.",
+  },
+  {
+    path: "privacy-policy",
+    title: "Privacy Policy | HustleX Ethiopia",
+    description: "How HustleX collects, uses, and protects personal information on hustlexet.com.",
+  },
+  {
+    path: "terms-of-service",
+    title: "Terms of Service | HustleX Ethiopia",
+    description: "Terms and rules governing your use of HustleX Ethiopia (hustlexet.com).",
+  },
+  {
     path: "signup",
-    title: "Sign Up | HustleX",
+    title: "Sign Up | HustleX Ethiopia",
     description: "Create a free HustleX account to hire talent or find freelance work.",
+    noindex: true,
   },
 ];
 
@@ -181,6 +223,10 @@ for (const route of routes) {
       /<!-- Structured Data: WebSite[\s\S]*?<\/script>\s*/i,
       ""
     );
+
+  if (route.lang) {
+    html = html.replace(/<html lang="[^"]*"/, `<html lang="${route.lang}"`);
+  }
 
   if (route.noindex) {
     html = html
