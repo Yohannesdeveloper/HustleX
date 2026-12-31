@@ -1389,7 +1389,12 @@ class ApiService {
   }
 
   // Subscribe to a pricing plan
-  async subscribeToPlan(planId: string, paymentMethod: string, paymentReceipt?: string): Promise<any> {
+  async subscribeToPlan(
+    planId: string,
+    paymentMethod: string,
+    paymentReceipt?: string,
+    billingCycle: "monthly" | "yearly" = "monthly"
+  ): Promise<any> {
     const token = localStorage.getItem("token") || this.token;
     if (!token) {
       throw new Error("Authentication required");
@@ -1399,6 +1404,7 @@ class ApiService {
         planId,
         paymentMethod,
         paymentReceipt,
+        billingCycle,
       });
       return response.data;
     } catch (error: any) {
@@ -1440,7 +1446,8 @@ class ApiService {
     planId: string,
     channel: string = "telebirr",
     customerPhone?: string,
-    customerEmail?: string
+    customerEmail?: string,
+    billingCycle: "monthly" | "yearly" = "monthly"
   ): Promise<any> {
     const token = localStorage.getItem("token") || this.token;
     const headers: Record<string, string> = {};
@@ -1450,7 +1457,7 @@ class ApiService {
     const response = await this.withPortRetry(async (base) =>
       axios.post(
         `${base}/pricing/chapa/initialize`,
-        { planId, channel, customerPhone, customerEmail },
+        { planId, channel, customerPhone, customerEmail, billingCycle },
         { headers }
       )
     );
@@ -1461,7 +1468,8 @@ class ApiService {
   async verifyChapaPayment(
     transactionRef: string,
     planId: string,
-    paymentChannel?: string
+    paymentChannel?: string,
+    billingCycle: "monthly" | "yearly" = "monthly"
   ): Promise<any> {
     const token = localStorage.getItem("token") || this.token;
     const headers: Record<string, string> = {};
@@ -1471,7 +1479,7 @@ class ApiService {
     const response = await this.withPortRetry(async (base) =>
       axios.post(
         `${base}/pricing/chapa/verify`,
-        { transactionRef, planId, paymentChannel },
+        { transactionRef, planId, paymentChannel, billingCycle },
         { headers }
       )
     );
@@ -1501,7 +1509,8 @@ class ApiService {
     planId: string,
     channel: string = "telebirr",
     customerPhone?: string,
-    customerEmail?: string
+    customerEmail?: string,
+    billingCycle: "monthly" | "yearly" = "monthly"
   ): Promise<any> {
     const token = localStorage.getItem("token") || this.token;
     const headers: Record<string, string> = {};
@@ -1511,7 +1520,7 @@ class ApiService {
     const response = await this.withPortRetry(async (base) =>
       axios.post(
         `${base}/pricing/melapays/initialize`,
-        { planId, channel, customerPhone, customerEmail },
+        { planId, channel, customerPhone, customerEmail, billingCycle },
         { headers }
       )
     );
@@ -1522,7 +1531,8 @@ class ApiService {
   async verifyMelapaysPayment(
     transactionRef: string,
     planId: string,
-    paymentChannel?: string
+    paymentChannel?: string,
+    billingCycle: "monthly" | "yearly" = "monthly"
   ): Promise<any> {
     const token = localStorage.getItem("token") || this.token;
     const headers: Record<string, string> = {};
@@ -1532,7 +1542,7 @@ class ApiService {
     const response = await this.withPortRetry(async (base) =>
       axios.post(
         `${base}/pricing/melapays/verify`,
-        { transactionRef, planId, paymentChannel },
+        { transactionRef, planId, paymentChannel, billingCycle },
         { headers }
       )
     );

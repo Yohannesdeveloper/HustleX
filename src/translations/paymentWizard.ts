@@ -9,6 +9,17 @@ export interface PaymentWizardTranslations {
   step2: string;
   selectedPlan: string;
   perMonth: string;
+  monthlyLabel: string;
+  yearlyDiscountLabel: string;
+  yearlyBadge: string;
+  jobsShort: (n: number) => string;
+  planNames: {
+    starter: string;
+    business: string;
+    enterprise: string;
+  };
+  planDesc: (jobs: number) => string;
+  currencyLabel: string;
   premiumPlan: string;
   forEnterprise: string;
   billedMonthly: string;
@@ -94,6 +105,18 @@ export const paymentWizardTranslations: Record<Language, PaymentWizardTranslatio
     step2: "Active Access",
     selectedPlan: "Selected Plan",
     perMonth: "per month",
+    monthlyLabel: "Monthly",
+    yearlyDiscountLabel: "Yearly (-17%)",
+    yearlyBadge: "12 months (~17% off)",
+    jobsShort: (n: number) => `${n} jobs`,
+    planNames: {
+      starter: "Starter",
+      business: "Business",
+      enterprise: "Enterprise",
+    },
+    planDesc: (jobs: number) =>
+      `${jobs} job posts • Unused paid credits stay valid during your subscription`,
+    currencyLabel: "ETB",
     premiumPlan: "Premium Plan",
     forEnterprise: "For large organizations",
     billedMonthly: "Billed monthly • Cancel anytime",
@@ -186,6 +209,18 @@ export const paymentWizardTranslations: Record<Language, PaymentWizardTranslatio
     step2: "ንቁ መዳረሻ",
     selectedPlan: "የተመረጠ ዕቅድ",
     perMonth: "በወር",
+    monthlyLabel: "ወርሃዊ",
+    yearlyDiscountLabel: "ዓመታዊ (-17%)",
+    yearlyBadge: "12 ወራት (~17% ቅናሽ)",
+    jobsShort: (n: number) => `${n} ሥራዎች`,
+    planNames: {
+      starter: "ጀማሪ (Starter)",
+      business: "ቢዝነስ (Business)",
+      enterprise: "ኢንተርፕራይዝ (Enterprise)",
+    },
+    planDesc: (jobs: number) =>
+      `${jobs} የሥራ ማስታወቂያዎች • ያልተጠቀሙባቸው ክሬዲቶች በደንበኝነት ጊዜው ሁሉ ያገለግላሉ`,
+    currencyLabel: "ብር",
     premiumPlan: "የላቀ ዕቅድ",
     forEnterprise: "ለትላልቅ ድርጅቶች",
     billedMonthly: "በየወሩ ይከፈላል • በማንኛውም ጊዜ መሰረዝ ይቻላል",
@@ -214,12 +249,12 @@ export const paymentWizardTranslations: Record<Language, PaymentWizardTranslatio
     instructionsTitle: "የቴሌብር የእጅ ዝውውር መመሪያዎች",
     instruction1: "የቴሌብር ሞባይል መተግበሪያዎን ይክፈቱ",
     instruction2: (amount: string) =>
-      `${amount} ወደ ኦፊሴላዊው የHustleX ቴሌብር ስልክ ቁጥር (0942927999) ይላኩ`,
+      `${amount} ወደ ዋናው የHustleX ቴሌብር ስልክ ቁጥር (0942927999) ይላኩ`,
     instruction3: "የተጠናቀቀውን የዝውውር ማረጋገጫ ስክሪንሾት ያንሱ",
     instruction4: "ለማረጋገጥ የደረሰኝ ምስሉን ከታች ይጫኑ",
     clickToUpload: "የቴሌብር ደረሰኝ ለመጫን እዚህ ይጫኑ",
     uploadFormat: "JPG, PNG, WebP (ከፍተኛ 10ሜባ)",
-    officialMerchantAccount: "ኦፊሴላዊ የHustleX ቴሌብር ስልክ ቁጥር",
+    officialMerchantAccount: "የHustleX ዋና የቴሌብር ስልክ ቁጥር",
     uploadReceiptAbove: "ለማስገባት ከላይ ደረሰኝ ይጫኑ",
     submitReceipt: "ደረሰኝን ለግምገማ ያስገቡ",
     uploadingReceipt: "ደረሰኝ በመጫን እና በማስገባት ላይ...",
@@ -277,6 +312,18 @@ export const paymentWizardTranslations: Record<Language, PaymentWizardTranslatio
     step2: "Fayyadama Si'aawaa",
     selectedPlan: "Karoora Filatame",
     perMonth: "ji'atti",
+    monthlyLabel: "Ji'a ji'aan",
+    yearlyDiscountLabel: "Waggaa (-17%)",
+    yearlyBadge: "Ji'oota 12 (~17% hir'ina)",
+    jobsShort: (n: number) => `Hojii ${n}`,
+    planNames: {
+      starter: "Jalqabaa (Starter)",
+      business: "Daldalaa (Business)",
+      enterprise: "Dhaabbataa (Enterprise)",
+    },
+    planDesc: (jobs: number) =>
+      `Maxxansa hojii ${jobs} • Kireediitiin hin fayyadamne yeroo miseensummaa keessatti tura`,
+    currencyLabel: "ETB",
     premiumPlan: "Karoora Ol'aanaa",
     forEnterprise: "Dhaabbilee gurguddaaf",
     billedMonthly: "Ji'a ji'aan kaffalama • Yeroo barbaaddan haquu ni dandeessu",
@@ -368,6 +415,18 @@ export const paymentWizardTranslations: Record<Language, PaymentWizardTranslatio
     step2: "ንጡፍ መእተዊ",
     selectedPlan: "ዝተመርጸ መደብ",
     perMonth: "ኣብ ወርሒ",
+    monthlyLabel: "ወርሓዊ",
+    yearlyDiscountLabel: "ዓመታዊ (-17%)",
+    yearlyBadge: "12 ኣዋርሕ (~17% ቅናሽ)",
+    jobsShort: (n: number) => `${n} ስራሕቲ`,
+    planNames: {
+      starter: "ጀማሪ (Starter)",
+      business: "ቢዝነስ (Business)",
+      enterprise: "ኢንተርፕራይዝ (Enterprise)",
+    },
+    planDesc: (jobs: number) =>
+      `${jobs} ምልክታ ስራሕቲ • ዘይተጠቀምኩምሎም ክሬዲታት ኣብ እዋን ኣባልነትኩም ይጸንሑ`,
+    currencyLabel: "ብር",
     premiumPlan: "ላዕለዋይ መደብ",
     forEnterprise: "ንዓበይቲ ትካላት",
     billedMonthly: "በብወርሑ ይኽፈል • ኣብ ዝኾነ እዋን ክስረዝ ይኽእል እዩ",
@@ -396,12 +455,12 @@ export const paymentWizardTranslations: Record<Language, PaymentWizardTranslatio
     instructionsTitle: "መምርሒ ምትሕልላፍ ገንዘብ ቴሌብር ብኢድ",
     instruction1: "ናይ ቴሌብር ሞባይል ኣፕሊኬሽንኩም ክፈቱ",
     instruction2: (amount: string) =>
-      `${amount} ናብ ኦፊሴላዊ ናይ HustleX ቴሌብር ስልኪ ቁጽሪ (0942927999) ስደዱ`,
+      `${amount} ናብ ቀንዲ ናይ HustleX ቴሌብር ስልኪ ቁጽሪ (0942927999) ስደዱ`,
     instruction3: "ናይ ዝተወድአ ምትሕልላፍ መረጋገጺ ስክሪንሾት (screenshot) ውሰዱ",
     instruction4: "ንምርግጋጽ ናይ ደረሰኝ ስእሊ ኣብ ታሕቲ ጽዓኑ",
     clickToUpload: "ደረሰኝ ቴሌብር ንምጽዓን ኣብዚ ጠውቑ",
     uploadFormat: "JPG, PNG, WebP (ዝበዝሐ 10MB)",
-    officialMerchantAccount: "ኦፊሴላዊ ናይ HustleX ቴሌብር ስልኪ ቁጽሪ",
+    officialMerchantAccount: "ቀንዲ ናይ HustleX ቴሌብር ስልኪ ቁጽሪ",
     uploadReceiptAbove: "ንምቕራብ ኣብ ላዕሊ ደረሰኝ ጽዓኑ",
     submitReceipt: "ደረሰኝ ንምርመራ ኣቕርቡ",
     uploadingReceipt: "ደረሰኝ ይስቀልን ይቐርብን ኣሎ...",

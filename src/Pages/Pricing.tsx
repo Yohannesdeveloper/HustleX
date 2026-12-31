@@ -1,94 +1,90 @@
-import React from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { useAuth, useAppSelector } from "../store/hooks";
 import { useNavigate } from "react-router-dom";
-import { FaCheck, FaTimes, FaRocket, FaCrown, FaGem } from "react-icons/fa";
+import { FaCheck, FaRocket, FaCrown, FaGem, FaBriefcase } from "react-icons/fa";
 import { useTranslation } from "../hooks/useTranslation";
+import { pricingPlansTranslations } from "../translations/pricingPlans";
 import Footer from "../components/Footer";
 import { PricingSEO } from "../components/SEO";
 
 const Pricing: React.FC = () => {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated } = useAuth();
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const language = useAppSelector((s) => s.language.language);
   const navigate = useNavigate();
   const t = useTranslation();
+  const pt = pricingPlansTranslations[language] || pricingPlansTranslations.en;
+  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("yearly");
 
   const pricingPlans = [
     {
       id: "free",
-      name: t.pricing.freeTrial,
+      name: t.pricing.freeTrial || pt.freeName,
       price: "0",
-      currency: t.pricing.currency,
-      period: t.pricing.forever,
-      description: t.pricing.perfectForGettingStarted,
+      monthlyEquivalent: null as string | null,
+      yearlySavings: null as string | null,
+      currency: t.pricing.currency || "ETB",
+      period: t.pricing.forever || "forever",
+      jobQuota: pt.freeQuota,
+      description: pt.freeDesc,
       icon: <FaRocket className="text-3xl" />,
       color: "from-blue-500 to-cyan-500",
-      features: [
-        t.pricing.postUpTo3JobsLifetime,
-        t.pricing.multiPlatformPosting,
-        t.pricing.browseFreelancerProfiles,
-        t.pricing.basicMessaging,
-        t.pricing.standardSupport,
-        t.pricing.accessToJobListings,
-      ],
-      limitations: [],
-      buttonText: t.pricing.getStarted,
+      features: pt.freeFeatures,
+      buttonText: t.pricing.getStarted || "Get Started",
       popular: false,
     },
     {
-      id: "basic",
-      name: t.pricing.basicPlan,
-      price: "999",
-      currency: t.pricing.currency,
-      period: t.pricing.perMonth,
-      description: t.pricing.forGrowingBusinesses,
+      id: "starter",
+      name: pt.starterName,
+      price: billingCycle === "yearly" ? "2,990" : "299",
+      monthlyEquivalent: billingCycle === "yearly" ? pt.billedYearly("249") : null,
+      yearlySavings: billingCycle === "yearly" ? pt.saveAmount("598") : null,
+      currency: t.pricing.currency || "ETB",
+      period: billingCycle === "yearly" ? pt.perYear : pt.perMonth,
+      jobQuota: pt.starterQuota,
+      description: pt.starterDesc,
+      icon: <FaBriefcase className="text-3xl" />,
+      color: "from-cyan-500 to-sky-600",
+      features: pt.starterFeatures,
+      buttonText: t.pricing.choosePlan || "Choose Plan",
+      popular: false,
+    },
+    {
+      id: "business",
+      name: pt.businessName,
+      price: billingCycle === "yearly" ? "6,990" : "699",
+      monthlyEquivalent: billingCycle === "yearly" ? pt.billedYearly("583") : null,
+      yearlySavings: billingCycle === "yearly" ? pt.saveAmount("1,398") : null,
+      currency: t.pricing.currency || "ETB",
+      period: billingCycle === "yearly" ? pt.perYear : pt.perMonth,
+      jobQuota: pt.businessQuota,
+      description: pt.businessDesc,
       icon: <FaCrown className="text-3xl" />,
-      color: "from-purple-500 to-pink-500",
-      features: [
-        t.pricing.postUpTo10JobsPerMonth,
-        t.pricing.multiPlatformPosting,
-        t.pricing.unlimitedFreelancerBrowsing,
-        t.pricing.priorityMessaging,
-        t.pricing.prioritySupport,
-        t.pricing.advancedSearchFilters,
-        t.pricing.jobAnalyticsDashboard,
-        t.pricing.featuredJobListings,
-      ],
-      limitations: [],
-      buttonText: t.pricing.choosePlan,
+      color: "from-cyan-500 to-blue-600",
+      features: pt.businessFeatures,
+      buttonText: t.pricing.choosePlan || "Choose Plan",
       popular: true,
     },
     {
-      id: "premium",
-      name: t.pricing.premiumPlan,
-      price: "9,999",
-      currency: t.pricing.currency,
-      period: t.pricing.perMonth,
-      description: t.pricing.forEnterpriseNeeds,
+      id: "enterprise",
+      name: pt.enterpriseName,
+      price: billingCycle === "yearly" ? "14,990" : "1,499",
+      monthlyEquivalent: billingCycle === "yearly" ? pt.billedYearly("1,249") : null,
+      yearlySavings: billingCycle === "yearly" ? pt.saveAmount("2,998") : null,
+      currency: t.pricing.currency || "ETB",
+      period: billingCycle === "yearly" ? pt.perYear : pt.perMonth,
+      jobQuota: pt.enterpriseQuota,
+      description: pt.enterpriseDesc,
       icon: <FaGem className="text-3xl" />,
-      color: "from-orange-500 to-red-500",
-      features: [
-        t.pricing.unlimitedJobPosts,
-        t.pricing.multiPlatformPosting,
-        t.pricing.unlimitedFreelancerAccess,
-        t.pricing.premiumMessagingVideoCalls,
-        t.pricing.dedicatedSupport,
-        t.pricing.advancedAnalyticsInsights,
-        t.pricing.featuredPromotedListings,
-        t.pricing.customBrandingOptions,
-        t.pricing.apiAccess,
-        t.pricing.dedicatedAccountManager,
-        t.pricing.earlyAccessToNewFeatures,
-      ],
-      limitations: [],
-      buttonText: t.pricing.choosePlan,
+      color: "from-blue-600 to-indigo-700",
+      features: pt.enterpriseFeatures,
+      buttonText: t.pricing.choosePlan || "Choose Plan",
       popular: false,
     },
   ];
 
   const handleSelectPlan = (planId: string) => {
-    console.log("Plan selected:", planId, "Auth status:", isAuthenticated);
-
     if (planId === "free") {
       if (isAuthenticated) {
         navigate("/dashboard/freelancer");
@@ -98,8 +94,13 @@ const Pricing: React.FC = () => {
       return;
     }
 
-    // Always navigate directly to Payment Wizard for paid plans
-    navigate(`/payment-wizard?plan=${planId}&method=telebirr`);
+    const paymentUrl = `/payment-wizard?plan=${planId}&billing=${billingCycle}&method=telebirr`;
+    if (!isAuthenticated) {
+      navigate(`/login?redirect=${encodeURIComponent(paymentUrl)}`);
+      return;
+    }
+
+    navigate(paymentUrl);
   };
 
   return (
@@ -132,7 +133,7 @@ const Pricing: React.FC = () => {
             transition={{ duration: 0.8, delay: 0.2 }}
           >
             {t.pricing.chooseYourPlan}{" "}
-            <span className="bg-gradient-to-r from-cyan-400 to-purple-600 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
               {t.pricing.plan}
             </span>
           </motion.h1>
@@ -145,36 +146,75 @@ const Pricing: React.FC = () => {
           >
             {t.pricing.selectPerfectPlan}
           </motion.p>
+
+          {/* Monthly / Yearly Toggle */}
+          <div
+            className={`mt-8 inline-flex items-center gap-2 p-1.5 rounded-full border ${
+              darkMode
+                ? "border-white/15 bg-white/5"
+                : "border-slate-300 bg-slate-100"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setBillingCycle("monthly")}
+              className={`px-5 py-2 rounded-full text-sm font-semibold transition-all ${
+                billingCycle === "monthly"
+                  ? "bg-cyan-700 text-white shadow"
+                  : darkMode
+                  ? "text-gray-200 hover:text-white"
+                  : "text-slate-800 hover:text-black"
+              }`}
+            >
+              {pt.monthly}
+            </button>
+            <button
+              type="button"
+              onClick={() => setBillingCycle("yearly")}
+              className={`px-5 py-2 rounded-full text-sm font-semibold transition-all inline-flex items-center gap-2 ${
+                billingCycle === "yearly"
+                  ? "bg-cyan-700 text-white shadow"
+                  : darkMode
+                  ? "text-gray-200 hover:text-white"
+                  : "text-slate-800 hover:text-black"
+              }`}
+            >
+              <span>{pt.yearly}</span>
+              <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-600 text-white font-bold">
+                {pt.saveApprox17}
+              </span>
+            </button>
+          </div>
         </motion.div>
 
         {/* Pricing Cards */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
             {pricingPlans.map((plan, idx) => (
               <motion.div
                 key={plan.id}
                 initial={{ y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: idx * 0.2 }}
-                className={`relative rounded-2xl overflow-hidden ${plan.popular
+                transition={{ duration: 0.6, delay: idx * 0.12 }}
+                className={`relative rounded-2xl overflow-hidden flex flex-col ${plan.popular
                   ? darkMode
-                    ? "bg-gradient-to-br from-purple-900/30 to-pink-900/30 border-2 border-purple-500/50"
-                    : "bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-500"
+                    ? "bg-gradient-to-br from-cyan-950/60 to-blue-950/50 border-2 border-cyan-500/60"
+                    : "bg-gradient-to-br from-cyan-50 to-sky-50 border-2 border-cyan-500"
                   : darkMode
                     ? "bg-black/40 border border-white/10"
                     : "bg-white border border-black/10"
                   } shadow-2xl`}
               >
                 {plan.popular && (
-                  <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-bold py-1 text-center">
-                    {t.pricing.mostPopular}
+                  <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-cyan-600 to-blue-600 text-white text-xs font-bold py-1 text-center">
+                    {t.pricing.mostPopular || "Most Popular"}
                   </div>
                 )}
 
-                <div className="p-6 sm:p-8">
+                <div className="p-6 sm:p-7 flex-1 flex flex-col">
                   {/* Icon */}
                   <div
-                    className={`w-16 h-16 rounded-full bg-gradient-to-r ${plan.color} flex items-center justify-center text-white mb-4 mx-auto`}
+                    className={`w-14 h-14 rounded-full bg-gradient-to-r ${plan.color} flex items-center justify-center text-white mb-4 mx-auto mt-2`}
                   >
                     {plan.icon}
                   </div>
@@ -189,7 +229,7 @@ const Pricing: React.FC = () => {
 
                   {/* Description */}
                   <p
-                    className={`text-sm text-center mb-6 ${darkMode ? "text-gray-400" : "text-gray-600"
+                    className={`text-sm text-center mb-5 ${darkMode ? "text-gray-400" : "text-gray-600"
                       }`}
                   >
                     {plan.description}
@@ -199,13 +239,13 @@ const Pricing: React.FC = () => {
                   <div className="text-center mb-6">
                     <div className="flex items-baseline justify-center gap-1">
                       <span
-                        className={`text-4xl sm:text-5xl font-extrabold ${darkMode ? "text-white" : "text-black"
+                        className={`text-4xl font-extrabold ${darkMode ? "text-white" : "text-black"
                           }`}
                       >
                         {plan.price}
                       </span>
                       <span
-                        className={`text-lg ${darkMode ? "text-gray-400" : "text-gray-600"
+                        className={`text-base ${darkMode ? "text-gray-400" : "text-gray-600"
                           }`}
                       >
                         {plan.currency}
@@ -217,14 +257,34 @@ const Pricing: React.FC = () => {
                     >
                       {plan.period}
                     </p>
+                    {plan.monthlyEquivalent && (
+                      <p
+                        className={`text-xs font-medium mt-1 ${
+                          darkMode ? "text-gray-300" : "text-slate-700"
+                        }`}
+                      >
+                        {plan.monthlyEquivalent}
+                      </p>
+                    )}
+                    {plan.yearlySavings && (
+                      <span
+                        className={`inline-block mt-2 text-xs font-bold px-3 py-1 rounded-full border ${
+                          darkMode
+                            ? "bg-cyan-950 text-cyan-200 border-cyan-500/60"
+                            : "bg-cyan-100 text-cyan-900 border-cyan-400"
+                        }`}
+                      >
+                        {plan.yearlySavings}
+                      </span>
+                    )}
                   </div>
 
                   {/* Features */}
-                  <ul className="space-y-3 mb-8">
+                  <ul className="space-y-2.5 mb-8 flex-1">
                     {plan.features.map((feature, featureIdx) => (
                       <li key={featureIdx} className="flex items-start gap-2">
                         <FaCheck
-                          className={`mt-1 flex-shrink-0 ${plan.popular ? "text-purple-500" : "text-cyan-500"
+                          className={`mt-1 flex-shrink-0 ${plan.popular ? "text-cyan-400" : "text-cyan-500"
                             }`}
                         />
                         <span
@@ -235,31 +295,38 @@ const Pricing: React.FC = () => {
                         </span>
                       </li>
                     ))}
-                    {plan.limitations.map((limitation, limitIdx) => (
-                      <li key={limitIdx} className="flex items-start gap-2">
-                        <FaTimes className="mt-1 flex-shrink-0 text-gray-500" />
-                        <span
-                          className={`text-sm line-through ${darkMode ? "text-gray-500" : "text-gray-400"
-                            }`}
-                        >
-                          {limitation}
-                        </span>
-                      </li>
-                    ))}
                   </ul>
 
                   {/* CTA Button */}
                   <motion.button
                     onClick={() => handleSelectPlan(plan.id)}
-                    className={`w-full py-3 px-6 rounded-full font-semibold text-white transition-all duration-300 bg-gradient-to-r ${plan.color} hover:shadow-lg hover:shadow-${plan.color.split('-')[1]}-500/50`}
-                    whileHover={{ scale: 1.05, y: -2 }}
-                    whileTap={{ scale: 0.95 }}
+                    className={`w-full py-3 px-6 rounded-full font-semibold text-white transition-all duration-300 bg-gradient-to-r ${plan.color} hover:shadow-lg`}
+                    whileHover={{ scale: 1.03, y: -1 }}
+                    whileTap={{ scale: 0.97 }}
                   >
                     {plan.buttonText}
                   </motion.button>
                 </div>
               </motion.div>
             ))}
+          </div>
+
+          {/* How Subscriptions Work */}
+          <div
+            className={`mt-12 p-6 sm:p-8 rounded-2xl border ${
+              darkMode
+                ? "bg-slate-900/80 border-white/15"
+                : "bg-slate-100 border-slate-300"
+            }`}
+          >
+            <h2 className={`text-xl font-bold mb-4 ${darkMode ? "text-white" : "text-slate-900"}`}>
+              {pt.howItWorksTitle}
+            </h2>
+            <ul className={`grid grid-cols-1 md:grid-cols-2 gap-3 text-sm ${darkMode ? "text-gray-200" : "text-slate-800"}`}>
+              {pt.howItWorksItems.map((item, i) => (
+                <li key={i}>• <strong>{item.label}</strong> {item.text}</li>
+              ))}
+            </ul>
           </div>
         </div>
 

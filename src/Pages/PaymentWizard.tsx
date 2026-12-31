@@ -6,6 +6,7 @@ import { useAuth } from "../store/hooks";
 import { checkAuth } from "../store/authSlice";
 import { setLanguage, Language } from "../store/languageSlice";
 import { useTranslation } from "../hooks/useTranslation";
+import FloatingDarkModeToggle from "../components/FloatingDarkModeToggle";
 import {
   FaCheck,
   FaArrowLeft,
@@ -30,6 +31,44 @@ import { paymentWizardTranslations } from "../translations/paymentWizard";
 
 type PaymentMethodType = "chapa" | "melapays" | "telebirr_manual";
 type PaymentChannel = "telebirr" | "cbebirr" | "awash" | "card";
+type BillingCycle = "monthly" | "yearly";
+
+const WIZARD_PLANS: Record<
+  string,
+  { id: string; name: string; jobs: number; monthlyPrice: number; yearlyPrice: number; description: string }
+> = {
+  starter: {
+    id: "starter",
+    name: "Starter",
+    jobs: 10,
+    monthlyPrice: 299,
+    yearlyPrice: 2990,
+    description: "10 job posts • Unused paid credits stay valid during subscription",
+  },
+  business: {
+    id: "business",
+    name: "Business",
+    jobs: 25,
+    monthlyPrice: 699,
+    yearlyPrice: 6990,
+    description: "25 job posts • Unused paid credits stay valid during subscription",
+  },
+  enterprise: {
+    id: "enterprise",
+    name: "Enterprise",
+    jobs: 50,
+    monthlyPrice: 1499,
+    yearlyPrice: 14990,
+    description: "50 job posts • Unused paid credits stay valid during subscription",
+  },
+};
+
+function normalizeWizardPlanId(raw: string | null): string {
+  const key = String(raw || "starter").toLowerCase();
+  if (key === "basic") return "starter";
+  if (key === "premium") return "enterprise";
+  return WIZARD_PLANS[key] ? key : "starter";
+}
 
 const TEST_MELAPAYS_PUBLIC_KEY =
   import.meta.env.VITE_MELAPAYS_PUBLIC_KEY ||
@@ -45,14 +84,35 @@ const PaymentWizard: React.FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, loading: authLoading } = useAuth();
   const t = paymentWizardTranslations[language] || paymentWizardTranslations.en;
   const globalT = useTranslation();
 
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      const target = `${window.location.pathname}${window.location.search}`;
+      navigate(`/login?redirect=${encodeURIComponent(target)}`, { replace: true });
+    }
+  }, [authLoading, isAuthenticated, navigate]);
+
   // Wizard state
   const [currentStep, setCurrentStep] = useState<number>(1);
-  const [planId, setPlanId] = useState<string>("basic");
-  const [planDetails, setPlanDetails] = useState<any>(null);
+  const [planId, setPlanId] = useState<string>(() => normalizeWizardPlanId(searchParams.get("plan")));
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>(() =>
+    searchParams.get("billing") === "monthly" ? "monthly" : "yearly"
+  );
+  const [planDetails, setPlanDetails] = useState<any>(() => {
+    const initialId = normalizeWizardPlanId(searchParams.get("plan"));
+    const initialCycle = searchParams.get("billing") === "monthly" ? "monthly" : "yearly";
+    const p = WIZARD_PLANS[initialId];
+    return {
+      ...p,
+      price: initialCycle === "yearly" ? p.yearlyPrice : p.monthlyPrice,
+      currency: "ETB",
+      period: initialCycle === "yearly" ? "per year" : "per month",
+      billingCycle: initialCycle,
+    };
+  });
 
   // Method selection: default to telebirr_manual (Chapa and MelaPays are coming soon)
   const [selectedMethod, setSelectedMethod] =
@@ -102,22 +162,37 @@ const PaymentWizard: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const plan = searchParams.get("plan") || "basic";
+    const plan = normalizeWizardPlanId(searchParams.get("plan"));
+    const cycle: BillingCycle = searchParams.get("billing") === "monthly" ? "monthly" : "yearly";
     setPlanId(plan);
+    setBillingCycle(cycle);
+  }, [searchParams]);
+
+  useEffect(() => {
+    const localPlan = WIZARD_PLANS[planId] || WIZARD_PLANS.starter;
+    setPlanDetails({
+      ...localPlan,
+      price: billingCycle === "yearly" ? localPlan.yearlyPrice : localPlan.monthlyPrice,
+      currency: "ETB",
+      period: billingCycle === "yearly" ? "per year" : "per month",
+      billingCycle,
+    });
 
     const fetchPlanDetails = async () => {
       try {
         const { getBackendUrlSync } = await import("../utils/portDetector");
         const baseUrl = getBackendUrlSync();
-        const response = await fetch(`${baseUrl}/api/pricing/plans/${plan}`);
+        const response = await fetch(`${baseUrl}/api/pricing/plans/${planId}?billing=${billingCycle}`);
         const data = await response.json();
-        setPlanDetails(data.plan);
+        if (data?.plan) {
+          setPlanDetails(data.plan);
+        }
       } catch (error) {
         console.error("Error fetching plan details:", error);
       }
     };
     fetchPlanDetails();
-  }, [searchParams]);
+  }, [planId, billingCycle]);
 
   // Handlers for manual Telebirr receipt
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -162,7 +237,7 @@ const PaymentWizard: React.FC = () => {
       const receiptUrl = uploadResult.fileUrl;
 
       // Step 2: Subscribe with the receipt URL (Telebirr => pending_approval)
-      await apiService.subscribeToPlan(planId, "telebirr", receiptUrl);
+      await apiService.subscribeToPlan(planId, "telebirr", receiptUrl, billingCycle);
 
       // Move to confirmation step
       setCurrentStep(2);
@@ -213,7 +288,8 @@ const PaymentWizard: React.FC = () => {
         planId,
         selectedChannel,
         customerPhone,
-        customerEmail || user?.email || "customer@hustlex.com"
+        customerEmail || user?.email || "customer@hustlex.com",
+        billingCycle
       );
 
       if (initRes.success && initRes.transactionRef) {
@@ -246,7 +322,8 @@ const PaymentWizard: React.FC = () => {
       const verifyRes = await apiService.verifyChapaPayment(
         activeTxRef,
         planId,
-        selectedChannel
+        selectedChannel,
+        billingCycle
       );
 
       if (verifyRes.success) {
@@ -301,7 +378,8 @@ const PaymentWizard: React.FC = () => {
         planId,
         selectedChannel,
         customerPhone,
-        customerEmail || user?.email || "customer@hustlex.com"
+        customerEmail || user?.email || "customer@hustlex.com",
+        billingCycle
       );
 
       if (initRes.success && initRes.transactionRef) {
@@ -331,7 +409,8 @@ const PaymentWizard: React.FC = () => {
       const verifyRes = await apiService.verifyMelapaysPayment(
         activeTxRef,
         planId,
-        selectedChannel
+        selectedChannel,
+        billingCycle
       );
 
       if (verifyRes.success) {
@@ -389,7 +468,7 @@ const PaymentWizard: React.FC = () => {
           <span>{t.backToPricing}</span>
         </button>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <FaGlobe className={darkMode ? "text-gray-400" : "text-gray-500"} />
             <select
@@ -407,38 +486,20 @@ const PaymentWizard: React.FC = () => {
               <option value="om">Afan Oromo</option>
             </select>
           </div>
+          <FloatingDarkModeToggle />
         </div>
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-8">
-        {!isAuthenticated && (
-          <div
-            className={`mb-6 p-4 rounded-xl border flex items-center justify-between gap-3 text-xs ${
-              darkMode
-                ? "bg-cyan-950/40 border-cyan-800/60 text-cyan-200"
-                : "bg-cyan-50 border-cyan-200 text-cyan-900"
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <FaInfoCircle className="text-cyan-500 text-base flex-shrink-0" />
-              <span>
-                You are completing checkout in guest / test mode. You can test and subscribe freely!
-              </span>
-            </div>
-            <button
-              onClick={() =>
-                navigate(
-                  `/signup?redirect=${encodeURIComponent(
-                    window.location.pathname + window.location.search
-                  )}`
-                )
-              }
-              className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg font-bold text-xs whitespace-nowrap cursor-pointer transition-colors shadow-sm"
-            >
-              Sign up / Log in
-            </button>
+        {authLoading || !isAuthenticated ? (
+          <div className="py-20 flex flex-col items-center justify-center gap-3 text-sm">
+            <FaSpinner className="animate-spin text-2xl text-cyan-500" />
+            <span className={darkMode ? "text-gray-300" : "text-gray-600"}>
+              Redirecting to sign in...
+            </span>
           </div>
-        )}
+        ) : (
+          <>
 
         {/* Header Title */}
         <div className="text-center mb-8">
@@ -512,26 +573,85 @@ const PaymentWizard: React.FC = () => {
             {/* Selected Plan Summary Banner */}
             {planDetails && (
               <div
-                className={`p-5 rounded-2xl border transition-all ${
+                className={`p-5 rounded-2xl border transition-all space-y-4 ${
                   darkMode
                     ? "bg-gray-900 border-gray-800 text-gray-100"
                     : "bg-white border-gray-200 shadow-sm text-gray-900"
                 }`}
               >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap gap-2">
+                    {Object.values(WIZARD_PLANS).map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setPlanId(p.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                          planId === p.id
+                            ? "bg-cyan-700 text-white border-cyan-600"
+                            : darkMode
+                            ? "border-gray-700 text-gray-200 hover:bg-gray-800"
+                            : "border-slate-300 text-slate-800 hover:bg-slate-100"
+                        }`}
+                      >
+                        {t.planNames[p.id as "starter" | "business" | "enterprise"] || p.name} ({t.jobsShort(p.jobs)})
+                      </button>
+                    ))}
+                  </div>
+                  <div
+                    className={`inline-flex rounded-lg border p-0.5 ${
+                      darkMode
+                        ? "border-gray-700 bg-gray-800/70"
+                        : "border-slate-300 bg-slate-100"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setBillingCycle("monthly")}
+                      className={`px-3 py-1 rounded-md text-xs font-semibold ${
+                        billingCycle === "monthly"
+                          ? "bg-cyan-700 text-white"
+                          : darkMode
+                          ? "text-gray-200"
+                          : "text-slate-800"
+                      }`}
+                    >
+                      {t.monthlyLabel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBillingCycle("yearly")}
+                      className={`px-3 py-1 rounded-md text-xs font-semibold ${
+                        billingCycle === "yearly"
+                          ? "bg-cyan-700 text-white"
+                          : darkMode
+                          ? "text-gray-200"
+                          : "text-slate-800"
+                      }`}
+                    >
+                      {t.yearlyDiscountLabel}
+                    </button>
+                  </div>
+                </div>
+
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-cyan-500">
+                      <span
+                        className={`text-xs font-semibold uppercase tracking-wider ${
+                          darkMode ? "text-cyan-300" : "text-cyan-700"
+                        }`}
+                      >
                         {t.selectedPlan}
                       </span>
                       <span
-                        className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+                        className={`text-xs px-2.5 py-0.5 rounded-full font-bold border ${
                           darkMode
-                            ? "bg-cyan-950 text-cyan-300 border border-cyan-800"
-                            : "bg-cyan-100 text-cyan-800"
+                            ? "bg-cyan-950 text-cyan-200 border-cyan-500/60"
+                            : "bg-cyan-100 text-cyan-900 border-cyan-400"
                         }`}
                       >
-                        {planDetails.period === "monthly" ? t.perMonth : planDetails.period}
+                        {billingCycle === "yearly" ? t.yearlyBadge : t.perMonth}
                       </span>
                     </div>
                     <h2
@@ -539,18 +659,14 @@ const PaymentWizard: React.FC = () => {
                         darkMode ? "text-white" : "text-gray-900"
                       }`}
                     >
-                      {planDetails.name?.toLowerCase().includes("premium")
-                        ? t.premiumPlan
-                        : planDetails.name}
+                      {t.planNames[planDetails.id as "starter" | "business" | "enterprise"] || planDetails.name}
                     </h2>
                     <p
                       className={`text-xs mt-0.5 ${
                         darkMode ? "text-gray-400" : "text-gray-500"
                       }`}
                     >
-                      {planDetails.name?.toLowerCase().includes("premium")
-                        ? t.forEnterprise
-                        : planDetails.description}
+                      {t.planDesc(planDetails.jobs || WIZARD_PLANS[planId]?.jobs || 10)}
                     </p>
                   </div>
                   <div className="text-left sm:text-right">
@@ -559,7 +675,8 @@ const PaymentWizard: React.FC = () => {
                         darkMode ? "text-cyan-400" : "text-cyan-600"
                       }`}
                     >
-                      {planDetails.price.toLocaleString()} {planDetails.currency}
+                      {Number(planDetails.price || 0).toLocaleString()}{" "}
+                      {planDetails.currency === "ETB" ? t.currencyLabel : planDetails.currency}
                     </div>
                   </div>
                 </div>
@@ -2103,6 +2220,8 @@ const PaymentWizard: React.FC = () => {
               </div>
             )}
           </motion.div>
+        )}
+          </>
         )}
       </div>
 

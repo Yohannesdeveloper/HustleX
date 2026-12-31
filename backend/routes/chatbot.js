@@ -94,7 +94,7 @@ Always looking for talented people. Contact: hustleXet@gmail.com or Telegram @Hu
 - Job editing and management
 - Application management and review
 - Payment processing
-- Subscription plans (Free, Basic 999 ETB/mo, Premium 9,999 ETB/mo)
+- Subscription plans (Free: 0 ETB / 3 lifetime jobs, Starter: 10 jobs at 299 ETB/mo or 2,990 ETB/yr, Business: 25 jobs at 699 ETB/mo or 6,990 ETB/yr, Enterprise: 50 jobs at 1,499 ETB/mo or 14,990 ETB/yr)
 
 **For Freelancers:**
 - Create detailed profiles with skills, bio, hourly rate, and verification badges
@@ -137,7 +137,7 @@ Always looking for talented people. Contact: hustleXet@gmail.com or Telegram @Hu
 - /chat — Real-time messaging
 - /company-profile — Business/company profile page
 - /account-settings — Account settings, notifications, password
-- /pricing — Subscription plans (Free: 0 ETB, Basic: 999 ETB/mo, Premium: 9,999 ETB/mo)
+- /pricing — Subscription plans (Free: 0 ETB, Starter: 299 ETB/mo or 2,990 ETB/yr, Business: 699 ETB/mo or 6,990 ETB/yr, Enterprise: 1,499 ETB/mo or 14,990 ETB/yr)
 - /payment-wizard — Payment processing (supports Telebirr, CBE Birr, Awash Bank)
 - /blog — Blog articles
 - /HowItWorks — How the platform works (4 steps)
@@ -164,36 +164,25 @@ Always looking for talented people. Contact: hustleXet@gmail.com or Telegram @Hu
 - Users can report misleading, duplicate, or expired job listings directly from any job detail page.
 
 # PRICING PLANS
-**Free Plan (0 ETB - Forever):**
-- Post up to 3 jobs (lifetime)
-- Multi-platform posting
-- Browse freelancer profiles
-- Basic messaging
-- Standard support
-- Access to job listings
+**Free (0 ETB - Forever):**
+- 3 lifetime job posts per verified account
+- Multi-platform posting, browse profiles, basic messaging, standard support
 
-**Basic Plan (999 ETB/month):**
-- Post up to 10 jobs per month
-- Multi-platform posting
-- Unlimited freelancer browsing
-- Priority messaging
-- Priority support
-- Advanced search filters
-- Job analytics dashboard
-- Featured job listings
+**Starter (10 jobs — 299 ETB/month or 2,990 ETB/year, ~17% off):**
+- 10 job posts (unused paid job credits remain valid during the subscription period)
+- Multi-platform posting, unlimited freelancer browsing, priority messaging & support
 
-**Premium Plan (9,999 ETB/month):**
-- Unlimited job posts
-- Multi-platform posting
-- Unlimited freelancer access
-- Premium messaging with video calls
-- Dedicated support
-- Advanced analytics & insights
-- Featured/promoted listings
-- Custom branding options
-- API access
-- Dedicated account manager
-- Early access to new features
+**Business (25 jobs — 699 ETB/month or 6,990 ETB/year, ~17% off):**
+- 25 job posts (unused paid job credits remain valid during the subscription period)
+- Multi-platform posting, unlimited freelancer browsing, priority support, advanced filters & job analytics
+
+**Enterprise (50 jobs — 1,499 ETB/month or 14,990 ETB/year, ~17% off):**
+- 50 job posts (unused paid job credits remain valid during the subscription period)
+- Video calls, dedicated support & account manager, API access, custom branding
+
+**How Subscriptions Work:**
+- Monthly plans renew every month; Yearly plans are one payment for 12 months (~17% discount).
+- Featured and urgent posts can be purchased separately.
 
 # HOW IT WORKS (4 Steps)
 1. Create Account — Sign up free as Client or Freelancer
@@ -210,7 +199,7 @@ Always looking for talented people. Contact: hustleXet@gmail.com or Telegram @Hu
 - **What is HustleX?** Ethiopia's premier freelance platform connecting talented Ethiopian freelancers with businesses worldwide. Secure, reliable marketplace.
 - **Getting started as freelancer:** Create free account, complete profile with skills and experience, browse projects, create portfolio to showcase work.
 - **Posting a job as client:** Click "Post a Job", fill in title, description, required skills, budget, deadline, and submit. Your job becomes visible to freelancers.
-- **Fees:** HustleX offers a free plan. Paid plans start at 999 ETB/month for Basic and 9,999 ETB/month for Premium. Check /pricing for details.
+- **Fees:** HustleX offers a Free plan (3 lifetime jobs) and paid plans: Starter (10 jobs — 299 ETB/mo or 2,990 ETB/yr), Business (25 jobs — 699 ETB/mo or 6,990 ETB/yr), and Enterprise (50 jobs — 1,499 ETB/mo or 14,990 ETB/yr). Yearly plans save ~17%. Featured and urgent posts can be purchased separately. Check /pricing for details.
 - **Available categories:** Wide range including web development, mobile apps, graphic design, writing, translation, data entry, marketing, video editing, and 200+ more skills.
 - **Communication:** Real-time messaging, video calls, and file sharing built into the platform. Chat with your hired freelancer or client directly.
 - **Not satisfied?** Use the dispute resolution process. Raise a dispute through the contract page, provide evidence, and our team reviews within 48 hours.
@@ -231,10 +220,12 @@ Always looking for talented people. Contact: hustleXet@gmail.com or Telegram @Hu
 - **Is there customer support?** Yes! 24/7 support via phone (+251 942927999, Mon-Fri 9AM-6PM EAT), Help Center, live chat, email (hustleXet@gmail.com), and Telegram (@HustleXeth). Office in Addis Ababa. Response within 24 hours.
 - **How do you rate your platform?** User-friendly and easy to navigate, constantly improving. Users report finding developers in 3 days and tripling freelance income.
 
-# PRICING PLANS
-- **Free (0 ETB forever):** 3 jobs lifetime, multi-platform posting, browse profiles, basic messaging, standard support
-- **Basic (999 ETB/month):** 10 jobs/month, unlimited browsing, priority messaging & support, advanced filters, job analytics, featured listings
-- **Premium (9,999 ETB/month):** Unlimited jobs, video calls, 24/7 dedicated support, advanced analytics, promoted listings, custom branding, API access, dedicated account manager, early access features
+# SUBSCRIPTION SUMMARY
+- **Free (0 ETB):** 3 lifetime job posts per verified account
+- **Starter (10 jobs):** 299 ETB/month or 2,990 ETB/year (~17% discount)
+- **Business (25 jobs):** 699 ETB/month or 6,990 ETB/year (~17% discount)
+- **Enterprise (50 jobs):** 1,499 ETB/month or 14,990 ETB/year (~17% discount)
+- Unused paid job credits remain valid during the subscription period; featured and urgent posts can be purchased separately.
 
 # TROUBLESHOOTING GUIDE
 **Login Issues:**

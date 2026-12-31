@@ -11,7 +11,15 @@ import { ContactSEO } from "../components/SEO";
 
 const ContactUs: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const language = useAppSelector((s) => s.language.language);
   const t = useTranslation();
+  const officeLocation =
+    {
+      en: "Addis Ababa, Ethiopia",
+      am: "አዲስ አበባ፣ ኢትዮጵያ",
+      om: "Finfinnee, Itoophiyaa",
+      ti: "ኣዲስ ኣበባ፣ ኢትዮጵያ",
+    }[language] || "Addis Ababa, Ethiopia";
   const [isLoaded, setIsLoaded] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -91,13 +99,13 @@ const ContactUs: React.FC = () => {
     {
       icon: <FaMapMarkerAlt className="text-2xl" />,
       title: t.contactUs.office,
-      details: "Addis Ababa, Ethiopia",
+      details: officeLocation,
       // description: "Bole Medhanealem, Millennium Hall"
     },
     {
       icon: <FaClock className="text-2xl" />,
       title: t.contactUs.businessHours,
-      details: "Mon - Fri: 9AM - 6PM",
+      details: t.contactUs.monFriHours,
       description: t.contactUs.weekendSupportAvailable
     }
   ];

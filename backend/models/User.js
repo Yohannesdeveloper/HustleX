@@ -166,17 +166,26 @@ const userSchema = new mongoose.Schema(
     subscription: {
       planId: {
         type: String,
-        enum: ["free", "basic", "premium"],
+        enum: ["free", "starter", "business", "enterprise", "basic", "premium"],
         default: "free",
       },
       planName: String,
+      billingCycle: {
+        type: String,
+        enum: ["monthly", "yearly"],
+        default: "monthly",
+      },
+      jobCredits: {
+        type: Number,
+        default: 3,
+      },
       price: Number,
       currency: {
         type: String,
         default: "ETB",
       },
       subscribedAt: Date,
-      expiresAt: Date, // Calculated as subscribedAt + 1 month
+      expiresAt: Date, // Calculated as +1 month or +1 year from subscribedAt
       cancelledAt: Date,
       paymentMethod: String,
       paymentReceipt: String,

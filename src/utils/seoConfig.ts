@@ -557,7 +557,7 @@ export const voiceSearchOptimization = {
     },
     {
       question: "What are the fees for using HustleX?",
-      answer: "HustleX offers a Free plan (0 ETB forever for up to 3 jobs) and optional monthly subscription plans: Basic (999 ETB/month) and Premium (9,999 ETB/month).",
+      answer: "HustleX offers a Free plan (0 ETB for 3 lifetime job posts) and paid subscriptions: Starter (10 jobs — 299 ETB/month or 2,990 ETB/year), Business (25 jobs — 699 ETB/month or 6,990 ETB/year), and Enterprise (50 jobs — 1,499 ETB/month or 14,990 ETB/year). Yearly plans save ~17%.",
     },
     {
       question: "What payment methods does HustleX support?",

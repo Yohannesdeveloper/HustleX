@@ -4,6 +4,67 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
 import { useAuth } from "../store/hooks";
 import { useTranslation } from "../hooks/useTranslation";
+import { Language } from "../store/languageSlice";
+
+const FOOTER_EXTRA_LINKS: Record<
+  Language,
+  {
+    jobsInEthiopia: string;
+    remoteJobsInEthiopia: string;
+    salaryCalculator: string;
+    freeCvBuilder: string;
+    trustAndSafety: string;
+    editorialPolicy: string;
+    privacyPolicy: string;
+    termsOfService: string;
+    marketReport: string;
+  }
+> = {
+  en: {
+    jobsInEthiopia: "Jobs in Ethiopia",
+    remoteJobsInEthiopia: "Remote Jobs in Ethiopia",
+    salaryCalculator: "Salary & Tax Calculator",
+    freeCvBuilder: "Free CV Builder & ATS",
+    trustAndSafety: "Trust & Safety",
+    editorialPolicy: "Editorial Policy",
+    privacyPolicy: "Privacy Policy",
+    termsOfService: "Terms of Service",
+    marketReport: "Ethiopia Market Report",
+  },
+  am: {
+    jobsInEthiopia: "በኢትዮጵያ ውስጥ ያሉ ሥራዎች",
+    remoteJobsInEthiopia: "በኢትዮጵያ የርቀት (Remote) ሥራዎች",
+    salaryCalculator: "የደመወዝ እና የግብር ማስያ",
+    freeCvBuilder: "ነፃ የCV መገንቢያ እና ATS",
+    trustAndSafety: "እምነት እና ደህንነት",
+    editorialPolicy: "የአርትኦት መመሪያ",
+    privacyPolicy: "የግላዊነት መመሪያ",
+    termsOfService: "የአገልግሎት ውል",
+    marketReport: "የኢትዮጵያ የገበያ ሪፖርት",
+  },
+  om: {
+    jobsInEthiopia: "Hojiiwwan Itoophiyaa Keessaa",
+    remoteJobsInEthiopia: "Hojiiwwan Fageenyaa (Remote) Itoophiyaa",
+    salaryCalculator: "Shallaggii Mindaa fi Gibiraa",
+    freeCvBuilder: "Ijaarsa CV Bilisaa fi ATS",
+    trustAndSafety: "Amantaa fi Nageenya",
+    editorialPolicy: "Qajeelfama Gulaallii",
+    privacyPolicy: "Imaammata Dhuunfaa",
+    termsOfService: "Haala Tajaajilaa",
+    marketReport: "Gabaasa Gabaa Itoophiyaa",
+  },
+  ti: {
+    jobsInEthiopia: "ኣብ ኢትዮጵያ ዘለዉ ስራሕቲ",
+    remoteJobsInEthiopia: "ኣብ ኢትዮጵያ ናይ ርሑቕ (Remote) ስራሕቲ",
+    salaryCalculator: "መስርሒ ደሞዝን ግብርን",
+    freeCvBuilder: "ነጻ መስርሒ CV እና ATS",
+    trustAndSafety: "እምነትን ደሕንነትን",
+    editorialPolicy: "መምርሒ ኣርትኦት",
+    privacyPolicy: "መምርሒ ብሕትውና",
+    termsOfService: "ውዕል ኣገልግሎት",
+    marketReport: "ጸብጻብ ዕዳጋ ኢትዮጵያ",
+  },
+};
 import {
   FaFacebook,
   FaLinkedin,
@@ -17,8 +78,10 @@ import { FaXTwitter, FaTiktok } from "react-icons/fa6";
 
 const Footer: React.FC = () => {
   const darkMode = useAppSelector((s) => s.theme.darkMode);
+  const language = useAppSelector((s) => s.language.language);
   const { isAuthenticated } = useAuth();
   const t = useTranslation();
+  const extra = FOOTER_EXTRA_LINKS[language] || FOOTER_EXTRA_LINKS.en;
   const navigate = useNavigate();
 
   return (
@@ -46,10 +109,10 @@ const Footer: React.FC = () => {
               links: [
                 { text: t.footer.howToFindWork, href: "/how-it-works" },
                 { text: t.footer.freelanceJobs, href: "/job-listings" },
-                { text: "Jobs in Ethiopia", href: "/jobs-in-ethiopia" },
-                { text: "Remote Jobs in Ethiopia", href: "/remote-jobs-in-ethiopia" },
-                { text: "Salary & Tax Calculator", href: "/ethiopian-salary-calculator" },
-                { text: "Free CV Builder & ATS", href: "/free-cv-builder" },
+                { text: extra.jobsInEthiopia, href: "/jobs-in-ethiopia" },
+                { text: extra.remoteJobsInEthiopia, href: "/remote-jobs-in-ethiopia" },
+                { text: extra.salaryCalculator, href: "/ethiopian-salary-calculator" },
+                { text: extra.freeCvBuilder, href: "/free-cv-builder" },
               ],
             },
             {
@@ -59,10 +122,10 @@ const Footer: React.FC = () => {
                 { text: t.footer.contactUs, href: "/contact-us" },
                 { text: t.nav.pricing, href: "/pricing" },
                 { text: t.nav.faq, href: "/faq" },
-                { text: "Trust & Safety", href: "/trust-and-safety" },
-                { text: "Editorial Policy", href: "/editorial-policy" },
-                { text: "Privacy Policy", href: "/privacy-policy" },
-                { text: "Terms of Service", href: "/terms-of-service" },
+                { text: extra.trustAndSafety, href: "/trust-and-safety" },
+                { text: extra.editorialPolicy, href: "/editorial-policy" },
+                { text: extra.privacyPolicy, href: "/privacy-policy" },
+                { text: extra.termsOfService, href: "/terms-of-service" },
               ],
             },
             {
@@ -70,7 +133,7 @@ const Footer: React.FC = () => {
               links: [
                 { text: t.footer.helpCenter, href: "/help-center" },
                 { text: t.footer.blog, href: "/blog" },
-                { text: "Ethiopia Market Report", href: "/salary-report-ethiopia" },
+                { text: extra.marketReport, href: "/salary-report-ethiopia" },
                 { text: t.footer.siteMap, href: "/sitemap.html" },
                 { text: t.footer.community, href: "https://t.me/HustleXeth" },
                 { text: t.footer.api, href: "/api", isInternal: true },

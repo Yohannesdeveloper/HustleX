@@ -7,13 +7,16 @@ const { sendMailAsync } = require("../services/mail");
 const PRICING_PLANS = [
   {
     id: "free",
-    name: "Free Trial",
+    name: "Free",
     price: 0,
+    monthlyPrice: 0,
+    yearlyPrice: 0,
+    jobLimit: 3,
     currency: "ETB",
     period: "forever",
-    description: "Perfect for getting started",
+    description: "3 lifetime job posts per verified account",
     features: [
-      "Post up to 3 jobs (lifetime limit)",
+      "3 lifetime job posts per verified account",
       "Multi-platform posting",
       "Browse freelancer profiles",
       "Basic messaging",
@@ -23,47 +26,94 @@ const PRICING_PLANS = [
     limitations: [],
   },
   {
-    id: "basic",
-    name: "Basic Plan",
-    price: 999,
+    id: "starter",
+    name: "Starter",
+    price: 299,
+    monthlyPrice: 299,
+    yearlyPrice: 2990,
+    jobLimit: 10,
     currency: "ETB",
     period: "per month",
-    description: "For growing businesses",
+    description: "10 job posts with unused credits valid during your subscription",
     features: [
-      "Post up to 10 jobs per month",
+      "10 job posts (unused credits stay valid during subscription)",
+      "Monthly (299 ETB) or Yearly (2,990 ETB — save ~17%)",
       "Multi-platform posting",
       "Unlimited freelancer browsing",
-      "Priority messaging",
-      "Priority support",
-      "Advanced search filters",
-      "Job analytics dashboard",
-      "Featured job listings",
+      "Priority messaging & support",
+      "Featured and urgent posts available separately",
     ],
     limitations: [],
   },
   {
-    id: "premium",
-    name: "Premium Plan",
-    price: 9999,
+    id: "business",
+    name: "Business",
+    price: 699,
+    monthlyPrice: 699,
+    yearlyPrice: 6990,
+    jobLimit: 25,
     currency: "ETB",
     period: "per month",
-    description: "For enterprise needs",
+    description: "25 job posts for growing teams and active recruiters",
     features: [
-      "Unlimited job posts",
+      "25 job posts (unused credits stay valid during subscription)",
+      "Monthly (699 ETB) or Yearly (6,990 ETB — save ~17%)",
+      "Multi-platform posting",
+      "Unlimited freelancer browsing",
+      "Priority messaging & support",
+      "Advanced search filters & job analytics",
+      "Featured and urgent posts available separately",
+    ],
+    limitations: [],
+  },
+  {
+    id: "enterprise",
+    name: "Enterprise",
+    price: 1499,
+    monthlyPrice: 1499,
+    yearlyPrice: 14990,
+    jobLimit: 50,
+    currency: "ETB",
+    period: "per month",
+    description: "50 job posts for high-volume hiring organizations",
+    features: [
+      "50 job posts (unused credits stay valid during subscription)",
+      "Monthly (1,499 ETB) or Yearly (14,990 ETB — save ~17%)",
       "Multi-platform posting",
       "Unlimited freelancer access",
       "Premium messaging & video calls",
-      "24/7 dedicated support",
-      "Advanced analytics & insights",
-      "Featured & promoted listings",
-      "Custom branding options",
-      "API access",
-      "Dedicated account manager",
-      "Early access to new features",
+      "Dedicated support & account manager",
+      "API access & custom branding",
+      "Featured and urgent posts available separately",
     ],
     limitations: [],
   },
 ];
+
+const PLAN_ALIASES = { basic: "starter", premium: "enterprise" };
+
+function resolvePlan(planId, billingCycle = "monthly") {
+  const normalizedId =
+    PLAN_ALIASES[String(planId || "").toLowerCase()] || String(planId || "").toLowerCase();
+  const basePlan = PRICING_PLANS.find((p) => p.id === normalizedId);
+  if (!basePlan) return null;
+  const cycle = billingCycle === "yearly" ? "yearly" : "monthly";
+  const resolvedPrice =
+    basePlan.id === "free" ? 0 : cycle === "yearly" ? basePlan.yearlyPrice : basePlan.monthlyPrice;
+  const period = basePlan.id === "free" ? "forever" : cycle === "yearly" ? "per year" : "per month";
+  return { ...basePlan, price: resolvedPrice, period, billingCycle: cycle };
+}
+
+function calculateExpiryDate(startDate, planId, billingCycle = "monthly") {
+  if (!planId || planId === "free") return null;
+  const expiresAt = new Date(startDate);
+  if (billingCycle === "yearly") {
+    expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+  } else {
+    expiresAt.setMonth(expiresAt.getMonth() + 1);
+  }
+  return expiresAt;
+}
 
 // ================================
 // @route   GET /api/pricing/plans
@@ -87,7 +137,8 @@ router.get("/plans", (req, res) => {
 router.get("/plans/:planId", (req, res) => {
   try {
     const { planId } = req.params;
-    const plan = PRICING_PLANS.find((p) => p.id === planId);
+    const billingCycle = req.query.billing === "yearly" ? "yearly" : "monthly";
+    const plan = resolvePlan(planId, billingCycle);
 
     if (!plan) {
       return res.status(404).json({ message: "Pricing plan not found" });
@@ -107,11 +158,11 @@ router.get("/plans/:planId", (req, res) => {
 // ================================
 router.post("/subscribe", auth, async (req, res) => {
   try {
-    const { planId, paymentMethod, paymentReceipt } = req.body;
+    const { planId, paymentMethod, paymentReceipt, billingCycle = "monthly" } = req.body;
     const User = require("../models/User");
 
     // Validate plan
-    const plan = PRICING_PLANS.find((p) => p.id === planId);
+    const plan = resolvePlan(planId, billingCycle);
     if (!plan) {
       return res.status(400).json({ message: "Invalid pricing plan" });
     }
@@ -130,17 +181,16 @@ router.post("/subscribe", auth, async (req, res) => {
       status = "pending_approval";
     }
 
-    // Calculate expiration date (1 month from now for paid plans)
+    // Calculate expiration date (1 month or 12 months from now for paid plans)
     const subscribedAt = new Date();
-    const expiresAt = plan.id !== "free" ? new Date(subscribedAt) : null;
-    if (expiresAt) {
-      expiresAt.setMonth(expiresAt.getMonth() + 1);
-    }
+    const expiresAt = calculateExpiryDate(subscribedAt, plan.id, plan.billingCycle);
 
     // Store subscription info
     user.subscription = {
       planId: plan.id,
       planName: plan.name,
+      billingCycle: plan.billingCycle,
+      jobCredits: plan.jobLimit,
       price: plan.price,
       currency: plan.currency,
       subscribedAt: subscribedAt,
@@ -206,7 +256,7 @@ router.get("/subscription", auth, async (req, res) => {
     }
 
     const subscription = user.subscription || { planId: "free" };
-    const plan = PRICING_PLANS.find((p) => p.id === subscription.planId) || PRICING_PLANS[0];
+    const plan = resolvePlan(subscription.planId, subscription.billingCycle) || PRICING_PLANS[0];
 
     res.json({
       subscription: subscription,
@@ -249,7 +299,7 @@ router.get("/chapa/config", (req, res) => {
 // ================================
 router.post("/chapa/initialize", optionalAuth, async (req, res) => {
   try {
-    const { planId, channel = "telebirr", customerPhone, customerEmail } = req.body;
+    const { planId, channel = "telebirr", customerPhone, customerEmail, billingCycle = "monthly" } = req.body;
     const User = require("../models/User");
     const PaymentTransaction = require("../models/PaymentTransaction");
     const axios = require("axios");
@@ -258,7 +308,7 @@ router.post("/chapa/initialize", optionalAuth, async (req, res) => {
       return res.status(400).json({ message: "Plan ID is required" });
     }
 
-    const plan = PRICING_PLANS.find((p) => p.id === planId);
+    const plan = resolvePlan(planId, billingCycle);
     if (!plan || plan.id === "free") {
       return res.status(400).json({ message: "Invalid or free plan selected" });
     }
@@ -383,7 +433,7 @@ router.post("/chapa/initialize", optionalAuth, async (req, res) => {
 // ================================
 router.post("/chapa/verify", optionalAuth, async (req, res) => {
   try {
-    const { transactionRef, planId, paymentChannel, customerEmail } = req.body;
+    const { transactionRef, planId, paymentChannel, customerEmail, billingCycle = "monthly" } = req.body;
     const User = require("../models/User");
     const PaymentTransaction = require("../models/PaymentTransaction");
 
@@ -393,7 +443,7 @@ router.post("/chapa/verify", optionalAuth, async (req, res) => {
         .json({ message: "Transaction reference and plan ID are required" });
     }
 
-    const plan = PRICING_PLANS.find((p) => p.id === planId);
+    const plan = resolvePlan(planId, billingCycle);
     if (!plan) {
       return res.status(400).json({ message: "Invalid pricing plan" });
     }
@@ -409,8 +459,7 @@ router.post("/chapa/verify", optionalAuth, async (req, res) => {
     });
 
     const now = new Date();
-    const expiresAt = new Date(now);
-    expiresAt.setMonth(expiresAt.getMonth() + 1);
+    const expiresAt = calculateExpiryDate(now, plan.id, plan.billingCycle) || new Date(now);
 
     const resolvedEmail = user?.email || transaction?.customerInfo?.email || customerEmail || "guest@hustlex.com";
     const resolvedName = user?.profile?.name || transaction?.customerInfo?.name || "Client";
@@ -602,7 +651,7 @@ router.get("/melapays/config", (req, res) => {
 // ================================
 router.post("/melapays/initialize", optionalAuth, async (req, res) => {
   try {
-    const { planId, channel = "telebirr", customerPhone, customerEmail } = req.body;
+    const { planId, channel = "telebirr", customerPhone, customerEmail, billingCycle = "monthly" } = req.body;
     const User = require("../models/User");
     const PaymentTransaction = require("../models/PaymentTransaction");
 
@@ -610,7 +659,7 @@ router.post("/melapays/initialize", optionalAuth, async (req, res) => {
       return res.status(400).json({ message: "Plan ID is required" });
     }
 
-    const plan = PRICING_PLANS.find((p) => p.id === planId);
+    const plan = resolvePlan(planId, billingCycle);
     if (!plan || plan.id === "free") {
       return res.status(400).json({ message: "Invalid or free plan selected" });
     }
@@ -696,7 +745,7 @@ router.post("/melapays/initialize", optionalAuth, async (req, res) => {
 // ================================
 router.post("/melapays/verify", optionalAuth, async (req, res) => {
   try {
-    const { transactionRef, planId, paymentChannel, customerEmail } = req.body;
+    const { transactionRef, planId, paymentChannel, customerEmail, billingCycle = "monthly" } = req.body;
     const User = require("../models/User");
     const PaymentTransaction = require("../models/PaymentTransaction");
 
@@ -706,7 +755,7 @@ router.post("/melapays/verify", optionalAuth, async (req, res) => {
         .json({ message: "Transaction reference and plan ID are required" });
     }
 
-    const plan = PRICING_PLANS.find((p) => p.id === planId);
+    const plan = resolvePlan(planId, billingCycle);
     if (!plan) {
       return res.status(400).json({ message: "Invalid pricing plan" });
     }
@@ -722,8 +771,7 @@ router.post("/melapays/verify", optionalAuth, async (req, res) => {
     });
 
     const now = new Date();
-    const expiresAt = new Date(now);
-    expiresAt.setMonth(expiresAt.getMonth() + 1);
+    const expiresAt = calculateExpiryDate(now, plan.id, plan.billingCycle) || new Date(now);
 
     const resolvedEmail = user?.email || transaction?.customerInfo?.email || customerEmail || "guest@hustlex.com";
     const resolvedName = user?.profile?.name || transaction?.customerInfo?.name || "Client";
@@ -1099,11 +1147,14 @@ router.post("/admin/approve/:userId", adminAuth, async (req, res) => {
     user.subscription.subscribedAt = subscribedAt;
 
     // Reset expiration date
-    const plan = PRICING_PLANS.find((p) => p.id === user.subscription.planId);
+    const plan = resolvePlan(user.subscription.planId, user.subscription.billingCycle);
     if (plan && plan.id !== "free") {
-      const expiresAt = new Date(subscribedAt);
-      expiresAt.setMonth(expiresAt.getMonth() + 1);
-      user.subscription.expiresAt = expiresAt;
+      user.subscription.expiresAt = calculateExpiryDate(
+        subscribedAt,
+        plan.id,
+        user.subscription.billingCycle
+      );
+      user.subscription.jobCredits = plan.jobLimit;
     }
 
     await user.save();
