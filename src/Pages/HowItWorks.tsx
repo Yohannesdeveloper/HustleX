@@ -99,12 +99,24 @@ const HowItWorks: React.FC = () => {
         />
       </div>
 
-      <div className="relative z-10 flex flex-col items-center px-6 py-16">
+      <div className="relative z-10 flex flex-col items-center px-6 pt-24 sm:pt-28 pb-16">
         <h1
-          className={`text-5xl font-extrabold mb-12 drop-shadow-lg text-center ${darkMode ? "text-cyan-400" : "text-cyan-600"
+          className={`text-4xl sm:text-5xl lg:text-6xl xl:text-[4.25rem] font-extrabold tracking-tight leading-[1.08] mb-12 drop-shadow-lg text-center ${darkMode ? "text-white" : "text-slate-900"
             }`}
         >
-          {t.howItWorks.title}
+          {(() => {
+            const words = (t.howItWorks.title || "").trim().split(/\s+/);
+            const lead = words.slice(0, -1).join(" ");
+            const tail = words[words.length - 1] || "";
+            return (
+              <>
+                {lead ? `${lead} ` : ""}
+                <span className="bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
+                  {tail}
+                </span>
+              </>
+            );
+          })()}
         </h1>
 
         {/* Step Indicators */}

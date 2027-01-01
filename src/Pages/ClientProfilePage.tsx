@@ -81,9 +81,7 @@ const ClientProfilePage: React.FC = () => {
   const companyProfile = client.companyProfile || {};
   const companyName = companyProfile.companyName || `${client.profile?.firstName || ""} ${client.profile?.lastName || ""}`.trim() || "Elite HustleX Client";
   const logo = companyProfile.logo
-    ? companyProfile.logo.startsWith("http") || companyProfile.logo.startsWith("data:")
-      ? companyProfile.logo
-      : apiService.getFileUrl(companyProfile.logo)
+    ? apiService.getFileUrl(companyProfile.logo)
     : null;
   const description = companyProfile.description || "No company description available.";
   const industry = companyProfile.industry || "General / Technology";

@@ -335,7 +335,7 @@ function getCategoryRegex(search) {
 // GET /api/users/public/freelancers
 // @desc    Public safe list of freelancers for homepage category browsing (no email/phone)
 // @access  Public
-router.get("/public/freelancers", cacheMiddleware(60), async (req, res) => {
+router.get("/public/freelancers", async (req, res) => {
   try {
     const rawLimit = parseInt(req.query.limit, 10);
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 30) : 12;

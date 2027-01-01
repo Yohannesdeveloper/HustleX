@@ -126,9 +126,7 @@ const ClientProfileWizard: React.FC = () => {
             : apiService.getFileUrl(companyProfile.logo))
           : null;
         const userProfilePic = user?.profile?.avatar
-          ? (user.profile.avatar.startsWith('http') || user.profile.avatar.startsWith('data:')
-            ? user.profile.avatar
-            : apiService.getFileUrl(user.profile.avatar))
+          ? apiService.getFileUrl(user.profile.avatar)
           : null;
         const logoUrl = companyLogoUrl || userProfilePic;
         const savedLocation = companyProfile.location ?? companyProfile.address ?? '';
@@ -156,9 +154,7 @@ const ClientProfileWizard: React.FC = () => {
         }));
       } catch {
         const userProfilePic = user?.profile?.avatar
-          ? (user.profile.avatar.startsWith('http') || user.profile.avatar.startsWith('data:')
-            ? user.profile.avatar
-            : apiService.getFileUrl(user.profile.avatar))
+          ? apiService.getFileUrl(user.profile.avatar)
           : null;
         if (userProfilePic) {
           setProfileData(prev => ({ ...prev, logoPreview: userProfilePic }));
@@ -569,7 +565,10 @@ const ReviewStep: React.FC<StepProps> = ({ data, onPrev, onSubmit, refreshUser }
           const logoResponse = await apiService.uploadLogo(data.logo);
           logoUrl = logoResponse.fileUrl;
         } catch (e) { console.error('Logo upload failed:', e); }
-      } else if (data.logoPreview && (data.logoPreview.startsWith('http') || data.logoPreview.startsWith('https'))) {
+      } else if (
+        data.logoPreview &&
+        (data.logoPreview.startsWith('http') || data.logoPreview.startsWith('/uploads/'))
+      ) {
         logoUrl = data.logoPreview;
       }
       if (data.businessLicense) {
@@ -578,8 +577,10 @@ const ReviewStep: React.FC<StepProps> = ({ data, onPrev, onSubmit, refreshUser }
           tradeLicenseUrl = licenseResponse.fileUrl;
         } catch (e) { console.error('Business license upload failed:', e); }
       }
-      const validLogo = logoUrl && (logoUrl.startsWith('http://') || logoUrl.startsWith('https://')) ? logoUrl : undefined;
-      const validTradeLicense = tradeLicenseUrl && (tradeLicenseUrl.startsWith('http://') || tradeLicenseUrl.startsWith('https://')) ? tradeLicenseUrl : undefined;
+      const isValidUploadUrl = (url: string) =>
+        url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/uploads/');
+      const validLogo = logoUrl && isValidUploadUrl(logoUrl) ? logoUrl : undefined;
+      const validTradeLicense = tradeLicenseUrl && isValidUploadUrl(tradeLicenseUrl) ? tradeLicenseUrl : undefined;
       const profileData: Record<string, unknown> = {
         companyName: data.companyName.trim(),
         description: data.companyDescription,

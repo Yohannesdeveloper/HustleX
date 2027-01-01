@@ -182,9 +182,9 @@ const ContactUs: React.FC = () => {
                   initial={false}
                   animate={{ opacity: 1, y: 0 }}
                 >
-                  <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6">
+                  <h2 className={`text-4xl sm:text-5xl lg:text-6xl xl:text-[4.25rem] font-extrabold tracking-tight leading-[1.08] mb-6 ${darkMode ? "text-white" : "text-slate-900"}`}>
                     {t.contactUs.getInTouchWith}{" "}
-                    <span className="block text-cyan-500">
+                    <span className="block bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
                       HustleX
                     </span>
                   </h2>

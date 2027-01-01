@@ -654,12 +654,24 @@ However, make sure you can deliver quality work on time for all projects. Overco
               <motion.section
                 initial={false}
                 animate={{ opacity: 1, y: 0 }}
-                className={`pt-20 pb-12 px-6 ${darkMode ? "bg-gradient-to-b from-black to-gray-900" : "bg-gradient-to-b from-white to-gray-50"}`}
+                className={`pt-24 sm:pt-28 pb-12 px-6 ${darkMode ? "bg-gradient-to-b from-black to-gray-900" : "bg-gradient-to-b from-white to-gray-50"}`}
               >
                 <div className="max-w-7xl mx-auto text-center">
                   <div>
-                    <h1 className={`text-5xl sm:text-6xl md:text-7xl font-extrabold mb-6 ${darkMode ? "text-white" : "text-black"}`}>
-                      {t.helpCenter.title}
+                    <h1 className={`text-4xl sm:text-5xl lg:text-6xl xl:text-[4.25rem] font-extrabold tracking-tight leading-[1.08] mb-6 ${darkMode ? "text-white" : "text-slate-900"}`}>
+                      {(() => {
+                        const words = (t.helpCenter.title || "").trim().split(/\s+/);
+                        const lead = words.slice(0, -1).join(" ");
+                        const tail = words[words.length - 1] || "";
+                        return (
+                          <>
+                            {lead ? `${lead} ` : ""}
+                            <span className="bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
+                              {tail}
+                            </span>
+                          </>
+                        );
+                      })()}
                     </h1>
                     <p className={`text-lg sm:text-xl ${darkMode ? "text-white/80" : "text-black/70"} max-w-3xl mx-auto mb-8`}>
                       {t.helpCenter.subtitle}

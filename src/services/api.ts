@@ -829,7 +829,10 @@ class ApiService {
         const isLocalhost =
           parsed.hostname === "localhost" ||
           parsed.hostname === "127.0.0.1";
-        if (isLocalhost && parsed.pathname.startsWith("/uploads/")) {
+        const isSameFrontendHost =
+          typeof window !== "undefined" &&
+          parsed.hostname === window.location.hostname;
+        if ((isLocalhost || isSameFrontendHost) && parsed.pathname.startsWith("/uploads/")) {
           const backendOrigin = this.baseUrl.replace(/\/api\/?$/, "");
           if (backendOrigin && /^https?:\/\//i.test(backendOrigin)) {
             return `${backendOrigin}${parsed.pathname}`;
@@ -1576,7 +1579,9 @@ class ApiService {
     const params = new URLSearchParams();
     if (search) params.set("search", search);
     params.set("limit", String(limit));
-    const response = await axios.get(`${this.baseUrl}/users/public/freelancers?${params.toString()}`);
+    const response = await this.withPortRetry(async (base) =>
+      axios.get(`${base}/users/public/freelancers?${params.toString()}`)
+    );
     return response.data;
   }
 

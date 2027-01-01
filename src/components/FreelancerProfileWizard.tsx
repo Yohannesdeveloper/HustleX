@@ -2013,7 +2013,10 @@ const ReviewStep: React.FC<StepProps> = ({ data, updateData, onPrev, onSubmit, i
           setIsSaving(false);
           return;
         }
-      } else if (data.profilePicturePreview && (data.profilePicturePreview.startsWith('http') || data.profilePicturePreview.startsWith('https'))) {
+      } else if (
+        data.profilePicturePreview &&
+        (data.profilePicturePreview.startsWith('http') || data.profilePicturePreview.startsWith('/uploads/'))
+      ) {
         // Preserve existing avatar URL when editing without re-uploading
         avatarUrl = data.profilePicturePreview;
       }

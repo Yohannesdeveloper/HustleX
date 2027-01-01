@@ -311,10 +311,16 @@ const FreelancerProfilePage: React.FC = () => {
       />
 
       {/* Modern Mesh Gradient & Pattern Hero Banner */}
-      <div className="relative h-64 md:h-80 w-full overflow-hidden bg-slate-950">
+      <div className={`relative h-64 md:h-80 w-full overflow-hidden ${darkMode ? "bg-slate-950" : "bg-gradient-to-br from-sky-50 via-cyan-50 to-slate-100"}`}>
         {/* Mesh Gradient blobs */}
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(6,182,212,0.22),transparent_40%),radial-gradient(circle_at_70%_60%,rgba(59,130,246,0.22),transparent_50%)]" />
-        <div className="pointer-events-none absolute top-0 left-0 right-0 h-full w-full bg-[linear-gradient(to_bottom,transparent_30%,rgba(9,15,30,0.85)_80%,#090f1e_100%)]" />
+        <div className={`pointer-events-none absolute inset-0 ${darkMode
+          ? "bg-[radial-gradient(circle_at_30%_30%,rgba(6,182,212,0.22),transparent_40%),radial-gradient(circle_at_70%_60%,rgba(59,130,246,0.22),transparent_50%)]"
+          : "bg-[radial-gradient(circle_at_30%_30%,rgba(6,182,212,0.16),transparent_45%),radial-gradient(circle_at_70%_60%,rgba(59,130,246,0.14),transparent_55%)]"
+          }`} />
+        <div className={`pointer-events-none absolute top-0 left-0 right-0 h-full w-full ${darkMode
+          ? "bg-[linear-gradient(to_bottom,transparent_30%,rgba(9,15,30,0.85)_80%,#090f1e_100%)]"
+          : "bg-[linear-gradient(to_bottom,transparent_35%,rgba(248,250,252,0.85)_85%,#f8fafc_100%)]"
+          }`} />
 
         {/* Colorful glows */}
         <div className="pointer-events-none absolute -top-32 -left-20 w-96 h-96 rounded-full bg-cyan-500/10 blur-[90px]" />
@@ -322,7 +328,7 @@ const FreelancerProfilePage: React.FC = () => {
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
 
         {/* Back navigation */}
-        <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-start pt-6">
+        <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-start pt-24 sm:pt-28">
           <button
             type="button"
             onClick={handleGoBack}
@@ -342,7 +348,7 @@ const FreelancerProfilePage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
           {/* Left Panel: Profile Info Card (Sticky on Desktop) */}
-          <div className="lg:col-span-1 lg:sticky lg:top-8 self-start space-y-6">
+          <div className="lg:col-span-1 lg:sticky lg:top-24 self-start space-y-6">
             <motion.div
               initial={{ y: 30 }}
               animate={{ opacity: 1, y: 0 }}

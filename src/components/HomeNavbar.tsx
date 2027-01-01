@@ -74,7 +74,7 @@ const HomeNavbar: React.FC = () => {
         <header
           className={`fixed top-3 left-3 right-3 sm:left-4 sm:right-4 max-w-7xl mx-auto z-40 min-h-[52px] rounded-2xl border backdrop-blur-xl backdrop-saturate-150 transition-colors duration-300 ${darkMode
             ? "border-white/15 bg-white/[0.03] shadow-[0_8px_32px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.12)]"
-            : "border-black/[0.08] bg-white/[0.08] shadow-[0_8px_32px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.45)]"
+            : "border-black/[0.08] bg-white/80 shadow-[0_8px_32px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.6)]"
             }`}
         >
           <nav aria-label="HustleX pages" className="sr-only">

@@ -128,8 +128,20 @@ const FAQ: React.FC = () => {
                   <div
                     className="text-center mb-12"
                   >
-                    <h2 className="text-3xl sm:text-4xl font-bold mb-4">
-                      {t.aboutUs.gotQuestions}
+                    <h2 className={`text-4xl sm:text-5xl lg:text-6xl xl:text-[4.25rem] font-extrabold tracking-tight leading-[1.08] mb-4 ${darkMode ? "text-white" : "text-slate-900"}`}>
+                      {(() => {
+                        const words = (t.aboutUs.gotQuestions || "").trim().split(/\s+/);
+                        const lead = words.slice(0, -1).join(" ");
+                        const tail = words[words.length - 1] || "";
+                        return (
+                          <>
+                            {lead ? `${lead} ` : ""}
+                            <span className="bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
+                              {tail}
+                            </span>
+                          </>
+                        );
+                      })()}
                     </h2>
                     <p className={`text-lg ${darkMode ? "text-gray-300" : "text-gray-600"} max-w-2xl mx-auto`}>
                       {t.aboutUs.gotQuestionsDesc}

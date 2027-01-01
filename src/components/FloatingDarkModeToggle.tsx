@@ -204,9 +204,12 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
                 }
                 <span>
                   {isAdding ? `${t.components?.addRole || "Add"} ` : ""}
-                  <span className={`font-bold ${isFreelancer
-                    ? darkMode ? "text-violet-400" : "text-violet-600"
-                    : darkMode ? "text-cyan-400" : "text-cyan-600"
+                  <span className={`font-bold ${
+                    !darkMode
+                      ? "text-black"
+                      : isFreelancer
+                      ? "text-violet-400"
+                      : "text-cyan-400"
                     }`}>
                     {isAdding
                       ? (isFreelancer ? (t.roleSelection?.clientTitle || "Client") : (t.roleSelection?.freelancerTitle || "Freelancer"))
@@ -226,7 +229,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
                   }}
                   className={`cursor-pointer w-full flex items-center gap-4 px-6 py-4 text-sm font-semibold transition-colors ${darkMode
                     ? "text-white hover:bg-white/5 border-t border-white/5"
-                    : "text-gray-800 hover:bg-black/5 border-t border-black/5"
+                    : "text-black hover:bg-black/5 border-t border-black/5"
                     }`}
                 >
                   <FaUserTie className={`w-3.5 h-3.5 flex-shrink-0 ${darkMode ? "text-violet-400" : "text-violet-600"}`} />
@@ -239,7 +242,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
                   }}
                   className={`cursor-pointer w-full flex items-center gap-4 px-6 py-4 text-sm font-semibold transition-colors ${darkMode
                     ? "text-white hover:bg-white/5 border-t border-white/5"
-                    : "text-gray-800 hover:bg-black/5 border-t border-black/5"
+                    : "text-black hover:bg-black/5 border-t border-black/5"
                     }`}
                 >
                   <FaBriefcase className={`w-3.5 h-3.5 flex-shrink-0 ${darkMode ? "text-cyan-400" : "text-cyan-600"}`} />
@@ -253,7 +256,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
                 onClick={handleProfileClick}
                 className={`w-full flex items-center gap-4 px-6 py-4 text-sm font-semibold transition-colors ${darkMode
                   ? "text-white hover:bg-white/5 border-t border-white/5"
-                  : "text-gray-800 hover:bg-black/5 border-t border-black/5"
+                  : "text-black hover:bg-black/5 border-t border-black/5"
                   }`}
               >
                 <FaUser className="w-3.5 h-3.5 flex-shrink-0 opacity-70" />
@@ -267,7 +270,7 @@ const FloatingDarkModeToggle: React.FC<{ showProfileOption?: boolean }> = ({ sho
               }}
               className={`w-full flex items-center gap-4 px-6 py-4 text-sm font-semibold transition-colors ${darkMode
                 ? `text-white hover:bg-white/5 ${!isThemeOnlyPage ? "border-t border-white/5" : ""}`
-                : `text-gray-800 hover:bg-black/5 ${!isThemeOnlyPage ? "border-t border-black/5" : ""}`
+                : `text-black hover:bg-black/5 ${!isThemeOnlyPage ? "border-t border-black/5" : ""}`
                 }`}
             >
               {darkMode ? (

@@ -106,6 +106,7 @@ const HiringDashboard: React.FC = () => {
   const [companyProfile, setCompanyProfile] = useState<any>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [companyLogo, setCompanyLogo] = useState<string | null>(null);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
   const [clientAccess, setClientAccess] = useState<{
     unlocked: boolean;
     hasApprovedJob: boolean;
@@ -135,10 +136,23 @@ const HiringDashboard: React.FC = () => {
     }
   }, [location.state]);
 
-  // Fetch analytics data and client job access once when user is available
+  // Fetch analytics data, unread messages count, and client job access once when user is available
   useEffect(() => {
     if (user) {
       fetchAnalyticsData();
+      const loadUnreadCount = () => {
+        apiService
+          .getConversations()
+          .then((convs) => {
+            const total = Array.isArray(convs)
+              ? convs.reduce((sum, c) => sum + (Number(c?.unreadCount) || 0), 0)
+              : 0;
+            setUnreadMessagesCount(total);
+          })
+          .catch(() => {});
+      };
+      loadUnreadCount();
+      window.addEventListener("focus", loadUnreadCount);
       apiService
         .getClientAccess()
         .then((access) => {
@@ -152,6 +166,7 @@ const HiringDashboard: React.FC = () => {
         .catch(() => {
           setClientAccess((prev) => ({ ...prev, loaded: true }));
         });
+      return () => window.removeEventListener("focus", loadUnreadCount);
     }
   }, [user]);
 
@@ -1092,6 +1107,14 @@ const HiringDashboard: React.FC = () => {
                  )}
                  <span className="hidden sm:inline">{tab.label}</span>
                  <span className="sm:hidden">{tab.label.split(" ")[0]}</span>
+                 {tab.id === "messages" && unreadMessagesCount > 0 && (
+                   <span
+                     aria-label={`${unreadMessagesCount} unread messages`}
+                     className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold bg-cyan-500 text-white shadow-sm"
+                   >
+                     {unreadMessagesCount > 99 ? "99+" : unreadMessagesCount}
+                   </span>
+                 )}
                </motion.button>
              ))}
             </div>

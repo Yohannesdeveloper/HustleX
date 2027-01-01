@@ -703,6 +703,57 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
     );
   });
 
+  // In-memory message cache & background prefetcher for instant (0ms) thread switching
+  const prefetchedMessagesRef = useRef<Record<string, StoredMessage[]>>({});
+  const prefetchingKeysRef = useRef<Set<string>>(new Set());
+
+  const prefetchConversationMessages = React.useCallback(
+    async (conv: Conversation) => {
+      if (!user?._id || !conv?.freelancerId) return;
+      const conversationKey = getNormalizedConversationKey(user._id, conv.freelancerId);
+      if (prefetchedMessagesRef.current[conversationKey] || prefetchingKeysRef.current.has(conversationKey)) {
+        return;
+      }
+      prefetchingKeysRef.current.add(conversationKey);
+      try {
+        const backendConversationId = conversationKey.replace("conversation_", "");
+        const apiMessages = (await apiService.getConversationMessages(backendConversationId)) as StoredMessage[];
+        if (Array.isArray(apiMessages)) {
+          const clearedKey = getConversationClearedKey(user._id, conv.freelancerId);
+          const clearedAtRaw = localStorage.getItem(clearedKey);
+          const clearedAt = clearedAtRaw ? new Date(clearedAtRaw).getTime() : null;
+          const filtered = apiMessages
+            .filter((msg) => isMessageInConversation(msg, user._id, conv.freelancerId))
+            .filter((msg) => msg.action !== "conversation_started" && (msg.message || msg.voiceData || (msg.files && msg.files.length > 0)))
+            .filter((msg) => {
+              if (!clearedAt) return true;
+              const timestamp = msg.createdAt || msg.timestamp || "";
+              return new Date(timestamp).getTime() > clearedAt;
+            });
+          prefetchedMessagesRef.current[conversationKey] = filtered;
+          try {
+            localStorage.setItem(conversationKey, JSON.stringify(filtered));
+          } catch {
+            // ignore quota errors
+          }
+        }
+      } catch {
+        // ignore background prefetch errors
+      } finally {
+        prefetchingKeysRef.current.delete(conversationKey);
+      }
+    },
+    [user?._id]
+  );
+
+  // Prefetch top conversations in the background once the list is ready
+  useEffect(() => {
+    if (!user?._id || conversations.length === 0) return;
+    conversations.slice(0, 8).forEach((conv) => {
+      void prefetchConversationMessages(conv);
+    });
+  }, [user?._id, conversations, prefetchConversationMessages]);
+
   // Persist conversations cache for instant next-open hydration
   useEffect(() => {
     if (!user?._id) return;
@@ -2169,24 +2220,34 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
       const clearedAt = clearedAtRaw ? new Date(clearedAtRaw).getTime() : null;
       const conversationKey = getNormalizedConversationKey(user._id, selectedConversation.freelancerId);
 
-      // 1. Render cached localStorage messages immediately (0ms) before network fetch,
+      // 1. Render cached/prefetched messages immediately (0ms) before network fetch,
       //    always clearing previous conversation's messages if cache is empty.
-      const rawStored = getStoredMessages(conversationKey);
-      const validStored = rawStored.filter((msg) =>
-        isMessageInConversation(msg, user._id, selectedConversation.freelancerId)
-      );
-      if (validStored.length !== rawStored.length) {
-        localStorage.setItem(conversationKey, JSON.stringify(validStored));
-      }
-
-      const cachedMessages = validStored
-        .filter((msg) => msg.action !== "conversation_started" && (msg.message || msg.voiceData || (msg.files && msg.files.length > 0)))
-        .filter((msg) => {
+      const inMemoryCached = prefetchedMessagesRef.current[conversationKey];
+      if (inMemoryCached) {
+        const filteredMem = inMemoryCached.filter((msg) => {
           if (!clearedAt) return true;
           const timestamp = msg.createdAt || msg.timestamp || "";
           return new Date(timestamp).getTime() > clearedAt;
         });
-      setMessages(cachedMessages);
+        setMessages(filteredMem);
+      } else {
+        const rawStored = getStoredMessages(conversationKey);
+        const validStored = rawStored.filter((msg) =>
+          isMessageInConversation(msg, user._id, selectedConversation.freelancerId)
+        );
+        if (validStored.length !== rawStored.length) {
+          localStorage.setItem(conversationKey, JSON.stringify(validStored));
+        }
+
+        const cachedMessages = validStored
+          .filter((msg) => msg.action !== "conversation_started" && (msg.message || msg.voiceData || (msg.files && msg.files.length > 0)))
+          .filter((msg) => {
+            if (!clearedAt) return true;
+            const timestamp = msg.createdAt || msg.timestamp || "";
+            return new Date(timestamp).getTime() > clearedAt;
+          });
+        setMessages(cachedMessages);
+      }
 
       // 2. Sync latest messages from API in the background and check send permission
       apiService
@@ -2219,6 +2280,7 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
               const timestamp = msg.createdAt || msg.timestamp || "";
               return new Date(timestamp).getTime() > clearedAt;
             });
+          prefetchedMessagesRef.current[conversationKey] = filteredApiMessages;
           setMessages(filteredApiMessages);
           localStorage.setItem(conversationKey, JSON.stringify(filteredApiMessages));
 
@@ -4080,6 +4142,8 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                     initial={{ opacity: 0, x: -16 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: Math.min(index * 0.03, 0.25), type: "spring", stiffness: 220, damping: 26 }}
+                    onMouseEnter={() => prefetchConversationMessages(conv)}
+                    onFocus={() => prefetchConversationMessages(conv)}
                     onClick={() => setSelectedConversation(conv)}
                     className={`p-3 cursor-pointer transition-all duration-200 relative group rounded-2xl border ${selectedConversation?.id === conv.id
                       ? darkMode
@@ -4226,25 +4290,18 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
             </p>
           </div>
         )}
-        <AnimatePresence>
-          {selectedConversation && (
-            <motion.div
-              key={selectedConversation.id}
-              initial={{ opacity: 0, x: 30, scale: 0.95 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: -30, scale: 0.95 }}
-              transition={{ duration: 0.3, ease: "easeOut" }}
-              className="flex-1 min-w-0 flex flex-col relative rounded-2xl overflow-hidden"
+        {selectedConversation && (
+          <div
+            key={selectedConversation.id}
+            className="flex-1 min-w-0 flex flex-col relative rounded-2xl overflow-hidden"
+          >
+            {/* Chat Header */}
+            <div
+              className={`px-5 py-3.5 border-b flex items-center justify-between relative z-30 ${darkMode
+                ? "bg-black/50 backdrop-blur-xl border-cyan-500/20"
+                : "bg-white border-gray-100"
+                }`}
             >
-              {/* Chat Header */}
-              <motion.div
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={`px-5 py-3.5 border-b flex items-center justify-between relative z-30 ${darkMode
-                  ? "bg-black/50 backdrop-blur-xl border-cyan-500/20"
-                  : "bg-white border-gray-100"
-                  }`}
-              >
                 <div className="flex items-center gap-2">
                   {/* Back button — returns to profiles list on mobile */}
                   <motion.button
@@ -4438,9 +4495,9 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                       }`}
                   >
                     <X className="w-4 h-4" />
-                  </motion.button>
+                </motion.button>
                 </div>
-              </motion.div>
+              </div>
 
               {/* In-Chat Message Search Bar */}
               <AnimatePresence>
@@ -5931,9 +5988,8 @@ const MessagesTab: React.FC<MessagesTabProps> = ({
                   </div>
                 )}
               </motion.div>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
 
         {/* Right 3rd Column: Docked Emoji Panel + Draggable Divider 2 (Desktop & Tablet only) */}
         <AnimatePresence>

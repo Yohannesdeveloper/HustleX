@@ -500,57 +500,68 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                       </p>
                     </div>
 
-                    <div className="grid gap-4 sm:gap-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                      {(showAllCategories ? categories : categories.slice(0, 15)).map((category, idx) => {
-                        const CatIcon = category.icon;
-                        const isActive = activeCategory === category.title;
-                        const localizedCat = getLocalizedCategory(category.title, category.count, language);
-                        return (
-                          <SpotlightCard
-                            key={idx}
-                            darkMode={darkMode}
-                            onClick={() => handleToggleCategory(category.title)}
-                            className={`p-5 flex flex-col justify-between ${isActive
-                              ? darkMode
-                                ? "ring-2 ring-cyan-400/70"
-                                : "ring-2 ring-cyan-500/70"
-                              : ""
+                    <div
+                      className={`border-b pb-2 ${
+                        darkMode ? "border-white/10" : "border-slate-200"
+                      }`}
+                    >
+                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-y-4 gap-x-2">
+                        {(showAllCategories ? categories : categories.slice(0, 14)).map((category, idx) => {
+                          const CatIcon = category.icon;
+                          const isActive = activeCategory === category.title;
+                          const localizedCat = getLocalizedCategory(category.title, category.count, language);
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => handleToggleCategory(category.title)}
+                              className={`group flex flex-col items-center text-center px-2 pt-2 pb-3 cursor-pointer transition-all duration-200 border-b-2 ${
+                                isActive
+                                  ? "border-cyan-500"
+                                  : darkMode
+                                  ? "border-transparent hover:border-white/25"
+                                  : "border-transparent hover:border-slate-300"
                               }`}
-                          >
-                            <div>
+                            >
                               <div
-                                className={`mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors duration-200 ${darkMode
-                                  ? "bg-white/5 text-zinc-200 group-hover:bg-white/15 group-hover:text-white"
-                                  : "bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white"
-                                  }`}
+                                className={`mb-2.5 flex h-12 w-12 items-center justify-center rounded-full transition-all duration-200 ${
+                                  isActive
+                                    ? darkMode
+                                      ? "bg-gradient-to-br from-cyan-500/30 to-sky-500/20 text-cyan-300 ring-1 ring-cyan-400/50 shadow-sm shadow-cyan-500/20"
+                                      : "bg-gradient-to-br from-cyan-100 to-sky-100 text-cyan-700 ring-1 ring-cyan-400/60 shadow-sm"
+                                    : darkMode
+                                    ? "bg-white/5 text-slate-300 border border-white/10 group-hover:bg-white/10 group-hover:text-white"
+                                    : "bg-slate-100 text-slate-600 border border-slate-200 group-hover:bg-slate-200 group-hover:text-slate-900"
+                                }`}
                               >
                                 <CatIcon className="w-5 h-5" />
                               </div>
-                              <h3
-                                className={`font-bold text-sm sm:text-base mb-1.5 leading-snug ${darkMode ? "text-white" : "text-slate-900"
-                                  }`}
+                              <span
+                                className={`text-xs sm:text-sm leading-snug max-w-[140px] transition-colors ${
+                                  isActive
+                                    ? darkMode
+                                      ? "font-semibold text-white"
+                                      : "font-semibold text-slate-900"
+                                    : darkMode
+                                    ? "font-medium text-slate-400 group-hover:text-slate-200"
+                                    : "font-medium text-slate-600 group-hover:text-slate-900"
+                                }`}
                               >
                                 {localizedCat.title}
-                              </h3>
-                            </div>
-                            <p
-                              className={`text-xs font-medium ${darkMode ? "text-zinc-400" : "text-slate-500"
-                                }`}
-                            >
-                              {localizedCat.count}
-                            </p>
-                          </SpotlightCard>
-                        );
-                      })}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
-                    {categories.length > 15 && (
-                      <div className="mt-8 text-center">
+                    {categories.length > 14 && (
+                      <div className="mt-6 text-center">
                         <MagneticButton>
                           <button
                             type="button"
                             onClick={() => setShowAllCategories((prev) => !prev)}
-                            className={`cursor-pointer inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold border transition-all duration-200 ${darkMode
+                            className={`cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold border transition-all duration-200 ${darkMode
                               ? "border-white/15 bg-white/5 text-white hover:bg-white/10 hover:border-white/25"
                               : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100 hover:border-slate-400"
                               }`}
@@ -674,13 +685,20 @@ const HomeBelowFold: React.FC<HomeBelowFoldProps> = ({
                                         <img
                                           src={avatarUrl}
                                           alt={fullName}
+                                          onError={(e) => {
+                                            e.currentTarget.style.display = "none";
+                                            const fallback = e.currentTarget.nextElementSibling as HTMLElement | null;
+                                            if (fallback) fallback.style.display = "flex";
+                                          }}
                                           className="w-16 h-16 rounded-2xl object-cover border-2 border-cyan-500/30"
                                         />
-                                      ) : (
-                                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-500/20 border-2 border-cyan-500/30 flex items-center justify-center text-2xl font-bold text-cyan-400">
-                                          {fullName.charAt(0).toUpperCase()}
-                                        </div>
-                                      )}
+                                      ) : null}
+                                      <div
+                                        style={{ display: avatarUrl ? "none" : "flex" }}
+                                        className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-500/20 border-2 border-cyan-500/30 items-center justify-center text-2xl font-bold text-cyan-400"
+                                      >
+                                        {fullName.charAt(0).toUpperCase()}
+                                      </div>
                                       <AchievementBadge
                                         completedWorks={Number(profile.completedWorks || 0)}
                                         specialBadge={profile.specialBadge}

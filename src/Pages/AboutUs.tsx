@@ -171,8 +171,20 @@ const AboutUs: React.FC = () => {
                     initial={false}
                     animate={{ opacity: 1, y: 0 }}
                   >
-                    <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6">
-                      {t.aboutUs.ourStory}
+                    <h2 className={`text-4xl sm:text-5xl lg:text-6xl xl:text-[4.25rem] font-extrabold tracking-tight leading-[1.08] mb-6 ${darkMode ? "text-white" : "text-slate-900"}`}>
+                      {(() => {
+                        const words = (t.aboutUs.ourStory || "").trim().split(/\s+/);
+                        const lead = words.slice(0, -1).join(" ");
+                        const tail = words[words.length - 1] || "";
+                        return (
+                          <>
+                            {lead ? `${lead} ` : ""}
+                            <span className="bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-500 bg-clip-text text-transparent">
+                              {tail}
+                            </span>
+                          </>
+                        );
+                      })()}
                     </h2>
                     <p className={`text-lg sm:text-xl max-w-4xl mx-auto leading-relaxed ${darkMode ? "text-gray-300" : "text-gray-600"
                       }`}>
